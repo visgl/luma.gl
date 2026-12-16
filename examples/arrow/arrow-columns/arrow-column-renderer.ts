@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow/adapters';
+import {getRequiredArrowGPUVectorDataType} from '@luma.gl/graph/arrow';
 import {
   makeGPUVectorFromArrow,
   convertArrowTemporalToGPUVectors,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {createTutorialControls} from '../tutorial-controls';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, Computation, Model, type AnimationProps} from '@luma.gl/engine/api';
 import {WGSLShaderAssembler, type ShaderTranspiler} from '@luma.gl/shaders/api';
@@ -37,7 +38,7 @@ export default class SlangParticlesExample extends AnimationLoopTemplate {
   private swirl = 0.8;
   private cohesion = 0.08;
   private pointer: [number, number, number] = [0, 0, 0];
-  private controls: HTMLDivElement | null = null;
+  private controls: HTMLFormElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
 
   constructor({device}: AnimationProps, particleCount?: number) {
@@ -177,31 +178,25 @@ export default class SlangParticlesExample extends AnimationLoopTemplate {
     const host = canvas.parentElement;
     if (!host) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    this.controls = document.createElement('div');
-    this.controls.innerHTML = `<style>
-      .slang-particles-panel {position:absolute;left:24px;bottom:24px;max-width:calc(100% - 48px);width:280px;padding:18px 22px;box-sizing:border-box;color:#e3edff;background:#0a1425dd;border:1px solid #cce3ff25;border-radius:16px;backdrop-filter:blur(12px);font:13px/1.5 system-ui;}
-      .slang-particles-panel h2 {font-size:23px;font-weight:500;margin:6px 0;} .slang-particles-panel p {color:#9fafc8;margin:0 0 14px;}
-      .slang-particles-panel small {color:#9addfa;letter-spacing:.12em;} .slang-particles-panel label {display:flex;align-items:center;justify-content:space-between;margin:9px 0;} .slang-particles-panel input {width:140px;accent-color:#9addfa;}
-      .slang-particles-panel button {color:#dbeaff;background:#14253f;border:1px solid #ffffff30;border-radius:6px;padding:6px 14px;margin:8px 8px 0 0;}
-      @media(max-width:600px) {.slang-particles-panel {left:12px;bottom:12px;width:245px;padding:12px 16px;}}
-    </style><small>SLANG / WEBGPU</small><h2>Particle vortex</h2><p>${this.particleCount.toLocaleString()} sparks in a shared flow.<br>Move the pointer to pull the cloud.</p>
-    <label>Swirl <input aria-label="Swirl" type="range" min="0" max="1.5" step="0.01" value="0.8"></label>
-    <label>Cohesion <input aria-label="Cohesion" type="range" min="0" max="0.8" step="0.01" value="0.08"></label>
-    <button data-action="pause">Pause</button><button data-action="reset">Reset</button>`;
-    this.controls.className = 'slang-particles-panel';
-    this.controls.querySelector('[aria-label="Swirl"]')!.addEventListener('input', event => {
-      this.swirl = Number((event.target as HTMLInputElement).value);
-    });
-    this.controls.querySelector('[aria-label="Cohesion"]')!.addEventListener('input', event => {
-      this.cohesion = Number((event.target as HTMLInputElement).value);
-    });
-    this.controls.querySelector('[data-action="pause"]')!.addEventListener('click', event => {
+    this.controls = createTutorialControls(
+      'Particle vortex',
+      `
+    <label>Swirl <input name="swirl" type="range" min="0" max="1.5" step="0.01" value="0.8"></label>
+    <label>Cohesion <input name="cohesion" type="range" min="0" max="0.8" step="0.01" value="0.08"></label>
+    <button type="button" data-action="pause">Pause</button><button type="reset">Reset</button>`,
+      values => {
+        this.swirl = Number(values.get('swirl'));
+        this.cohesion = Number(values.get('cohesion'));
+      }
+    );
+    const pauseButton = this.controls.querySelector<HTMLButtonElement>('[data-action="pause"]')!;
+    pauseButton.onclick = () => {
       this.paused = !this.paused;
-      (event.target as HTMLButtonElement).textContent = this.paused ? 'Play' : 'Pause';
-    });
-    this.controls
-      .querySelector('[data-action="reset"]')!
-      .addEventListener('click', () => this.reset());
+      pauseButton.textContent = this.paused ? 'Play' : 'Pause';
+    };
+    this.controls.onreset = () => {
+      this.reset();
+    };
     host.append(this.controls);
   }
   override onRender({device, time, aspect}: AnimationProps): void {

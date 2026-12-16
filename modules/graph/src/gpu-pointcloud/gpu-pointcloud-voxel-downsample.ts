@@ -7,20 +7,20 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+} from '../api/graph/commands/gpu-command-graph';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {alignGraphVectorViews, getGraphVectorData} from '../gpu-core/graph-vector-view-utils';
+} from '../api/graph/commands/gpu-command-node';
 import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+  alignGraphVectorViews,
+  getGraphVectorData
+} from '../api/graph/utils/graph-vector-view-utils';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import {validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 export type GPUPointCloudVoxelDownsampleProps = {
@@ -183,7 +183,7 @@ export type GPUPointCloudVoxelDownsampleResult = {
 /** Choose one representative per voxel from the selected original source rows. */
 export const gpuPointCloudVoxelDownsample = {
   type: 'point-cloud-voxel-downsample',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id,
     positions,
     mask,
@@ -202,7 +202,7 @@ export const gpuPointCloudVoxelDownsample = {
     const dimensions = [...gridSize] as const;
     const gridOrigin = [...origin] as const;
     const length = getVoxelCount(dimensions);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: identifier,
       ports: {positions, representatives, counts, output, ...(mask === undefined ? {} : {mask})},
       contract: {

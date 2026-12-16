@@ -359,7 +359,7 @@ const results = await compiledGraph.run({inputs: {dataset, queries, sourceIds, d
 
 The result buffers are sized from the query row count at execution. IDs and scores contain
 `k` consecutive slots per query, and counts give the number of populated slots. A later
-operation can consume the named outputs in the same graph. Use `prepare({inputs})` for
+operation can consume the named outputs in the same graph. Use `createInvocation({inputs})` for
 caller-owned encoding. Supply a GPU validity vector for nullable embedding columns.
 
 ## Encode an exact nearest-neighbor search
@@ -456,11 +456,21 @@ const shortlist = graph.getContribution<GPUSimilaritySearchResults>('shortlist')
 
 graph.add(gpuSimilaritySearch, {
   id: 'ranked', dataset, queries: query, k: 8, metric: 'cosine',
-  candidateIds: shortlist.outputIds
+  candidateIds: shortlist.outputIds,
+  candidateIdCount: shortlist.resultCounts
 });
 const ranked = graph.getContribution<GPUSimilaritySearchResults>('ranked');
 // Bind ranked.outputIds and ranked.resultCounts in a downstream pass before compiling.
 ```
+
+For a single query, `candidateIdCount` reads one GPU `uint32` and limits membership to the live
+prefix of `candidateIds`. Zero selects nothing. Larger counts clamp to capacity. Check the
+producer's overflow flag separately if completeness matters. Omitting the count uses the full
+view. This is one shared allowlist across queries. Use `queryFilterMask` for per-query choices.
+The optional `candidateCounts` output measures eligible rows per query after filtering.
+
+Counted lists above 16 slots use one extra dispatch and four scratch bytes per slot to mask
+unused IDs before hashing. The overflow fallback reads the same masked list.
 
 The final cosine ranking is over the shortlist. The graph schedules both searches and
 manages their query-major output buffers. Retrieve the graph views while building and

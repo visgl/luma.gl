@@ -504,3 +504,57 @@ it('ShaderInputs#partial struct updates ignore inherited fields', () => {
 
   void 0;
 });
+
+it('ShaderInputs reuses equal values and sees changes to the same input', () => {
+  const inputs = new ShaderInputs<{test: {point: number[]}}>({
+    test: {name: 'test', uniformTypes: {point: 'vec2<f32>'}}
+  });
+  const props = {test: {point: [1, 2]}};
+  inputs.setProps(props);
+  const first = inputs.getUniformValues().test;
+  inputs.setProps({test: {point: [1, 2]}});
+  expect(inputs.getUniformValues().test).toBe(first);
+  props.test.point[0] = 3;
+  inputs.setProps(props);
+  expect(first?.['point']).toEqual([1, 2]);
+  expect(inputs.getUniformValues().test?.['point']).toEqual([3, 2]);
+});
+
+it('ShaderInputs compares arrays up to 16 values and copies longer arrays', () => {
+  const inputs = new ShaderInputs<{test: {matrix: number[]; values: number[]}}>({
+    test: {name: 'test', uniformTypes: {matrix: 'mat4x4<f32>', values: ['f32', 17] as any}}
+  });
+  const matrix = Array.from({length: 16}, (_, index) => index);
+  const values = Array.from({length: 17}, (_, index) => index);
+  inputs.setProps({test: {matrix, values}});
+  const first = inputs.getUniformValues().test;
+  // An equal mat4 is reused. An equal array above the limit is copied without a scan.
+  inputs.setProps({test: {matrix: [...matrix]}});
+  expect(inputs.getUniformValues().test).toBe(first);
+  inputs.setProps({test: {values: [...values]}});
+  const second = inputs.getUniformValues().test;
+  expect(second).not.toBe(first);
+  expect(second?.['matrix']).toBe(first?.['matrix']);
+  // A change after the limit is still applied.
+  values[16] = 99;
+  inputs.setProps({test: {values}});
+  expect(inputs.getUniformValues().test?.['values']).toEqual(values);
+  expect(second?.['values']).toEqual(Array.from({length: 17}, (_, index) => index));
+});
+
+it('ShaderInputs calls a module that changes its input on every update', () => {
+  type Props = {point: number[]};
+  const test: ShaderModule<Props> = {
+    name: 'test',
+    uniformTypes: {point: 'vec2<f32>'},
+    getUniforms: props => {
+      if (props.point) props.point[0]++;
+      return props;
+    }
+  };
+  const inputs = new ShaderInputs<{test: Props}>({test});
+  const props = {test: {point: [0, 1]}};
+  inputs.setProps(props);
+  inputs.setProps(props);
+  expect(inputs.getUniformValues().test?.['point']).toEqual([2, 1]);
+});

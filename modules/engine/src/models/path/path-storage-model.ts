@@ -3,7 +3,6 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {ModelDrawOptions} from '../../api/model/gpu-vector-model';
-import type {GPUPathStorageInputProps} from '@luma.gl/graph/gpu-models';
 
 import {
   Buffer,
@@ -26,8 +25,12 @@ import {
   createGpuPathGeneratedState,
   createGpuPathRangeState,
   dispatchGpuPathExpansionCompute
-} from '@luma.gl/graph/gpu-models';
-import {resolvePathStorageInputs, type PathStorageBatchInputs} from '@luma.gl/graph/gpu-models';
+} from './gpu-path-expansion';
+import {
+  resolvePathStorageInputs,
+  type GPUPathStorageInputProps,
+  type PathStorageBatchInputs
+} from './path-storage-gpu-inputs';
 
 const SEGMENT_START_POINT_INDICES_COLUMN = 'segmentStartPointIndices';
 const SEGMENT_END_POINT_INDICES_COLUMN = 'segmentEndPointIndices';

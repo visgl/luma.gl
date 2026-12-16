@@ -19,7 +19,7 @@ this output row read?” Scatter answers “where should this source row be writ
 building block for prefix-sum pipelines, sparse materialization, partitioning, indexed routing, and
 many graph algorithms that first compute destination offsets and then place payload rows.
 
-Several higher-level `gpu-core` algorithms already contain specialized scatter stages. A standalone
+Several higher-level `gpu-primitives` algorithms already contain specialized scatter stages. A standalone
 primitive makes that operation reusable and gives command graphs one common contract for indexed
 row movement instead of duplicating format-specific kernels.
 

@@ -6,9 +6,9 @@ import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {GPURenderInputs} from '../../src/gpu-core/gpu-render-inputs';
-import {type GPUGraphDataView} from '../../src/gpu-core/gpu-command-graph';
+import {GPUGraph} from '../../src/api/graph/gpu-graph';
+import {GPURenderInputs} from '../../src/api/graph/execution/gpu-render-inputs';
+import {type GPUGraphDataView} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {
   GPUMeshNormals,
@@ -104,9 +104,9 @@ it('GPU geometry composes area-weighted face and vertex normals with offset view
       incidence: borrow(incidence)
     };
     try {
-      expect(() => compiled.prepare({inputs: {...inputs, indices: borrow(indices, 11)}})).toThrow(
-        'Invalid derived operation output length'
-      );
+      expect(() =>
+        compiled.createInvocation({inputs: {...inputs, indices: borrow(indices, 11)}})
+      ).toThrow('Invalid derived operation output length');
       const output = await compiled.run({inputs});
       try {
         expect(Object.keys(output)).toEqual(['normals']);

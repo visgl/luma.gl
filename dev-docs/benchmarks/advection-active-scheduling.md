@@ -34,5 +34,5 @@ adapter are not a hardware-general performance claim.
 Reproduce from the repository root:
 
 ```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```

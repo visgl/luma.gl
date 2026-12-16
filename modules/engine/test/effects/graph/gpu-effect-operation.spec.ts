@@ -6,7 +6,6 @@ import {expect, it} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {GPUGraph} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
 import {EffectRenderer} from '@luma.gl/engine/api';
 import {
   GPUEffectOperation,
@@ -78,7 +77,7 @@ it.each([
   const compiled = program.compile<{result: Texture}>(device, {
     lowerings: [effectOperationLowering]
   });
-  const execution = compiled.prepare({inputs: {image: source}});
+  const execution = compiled.createInvocation({inputs: {image: source}});
   const encoder = device.createCommandEncoder();
   const layout = execution.outputs.result.computeMemoryLayout();
   const expected = device.createBuffer({
@@ -137,7 +136,7 @@ it.each([
 it.each([
   false,
   true
-])('runs compatible effects in GPUSimpleGraph on WebGL (in place=%s)', async (inPlace, context) => {
+])('runs compatible effects in GPUGraph on WebGL (in place=%s)', async (inPlace, context) => {
   const device = await getWebGLTestDevice();
   if (!device) return context.skip();
   const source = device.createTexture({
@@ -155,8 +154,8 @@ it.each([
         format: 'rgba8unorm',
         usage: Texture.RENDER | Texture.COPY_SRC
       });
-  const graph = new GPUSimpleGraph(device);
-  graph.addRenderOperation(
+  const graph = new GPUGraph();
+  graph.add(
     createEffectRenderOperation({
       id: 'webgl-sepia',
       input: source,
@@ -167,7 +166,7 @@ it.each([
       ]
     })
   );
-  const compiled = graph.compile();
+  const compiled = graph.compile(device, {outputs: []});
   const encoder = device.createCommandEncoder();
   const layout = target.computeMemoryLayout();
   const readback = device.createBuffer({
@@ -175,7 +174,7 @@ it.each([
     usage: Buffer.COPY_DST | Buffer.MAP_READ
   });
   try {
-    await compiled.run();
+    await compiled.run({});
     encoder.copyTextureToBuffer({
       sourceTexture: target,
       destinationBuffer: readback,
@@ -244,7 +243,7 @@ it('keeps HDR intermediates and occurrence texture overrides in renderer and gra
       const compiled = graph.compile<{result: Texture}>(device, {
         lowerings: [effectOperationLowering]
       });
-      const execution = compiled.prepare({
+      const execution = compiled.createInvocation({
         inputs: {color: sourceTexture, highlight: highlightTexture}
       });
       const encoder = device.createCommandEncoder();

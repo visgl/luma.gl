@@ -16,6 +16,8 @@ export type ComparisonSplitterProps = {
   onCommit?: (value: number) => void;
   /** Accessible description announced for the focusable separator. */
   label?: string;
+  /** Formats the accessible value for the normalized divider position. */
+  formatValueText?: (value: number) => string;
   /** CSS color applied independently to this divider's line, handle, and glow. */
   accentColor?: string;
   /** CSS background color applied independently to this divider's handle. */
@@ -36,6 +38,8 @@ export class ComparisonSplitter {
   private readonly container: HTMLElement | undefined;
   private readonly onChange: (value: number) => void;
   private readonly onCommit: ((value: number) => void) | undefined;
+  /** Describes the current split to assistive tools. */
+  private readonly formatValueText: (value: number) => string;
   private readonly dividerLine: HTMLSpanElement;
   private readonly accentColor: string;
   private value: number;
@@ -50,6 +54,7 @@ export class ComparisonSplitter {
     onChange,
     onCommit,
     label = 'Before and after comparison',
+    formatValueText = value => `${Math.round(value * 100)}% before`,
     accentColor = DEFAULT_ACCENT_COLOR,
     handleColor = DEFAULT_HANDLE_COLOR,
     container
@@ -59,6 +64,7 @@ export class ComparisonSplitter {
     this.value = clampSplit(value);
     this.onChange = onChange;
     this.onCommit = onCommit;
+    this.formatValueText = formatValueText;
     this.accentColor = accentColor;
 
     const ownerDocument = canvas.ownerDocument || document;
@@ -183,7 +189,7 @@ export class ComparisonSplitter {
   private updateValue(value: number, notify: boolean): void {
     this.value = clampSplit(value);
     this.element.setAttribute('aria-valuenow', this.value.toFixed(2));
-    this.element.setAttribute('aria-valuetext', `${Math.round(this.value * 100)}% before`);
+    this.element.setAttribute('aria-valuetext', this.formatValueText(this.value));
     this.updateLayout();
     if (notify) {
       this.onChange(this.value);

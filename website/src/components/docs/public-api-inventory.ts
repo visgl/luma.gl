@@ -80,16 +80,16 @@ export const PUBLIC_PACKAGE_API_INVENTORY: readonly PublicPackageDocumentation[]
     }
   },
   {
-    packageName: '@luma.gl/graph/gpu-simple-graph',
-    entryPoint: 'modules/graph/src/gpu-simple-graph/index.ts',
+    packageName: '@luma.gl/graph/gpgpu',
+    entryPoint: 'modules/graph/src/gpgpu/index.ts',
     documentation: {
       kind: 'curated',
-      defaultRoute: '/docs/packages/graph/gpu-simple-graph/gpu-evaluation',
+      defaultRoute: '/docs/packages/graph/gpgpu',
       routesBySourcePrefix: {
-        'operation/gpu-data-evaluator': '/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator',
-        operations: '/docs/packages/graph/gpu-simple-graph/operations',
-        'operation/operation': '/docs/packages/graph/gpu-simple-graph/custom-operation',
-        'utils/clean-evaluate': '/docs/packages/graph/gpu-simple-graph/clean-evaluate'
+        'gpu-data-evaluator': '/docs/packages/graph/gpgpu#evaluators',
+        operations: '/docs/packages/graph/gpgpu#operations',
+        'operation': '/docs/packages/graph/gpgpu#custom-operations',
+        'utils/clean-evaluate': '/docs/packages/graph/gpgpu#cleanup'
       }
     }
   },

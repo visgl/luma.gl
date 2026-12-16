@@ -98,6 +98,13 @@ var attributePath = 1;
 ];
 
 export function registerPreprocessorTests(): void {
+  it('preserves ordinary lines and whitespace only in active branches', () => {
+    const source = '  first\r\n\r\nsecond\r\n';
+    expect(preprocess(source)).toBe(source);
+    const conditional = '  #if 0\nignored\n// # ignored\n#else\n' + source + '// # kept\n#endif';
+    expect(preprocess(conditional)).toBe(source + '// # kept');
+  });
+
   it('preprocess', () => {
     for (const testCase of TEST_CASES) {
       const result = preprocess(testCase.source, testCase.options);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Device, type CommandEncoder, Texture} from '@luma.gl/core/api';
+import {Device, Texture} from '@luma.gl/core/api';
 import type {ShaderModule} from '@luma.gl/shaders';
 import {DynamicTexture} from '@luma.gl/graph/api';
 import {ClipSpace, ClipSpaceProps} from './clip-space';
@@ -119,13 +119,16 @@ export class BackgroundTextureModel extends ClipSpace {
     this.setProps(props);
   }
 
-  /** Update the background texture */
-  setProps(props: Partial<BackgroundTextureModelProps>): void {
+  /** Updates the background texture for the supplied destination size or the default canvas. */
+  setProps(
+    props: Partial<BackgroundTextureModelProps>,
+    targetSize?: readonly [number, number]
+  ): void {
     const {backgroundTexture} = props;
     if (props.flipY !== undefined) {
       this.flipY = props.flipY;
       if (this.backgroundTexture) {
-        this.updateScale(this.backgroundTexture);
+        this.updateScale(this.backgroundTexture, targetSize);
       }
     }
 
@@ -138,41 +141,38 @@ export class BackgroundTextureModel extends ClipSpace {
             ? backgroundTexture.texture
             : backgroundTexture;
         this.backgroundTexture = texture;
-        this.updateScale(texture);
+        this.updateScale(texture, targetSize);
       } else {
         backgroundTexture.ready.then(texture => {
           this.backgroundTexture = texture;
-          this.updateScale(texture);
+          this.updateScale(texture, targetSize);
         });
       }
     }
   }
 
-  override predraw(commandEncoder: CommandEncoder): void {
-    // this.updateScale(this.backgroundTexture);
-    super.predraw(commandEncoder);
-  }
-
-  updateScale(texture: Texture): void {
+  /** Fits the sampled texture to the actual destination aspect ratio. */
+  updateScale(texture: Texture, targetSize?: readonly [number, number]): void {
     if (!texture) {
       // Initial scale to avoid rendering issues before texture is loaded
       this.shaderInputs.setProps({background: {scale: [1, 1], flipY: 0}});
       return;
     }
-    const [screenWidth, screenHeight] = this.device.getCanvasContext().getDrawingBufferSize();
+    const [targetWidth, targetHeight] =
+      targetSize ?? this.device.getCanvasContext().getDrawingBufferSize();
 
     const textureWidth = texture.width;
     const textureHeight = texture.height;
 
-    const screenAspect = screenWidth / screenHeight;
+    const targetAspect = targetWidth / targetHeight;
     const textureAspect = textureWidth / textureHeight;
 
     let scaleX = 1;
     let scaleY = 1;
-    if (screenAspect > textureAspect) {
-      scaleY = screenAspect / textureAspect;
+    if (targetAspect > textureAspect) {
+      scaleY = targetAspect / textureAspect;
     } else {
-      scaleX = textureAspect / screenAspect;
+      scaleX = textureAspect / targetAspect;
     }
 
     this.shaderInputs.setProps({

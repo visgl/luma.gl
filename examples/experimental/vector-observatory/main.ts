@@ -5,7 +5,6 @@ import {luma, Buffer, Texture, type Framebuffer} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {Model, loadImageBitmap} from '@luma.gl/engine/api';
 import {GPUGraphFrame} from '@luma.gl/graph/api';
-import earthTextureUrl from '../../showcase/globe/earth.jpg';
 import {GLOBE_PRESENTATION} from './globe';
 import {SphericalTrails} from './spherical-trails';
 import {
@@ -122,7 +121,7 @@ struct View {size: vec4f, options: vec4f};
       depthWriteEnabled: false
     }
   });
-  const earthImage = await loadImageBitmap(earthTextureUrl);
+  const earthImage = await loadImageBitmap('earth.jpg');
   const earthTexture = device.createTexture({
     id: 'weather-earth',
     width: earthImage.width,

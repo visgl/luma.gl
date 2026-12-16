@@ -66,7 +66,7 @@ execution.destroy(); // Releases cached partials, never source vectors or output
 
 ## Change tracking and invalidation
 
-`update(batches, revision = 0)` accepts a **complete ordered snapshot**, not a list of deltas.
+`update(batches, revision = 0, mergeRevision = 0)` accepts a **complete ordered snapshot**, not a list of deltas.
 Each entry contains a unique string `id`, a nonnegative safe-integer `revision`, and `data`.
 Revisions are equality tokens; increasing them is a convenient application convention.
 
@@ -78,6 +78,7 @@ Revisions are equality tokens; increasing them is a convenient application conve
 | Omit an ID | None for surviving batches; free removed partials | All remaining partials |
 | Reorder IDs | None | Merge in new order |
 | Identical ordered snapshot | None | None; no submission |
+| Change only the merge revision | None | Redraw or publish to a new target |
 | Change the update-level revision | Every live batch | All new partials |
 
 **Input byte changes are explicit.** After writing a borrowed buffer, changing a mask, changing
@@ -91,6 +92,32 @@ must not depend on other batches, the snapshot position, or unversioned mutable 
 independent views into separate executors to avoid invalidating unrelated statistics when only
 one parameter changes. The example deliberately uses one composite query and invalidates all its
 partials when histogram domain changes.
+
+### Redraw from cached batches
+
+For a camera change, a different framebuffer or a style applied only in the final draw,
+change the third argument. Keep the batch and query revisions stable. A new merge
+revision invokes the existing merge callback with the same ordered partials, so it can
+capture the new target. The returned statistics report `mergeOnly: true`, zero batch
+nodes and `invalidation: 'none'` because the partials are still valid.
+
+```ts
+execution.update(batches, queryRevision, viewRevision);
+viewRevision++;
+const redraw = execution.update(batches, queryRevision, viewRevision);
+const unchanged = execution.update(batches, queryRevision, viewRevision);
+```
+
+The last call compares IDs, revisions and data identities in order. It reuses the
+frozen statistics for an unchanged frame and skips command compilation and submission.
+Use a new merge revision on each frame when presenting to a changing surface.
+
+On WebGL 2, use buffer copies and render passes in both callbacks. Compute passes
+require WebGPU. Partial buffers created by `createData` support vertex attributes on
+both backends. Import each partial with `graph.importGPUData` and use the resulting
+view in `GPURenderInputs`. This keeps chunks separate as batches arrive and expire.
+WebGL executes draws during encoding. If a later operation throws, retry the update
+to redraw the caller-owned target. Already issued draws cannot be undone.
 
 ## Supported decompositions and broader recomputation
 
@@ -124,6 +151,30 @@ For dense grouped sums with floating contributions, use the existing primitive's
 semantics. Unsigned sums and histogram/group counts retain uint32 overflow semantics. Cache
 contents are GPU results, not a mechanism for correcting numeric overflow.
 
+## Publishing changed slots
+
+When each partial maps to an independent persistent output, the third callback argument
+lets you publish only changed positions. Existing two-argument callbacks keep working.
+
+```ts
+merge(partials, graph, changedIndices) {
+  for (const index of changedIndices) {
+    graph.add({
+      id: 'publish' + index,
+      command: 'copyRows',
+      source: graph.importGPUData('source' + index, partials[index]),
+      destination: graph.importGPUData('target' + index, destination[index])
+    });
+  }
+}
+```
+
+Indices are in the new snapshot's order and include new, recomputed and moved slots.
+A new merge revision marks every live slot. Advance it whenever the destination is
+replaced or invalidated, including after a partial write outside the executor's control.
+On shrink the callback must retire trailing positions itself, even if the list is empty.
+Use all partials for a global reduction or when preceding lengths determine offsets.
+
 ## Lifecycle, failures, and instrumentation
 
 - `createPartial(data, context)` records commands into `context.graph` and returns any typed partial
@@ -149,7 +200,7 @@ contents are GPU results, not a mechanism for correcting numeric overflow.
   capacity; they exclude borrowed sources, final outputs, and temporary merge scratch.
 
 The cache retains every live batch partial. Bound memory by removing old batches, as the example's
-six-batch rolling window does. The current merge rebuilds and reads all live partials after a
-change: it avoids unchanged **source** work, but does not promise O(1) total append cost. Hierarchical
+six-batch rolling window does. Snapshot comparison still visits all live entries on a change.
+Publishing only changed slots reduces GPU traffic while global reductions still read all partials. Hierarchical
 merge caches, automatic eviction, asynchronous compilation, and incremental query planning remain
 future optimizations.

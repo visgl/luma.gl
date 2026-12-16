@@ -14,7 +14,7 @@ import type {
 import type {FullscreenEffectPlan} from './fullscreen-effect-plan';
 import type {ShaderModule} from '@luma.gl/shaders';
 import type {DynamicTexture} from '@luma.gl/graph/api';
-import type {TextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import type {_TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 import type {ShaderInputs} from '../shader-inputs';
 import type {EffectResource} from './fullscreen-effect-module';
 import {

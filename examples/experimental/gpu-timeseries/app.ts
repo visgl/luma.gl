@@ -9,10 +9,10 @@ import {
   GPUVector,
   type GPUVectorFormat,
   GPUCommandGraph,
-  type CompiledGPUCommandGraph
+  type CompiledGPUCommandGraph,
+  GPUCommandGraphInspector
 } from '@luma.gl/graph/api';
 
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
 import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {GAP_END, GAP_START, INCIDENT_SAMPLE, SAMPLE_COUNT, SERIES, makeTelemetry} from './data';
 

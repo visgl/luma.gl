@@ -11,7 +11,7 @@ import {
   ShaderModuleUniformValue
 } from '@luma.gl/shaders';
 import {splitUniformsAndBindings} from './model/split-uniforms-and-bindings';
-import type {TextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import type {_TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 
 /** Shader binding accepted by ShaderInputs, including deferred texture binding sources. */
 export type ShaderInputBinding = Binding | TextureBindingSource;
@@ -239,15 +239,37 @@ function mergeModuleUniforms(
   nextUniforms: Record<string, ShaderModuleUniformValue> = {},
   uniformTypes: Readonly<Record<string, CompositeShaderType>> = {}
 ): Record<string, ShaderModuleUniformValue> {
-  const mergedUniforms = {...currentUniforms};
+  let mergedUniforms = currentUniforms;
   for (const key in nextUniforms) {
-    // Like Object.entries(), skip inherited properties
-    const value = Object.hasOwn(nextUniforms, key) ? nextUniforms[key] : undefined;
-    if (value !== undefined) {
-      mergedUniforms[key] = mergeModuleUniformValue(currentUniforms[key], value, uniformTypes[key]);
+    if (!Object.hasOwn(nextUniforms, key)) continue;
+    const value = nextUniforms[key];
+    if (value === undefined || matchesModuleValue(currentUniforms[key], value)) continue;
+    if (mergedUniforms === currentUniforms) {
+      mergedUniforms = {...currentUniforms};
     }
+    mergedUniforms[key] = mergeModuleUniformValue(currentUniforms[key], value, uniformTypes[key]);
   }
   return mergedUniforms;
+}
+
+/** Arrays up to `mat4` are compared by value. Longer arrays are copied, as in core's `arrayEqual`. */
+const MAX_MATCH_LENGTH = 16;
+
+/** Compare callback results by value. Structs and sparse arrays require a schema merge. */
+function matchesModuleValue(current: unknown, next: unknown): boolean {
+  if (typeof next !== 'object') return Object.is(current, next);
+  if (
+    !Array.isArray(current) ||
+    !isPackedUniformArrayValue(next) ||
+    !('length' in next) ||
+    current.length !== next.length ||
+    current.length > MAX_MATCH_LENGTH
+  )
+    return false;
+  for (let index = 0; index < current.length; index++) {
+    if (!Object.is(current[index], (next as ArrayLike<number>)[index])) return false;
+  }
+  return true;
 }
 
 function mergeModuleUniformValue(

@@ -11,7 +11,7 @@ import {expect, test} from 'vitest';
 function getDeprecatedConstructors(files: string[]): Map<string, string> {
   const constructors = new Map<string, string>();
   for (const file of files.filter(
-    path => path.startsWith('modules/graph/src/gpu-core/') && path.endsWith('.ts')
+    path => path.startsWith('modules/graph/src/api/graph/') && path.endsWith('.ts')
   )) {
     const source = readFileSync(file, 'utf8');
     if (!source.includes('@deprecated')) continue;
@@ -28,7 +28,7 @@ function getDeprecatedConstructors(files: string[]): Map<string, string> {
     }
   }
   // The semantic composite is allocated when the graph captures a scope.
-  constructors.set('GPUCompositeOperation', 'modules/graph/src/gpu-core/gpu-graph-scope.ts');
+  constructors.set('GPUCompositeOperation', 'modules/graph/src/api/graph/gpu-graph-scope.ts');
   return constructors;
 }
 
@@ -67,9 +67,7 @@ function checkSource(
       const inDefinition =
         file === constructors.get(name ?? '') &&
         method?.name.getText(parsed) ===
-          (name === 'GPUCompositeOperation'
-            ? 'addOperationLike'
-            : '[gpuGraphOperationConfiguration]');
+          (name === 'GPUCompositeOperation' ? 'addOperationLike' : 'configure');
       if (name && !inDefinition) {
         violations.push(
           `${file}:${firstLine + parsed.getLineAndCharacterOfPosition(node.getStart(parsed)).line} uses new ${name}`

@@ -13,7 +13,8 @@ import type {
 
 import {Buffer, Texture, Resource, Sampler, log} from '@luma.gl/core/api';
 
-import {uid} from '../../gpu-simple-graph/utils/uid';
+import {dynamicTextureBrand} from './dynamic-resource-brands';
+import {uid} from './uid';
 import {
   // cube constants
   type TextureCubeFace,
@@ -79,6 +80,9 @@ export type DynamicTextureProps = Omit<TextureProps, 'data' | 'mipLevels' | 'wid
  * without accumulating excessive complexity in the core Texture class which is designed as an immutable nature of GPU resource.
  */
 export class DynamicTexture extends Resource implements TextureBindingSource {
+  /** @internal */
+  readonly [dynamicTextureBrand] = true;
+
   readonly device: Device;
   readonly id: string;
 

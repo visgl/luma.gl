@@ -10,6 +10,7 @@ import {
   type AnimationProps
 } from '@luma.gl/engine/api';
 import {Matrix4} from '@math.gl/core/matrix';
+import {getPBRProjectionProps} from '../../pbr-projection';
 import {
   createPBRModel,
   createPrefilteredEnvironment,
@@ -54,8 +55,16 @@ export default class EnvironmentExample extends AnimationLoopTemplate {
         const latitude = (row + 0.5) / height;
         const longitude = (column + 0.5) / width;
         const light = 8 * Math.exp(-((longitude - 0.65) ** 2 + (latitude - 0.3) ** 2) / 0.003);
+        // A broad fill and a narrow strip give polished metals distinct reflections.
+        const strip =
+          Math.abs(longitude - 0.2) < 0.035 && latitude > 0.18 && latitude < 0.55 ? 3 : 0;
         const sky = 1 - latitude;
-        const color = [0.1 + 0.3 * sky + light, 0.12 + 0.5 * sky + light, 0.16 + sky + light, 1];
+        const color = [
+          0.08 + 0.3 * sky + light + strip * 0.5,
+          0.1 + 0.5 * sky + light + strip * 0.8,
+          0.15 + sky + light + strip,
+          1
+        ];
         data.set(
           color.map(value =>
             format === 'rgba16float'
@@ -85,7 +94,7 @@ export default class EnvironmentExample extends AnimationLoopTemplate {
       sampleCount: 128
     });
     const factory = createPBRMaterialFactory(device);
-    const geometry = new SphereGeometry({nlat: 24, nlong: 32});
+    const geometry = new SphereGeometry({nlat: 48, nlong: 64});
     for (let row = 0; row < 3; row++) {
       for (let column = 0; column < 5; column++) {
         const material = createPBRMaterial(device, {
@@ -150,17 +159,14 @@ export default class EnvironmentExample extends AnimationLoopTemplate {
       // Convert math.gl's OpenGL clip depth to WebGPU's [0, 1] range.
       projection.multiplyLeft(new Matrix4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1]));
     }
-    const renderPass = device.beginRenderPass({clearColor: [0.02, 0.02, 0.02, 1], clearDepth: 1});
+    const viewProjectionMatrix = new Matrix4(projection).multiplyRight(view);
+    const renderPass = device.beginRenderPass({
+      clearColor: [0.035, 0.055, 0.105, 1],
+      clearDepth: 1
+    });
     for (const {model, modelMatrix} of this.surfaces) {
       model.shaderInputs.setProps({
-        pbrProjection: {
-          modelMatrix,
-          normalMatrix: new Matrix4(modelMatrix).invert().transpose(),
-          modelViewProjectionMatrix: new Matrix4(projection)
-            .multiplyRight(view)
-            .multiplyRight(modelMatrix),
-          camera
-        },
+        pbrProjection: getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera),
         pbrScene: {
           ...getPBREnvironmentUniforms(this.environment.textures),
           toneMapMode: 2,

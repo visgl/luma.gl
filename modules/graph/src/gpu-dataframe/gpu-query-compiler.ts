@@ -11,39 +11,38 @@ import {
   type Device,
   type DeviceLimits
 } from '@luma.gl/core/api';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector} from '../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorWGSLLayout,
-  type GPUConstant,
-  type GPUVectorFormat,
-  type GPUVectorWGSLFormat as GPUExpressionNumericFormat,
-  GPURecordBatch,
-  GPUTable,
-  type GPUField,
-  type GPUTypeMap
-} from '../api/data';
-import type {GPUGraphDispatchBufferBinding} from '../gpu-core/gpu-declarative-command';
+  type GPUVectorWGSLFormat as GPUExpressionNumericFormat
+} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUConstant} from '../api/data/gpu-constant';
+import {type GPUVectorFormat} from '../api/data/gpu-vector-format';
+import {GPURecordBatch} from '../api/tables/gpu-record-batch';
+import {GPUTable} from '../api/tables/gpu-table';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
+import type {GPUGraphDispatchBufferBinding} from '../api/graph/commands/gpu-declarative-command';
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
   type GPUCommandGraphEncoding,
   type GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {validatePackedUint32View} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {validatePackedUint32View} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUDataFrame,
   type GPUDataFrameDictionaries,
@@ -407,7 +406,7 @@ export type GPUDataFrameExtendedQueryPlan<Compiled, Result extends object> = {
   compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>): Compiled;
   [gpuCommandGraphContribution](
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-    options: {id: string}
+    options: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
   ): GPUCommandGraphContribution<Result>;
 };
 
@@ -445,7 +444,10 @@ export function planGPUDataFrameExtendedQuery<
     },
     [gpuCommandGraphContribution](
       graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-      {id}: {id: string}
+      {
+        id,
+        filterMask
+      }: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
     ) {
       validate?.(graph);
       return addGPUDataFrameExtendedQueryToGraph(
@@ -456,7 +458,8 @@ export function planGPUDataFrameExtendedQuery<
         derivedColumns,
         id,
         extension,
-        describe
+        describe,
+        filterMask
       );
     }
   };
@@ -481,7 +484,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     sourceSelection: GPUDataFrameContributionSelection,
     selection?: GPUDataFrameContributionSelection,
     ordering?: GPUDataFrameContributionOrdering
-  ) => Fields
+  ) => Fields,
+  filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>
 ): GPUCommandGraphContribution<GPUDataFrameTableContribution<Result> & Fields> {
   const {resources, views, resultSelection, resultOrdering} = prepareGPUDataFrameQuery(
     source,
@@ -490,7 +494,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     graph,
     derivedColumns,
     id,
-    extension
+    extension,
+    filterMask
   );
   try {
     const selection = resultSelection && {
@@ -1203,12 +1208,32 @@ function addGPUQueryControlUpload(
   graph.addCopyPass({
     id: `${queryId}-upload-controls`,
     resources: [{buffer: controls, usage: 'copy-destination'}],
-    compile: ({device}) => ({
-      encode: ({commandEncoder, getBuffer, parameters}) => {
-        const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
-        device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+    compile: ({device}) => {
+      // Literal-only controls are immutable. The transient destination may be reused between
+      // passes, so replay the copy in order even though we can retain its source.
+      if (plan.controls.every(control => control.name === undefined)) {
+        /** Literal words shared by every encoding of this compiled pass. */
+        const data = encodeGPUQueryExpressionControls(plan.controls, {});
+        /** Pass-owned source for ordered copies into transient control storage. */
+        const sourceBuffer = device.createBuffer({data, usage: Buffer.COPY_SRC});
+        return {
+          encode: ({commandEncoder, getBuffer}) =>
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer,
+              destinationBuffer: getBuffer(controls),
+              size: data.byteLength
+            }),
+          destroy: () => sourceBuffer.destroy()
+        };
       }
-    })
+      return {
+        encode: ({commandEncoder, getBuffer, parameters}) => {
+          /** Resolve named controls for this invocation only. */
+          const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
+          device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+        }
+      };
+    }
   });
 }
 

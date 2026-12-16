@@ -1,3 +1,4 @@
+import Link from '@docusaurus/Link';
 //
 
 import React, {useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
@@ -24,6 +25,7 @@ import {makeHtmlCustomPanel} from '../../examples/example-panels';
 import type {RigidBodyScene} from '../../examples/experimental/gpu-rigid-body-world/scenes';
 import type {GPUSortExampleHandle} from '../../examples/experimental/gpu-sort/src/app';
 import type {GPUDataAnalysisExampleHandle} from '../../examples/experimental/gpu-data-analysis/src/app';
+import './gpgpu-example.css';
 import type {GPGPUShowcaseHandle} from '../../examples/v10/gpgpu/src/app';
 import type {ExternalWebGLContextHandle} from '../../examples/integrations/external-context/app';
 import type {GaussianSplatSourceCatalogEntry} from '../../examples/showcase/gaussian-splats/local-loaders';
@@ -75,7 +77,6 @@ const loadFluidFoundryApp = () => import('../../examples/experimental/fluid-foun
 const loadSpectralCausticsApp = () => import('../../examples/experimental/spectral-caustics/app');
 const loadVolumetricFireForgeApp = () => import('../../examples/experimental/volumetric-fire-forge/app');
 const loadVirtualGeometryCanyonApp = () => import('../../examples/experimental/virtual-geometry-canyon/app');
-const loadShadowMapApp = () => import('../../examples/experimental/shadow-map/app');
 const loadABufferApp = () => import('../../examples/experimental/a-buffer/app');
 const loadGLTFApp = () => import('../../examples/gltf/asset-studio/app');
 const loadGaussianSplatsApp = () => import('../../examples/showcase/gaussian-splats/app');
@@ -626,211 +627,7 @@ export const ArrowRenderingDocsExample: React.FC = () => {
   );
 };
 
-const GPGPU_EXAMPLE_STYLE = `
-  .gpgpu-showcase {
-    box-sizing: border-box;
-    min-height: 100%;
-    padding: 22px;
-    background: #f7f8fb;
-    color: #16202f;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  }
 
-  .gpgpu-showcase * {
-    box-sizing: border-box;
-  }
-
-  .gpgpu-showcase h1 {
-    margin: 0;
-    font-size: 24px;
-    line-height: 1.2;
-    font-weight: 720;
-  }
-
-  .gpgpu-showcase .subtitle {
-    max-width: 860px;
-    margin: 8px 0 18px;
-    color: #5b6678;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  .gpgpu-showcase .metadata-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(140px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .gpgpu-showcase .metric {
-    border: 1px solid #d9dee8;
-    border-radius: 8px;
-    background: #fff;
-    padding: 10px 12px;
-  }
-
-  .gpgpu-showcase .metric span,
-  .gpgpu-showcase .header-cell small,
-  .gpgpu-showcase .expression-note,
-  .gpgpu-showcase .status {
-    color: #697386;
-    font-size: 12px;
-  }
-
-  .gpgpu-showcase .metric strong {
-    display: block;
-    margin-top: 3px;
-    font-size: 16px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .gpgpu-showcase .expression-panel {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-
-  .gpgpu-showcase .expression-panel label {
-    font-size: 13px;
-    font-weight: 680;
-  }
-
-  .gpgpu-showcase .expression-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 108px auto;
-    gap: 8px;
-  }
-
-  .gpgpu-showcase .expression-row input,
-  .gpgpu-showcase .expression-row select,
-  .gpgpu-showcase .expression-row button {
-    border: 1px solid #cfd6e2;
-    border-radius: 8px;
-    background: #fff;
-    color: inherit;
-    font: 14px/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace;
-    padding: 9px 10px;
-  }
-
-  .gpgpu-showcase .expression-row input,
-  .gpgpu-showcase .expression-row select {
-    min-width: 0;
-    width: 100%;
-  }
-
-  .gpgpu-showcase .expression-row button {
-    min-width: 76px;
-    background: #eef2f7;
-    color: #7b8494;
-  }
-
-  .gpgpu-showcase .table-panel {
-    min-width: 0;
-    border: 1px solid #d9dee8;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #fff;
-  }
-
-  .gpgpu-showcase .table-row-grid {
-    display: grid;
-    grid-template-columns: var(
-      --table-grid-template,
-      112px minmax(300px, 1.2fr) minmax(120px, 0.45fr) minmax(320px, 1.25fr)
-    );
-  }
-
-  .gpgpu-showcase .table-header-clip {
-    border-bottom: 1px solid #d9dee8;
-    background: #f2f5f9;
-    overflow: hidden;
-  }
-
-  .gpgpu-showcase .table-header {
-    will-change: transform;
-  }
-
-  .gpgpu-showcase .header-cell,
-  .gpgpu-showcase .table-cell {
-    min-width: 0;
-    border-right: 1px solid #e4e8f0;
-    padding: 8px 10px;
-  }
-
-  .gpgpu-showcase .header-cell:last-child,
-  .gpgpu-showcase .table-cell:last-child {
-    border-right: 0;
-  }
-
-  .gpgpu-showcase .header-cell span {
-    display: block;
-    font-size: 13px;
-    font-weight: 720;
-  }
-
-  .gpgpu-showcase .header-cell small {
-    display: block;
-    margin-top: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gpgpu-showcase .table-scroll {
-    height: calc(100vh - 380px);
-    min-height: 360px;
-    overflow: auto;
-    position: relative;
-    contain: strict;
-  }
-
-  .gpgpu-showcase .row-layer {
-    position: relative;
-  }
-
-  .gpgpu-showcase .data-row {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 34px;
-  }
-
-  .gpgpu-showcase .data-row .table-cell {
-    height: 34px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border-bottom: 1px solid #edf0f5;
-    font: 12px/33px ui-monospace, "SFMono-Regular", Consolas, monospace;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .gpgpu-showcase .row-index {
-    color: #596579;
-    background: #fbfcfe;
-  }
-
-  .gpgpu-showcase .status {
-    border-top: 1px solid #d9dee8;
-    padding: 8px 10px;
-    min-height: 30px;
-  }
-
-  @media (max-width: 760px) {
-    .gpgpu-showcase {
-      padding: 14px;
-    }
-
-    .gpgpu-showcase .metadata-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .gpgpu-showcase .table-row-grid {
-      grid-template-columns: var(--table-grid-template, 96px 260px 120px 280px);
-    }
-  }
-`;
 
 // Showcase Examples
 
@@ -1325,14 +1122,14 @@ export const ArrowDggsPolygonsExample: React.FC = props => (
   />
 );
 
-export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGraph = false}) => {
+export const GPGPUExample: React.FC<{useCompiledGraph?: boolean}> = ({useCompiledGraph = false}) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const deviceType = useStore(store => store.deviceType);
   const device = useStore(store => store.device);
 
   useEffect(() => {
-    if ((!deviceType?.startsWith('webgpu-') && !(useSimpleGraph && deviceType === 'webgl')) || !device) {
+    if ((!deviceType?.startsWith('webgpu-') && !(useCompiledGraph && deviceType === 'webgl')) || !device) {
       return;
     }
 
@@ -1344,7 +1141,7 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       start: async () => {
         const {initializeGPGPUShowcase} = await loadGPGPUShowcaseExample();
         if (!isCancelled) {
-          handle = initializeGPGPUShowcase({device, useSimpleGraph});
+          handle = initializeGPGPUShowcase({device, useCompiledGraph});
           setIsRunning(true);
         }
       },
@@ -1366,23 +1163,27 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
       isCancelled = true;
       stopExclusiveExample();
     };
-  }, [deviceType, device, useSimpleGraph]);
+  }, [deviceType, device, useCompiledGraph]);
 
   return (
     <ExamplePage
       runtimeState={errorMessage ? 'failed' : isRunning ? 'running' : 'loading'}
       style={{background: '#f7f8fb', overflow: 'hidden'}}
     >
-      <style>{GPGPU_EXAMPLE_STYLE}</style>
       <main id="app" className="gpgpu-showcase">
-        <DeviceTabs devices={useSimpleGraph ? ['webgpu', 'webgl2'] : ['webgpu']} style={{marginBottom: 16}} />
-        <h1>{useSimpleGraph ? '@luma.gl/graph SimpleGraph showcase' : '@luma.gl/graph/gpu-simple-graph evaluator showcase'}</h1>
+        <DeviceTabs devices={useCompiledGraph ? ['webgpu', 'webgl2'] : ['webgpu']} style={{marginBottom: 16}} />
+        <h1>{useCompiledGraph ? 'GPU Graph calculator' : 'GPU column evaluator'}</h1>
         <p className="subtitle">
-          {useSimpleGraph
-            ? 'Arrow-backed inputs and expression outputs are composed as SimpleGraph operations and evaluated on WebGPU or WebGL2.'
-            : 'Arrow-backed source columns are extracted as typed-array views and wrapped in GPUDataEvaluator inputs.'}
+          {useCompiledGraph
+            ? 'Follow a column from Arrow through a compiled graph. Change the expression to build a new graph.'
+            : 'Run an expression on Arrow columns with GPUDataEvaluator. Compare the highlighted output with the source rows.'}
         </p>
 
+        {useCompiledGraph && (
+          <div className="graph-flow" aria-label="GPUGraph stages">
+            <span>Arrow inputs</span> → <span>Expression</span> → <span>Compile</span> → <span>Run</span> → <span>Output</span>
+          </div>
+        )}
         <div className="metadata-grid">
           <div className="metric">
             <span>Rows</span>
@@ -1448,7 +1249,7 @@ export const GPGPUExample: React.FC<{useSimpleGraph?: boolean}> = ({useSimpleGra
   );
 };
 
-export const GPUSimpleGraphExample: React.FC = () => <GPGPUExample useSimpleGraph />;
+export const GPUGraphCalculatorExample: React.FC = () => <GPGPUExample useCompiledGraph />;
 
 /** Docusaurus wrapper for the graph-native paired GPU sort example. */
 export const GPUSortExample: React.FC<WebsiteExampleProps> = ({embeddedHeight, ...props}) => {
@@ -1770,17 +1571,7 @@ export const VirtualGeometryCanyonExample: React.FC<WebsiteExampleProps> = props
   />
 );
 
-export const ShadowMapExample: React.FC<WebsiteExampleProps> = props => (
-  <LumaExample
-    id="shadow-map"
-    title="Effects: Shadow Map Quality"
-    directory="experimental"
-    loadTemplate={loadShadowMapApp}
-    config={exampleConfig}
-    devices={['webgpu']}
-    {...props}
-  />
-);
+export {ShadowMapExample} from './components/docs/shadow-map-example';
 
 export const OITExample: React.FC<WebsiteExampleProps> = props => (
   <LumaExample
@@ -2358,7 +2149,7 @@ export const TextureTesterExample: React.FC<WebsiteExampleProps> = ({
         presentationDeviceError ? 'unsupported' : errorMessage ? 'failed' : TextureTesterApp ? 'running' : 'loading'
       }
       style={{
-        width: '100%',
+        width: props.embedded ? undefined : '100%',
         height: props.embedded ? 'auto' : '100%',
         overflowX: 'hidden',
         overflowY: props.embedded ? 'visible' : 'auto',
@@ -2570,7 +2361,10 @@ export const HelloTriangleExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Draw three vertices using the vertex index, without a vertex buffer.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 function getExampleDeviceType(device: {type: string}): 'webgl' | 'webgpu' {
@@ -2586,7 +2380,10 @@ export const HelloTriangleGeometryExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Interleave position and color in one buffer. The GPU interpolates the colors across the triangle.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const HelloCubeExample: React.FC = props => (
@@ -2598,31 +2395,42 @@ export const HelloCubeExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Rotate textured geometry by updating a matrix uniform each frame.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const InstancedCubesExample: React.FC = props => (
   <LumaExample
     id="instanced-cubes"
     directory="tutorials"
+    sourcePath="examples/tutorials/hello-instanced-cubes"
     loadTemplate={loadInstancedCubesApp}
     config={exampleConfig}
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Index sixteen matrices in a single uniform buffer with the instance index.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const TwoCubesExample: React.FC = props => (
   <LumaExample
     id="two-cubes"
     directory="tutorials"
+    sourcePath="examples/tutorials/hello-two-cubes"
     loadTemplate={loadTwoCubesApp}
     config={exampleConfig}
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Bind a different matrix buffer for each draw of the same model.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const LightingExample: React.FC = props => (
@@ -2634,7 +2442,10 @@ export const LightingExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Compare direct light with studio reflections. Adjust roughness to widen the highlight, then change metallic to tint it.</p>
+    <Link to="/docs/packages/engine/lighting/pbr-model">PBR model API</Link>
+  </LumaExample>
 );
 
 export const HelloGLTFExample: React.FC = props => (
@@ -2658,13 +2469,17 @@ export const HelloInstancingExample: React.FC = props => (
     showStats={false}
     stackBlitz
     {...props}
-  />
+  >
+    <p>Step through colors and offsets once per instance, reusing the same three vertices.</p>
+    <Link to="/docs/packages/engine/api/model">Model API</Link>
+  </LumaExample>
 );
 
 export const ShaderInjectionExample: React.FC = props => (
   <LumaExample
     id="shader-injection"
     directory="tutorials"
+    devices={['webgl2']}
     loadTemplate={loadShaderInjectionApp}
     config={exampleConfig}
     showStats={false}
@@ -2704,7 +2519,7 @@ export const SlangParticlesExample: React.FC = props => (
 export const SlangShadersExample: React.FC = props => (
   <LumaExample
     id="slang-shaders"
-    infoBoxExtraTabs={[{id: 'settings', label: 'Settings'}, {id: 'shaders', label: 'Shaders'}]}
+    infoBoxExtraTabs={[{id: 'shaders', label: 'Shaders'}]}
     directory="tutorials"
     loadTemplate={loadSlangShadersApp}
     config={exampleConfig}

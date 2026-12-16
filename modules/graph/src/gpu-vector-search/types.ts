@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuVS.
 
-import type {GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import type {GPURowSelectionMask} from '../gpu-core/graph-data-view-utils';
+import type {GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import type {GPURowSelectionMask} from '../api/graph/utils/graph-data-view-utils';
 
 /** Exact distance or similarity used to order embedding search results. */
 export type GPUEmbeddingMetric = 'squared-euclidean' | 'inner-product' | 'cosine';
@@ -64,6 +64,8 @@ export type GPUSimilaritySearchProps = {
   filterMask?: GPUEmbeddingFilterMask;
   /** Optional stable source identifiers restricting eligible candidates. */
   candidateIds?: GPUGraphDataView<'uint32'>;
+  /** One GPU uint32 giving the live prefix of candidateIds, clamped to its capacity. */
+  candidateIdCount?: GPUGraphDataView<'uint32'>;
   /** Optional packed query-major, source-row-aligned selection flags. */
   queryFilterMask?: GPUGraphDataView<'uint32'>;
   /** Reject candidates whose stable source ID matches their query row ID. */

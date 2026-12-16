@@ -7,11 +7,11 @@ import {
   BackendRegistry,
   backendRegistry,
   type BackendModule
-} from '../../src/gpu-simple-graph/operation/backend-registry';
-import {convertColors} from '../../src/gpu-simple-graph/operations/webgpu/convert-colors';
-import * as cpuBackend from '../../src/gpu-simple-graph/operations/cpu/index';
-import * as webgpuBackend from '../../src/gpu-simple-graph/operations/webgpu/index';
-import * as webglBackend from '../../src/gpu-simple-graph/operations/webgl/index';
+} from '../../src/gpgpu/backend-registry';
+import {convertColors} from '../../src/gpgpu/operations/webgpu/convert-colors';
+import * as cpuBackend from '../../src/gpgpu/operations/cpu/index';
+import * as webgpuBackend from '../../src/gpgpu/operations/webgpu/index';
+import * as webglBackend from '../../src/gpgpu/operations/webgl/index';
 
 afterEach(async () => {
   backendRegistry.clear();

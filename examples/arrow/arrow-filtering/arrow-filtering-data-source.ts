@@ -41,7 +41,7 @@ export class ArrowFilteringDataSource {
       {id: 'arrow-filtering-data-source', label: 'Filterable points', kind: 'source', table}
     ]);
     this.onDataUpdated(table);
-    this.onFilterPropsChange(this.initialState);
+    this.onFilterPropsUpdated(this.initialState);
   }
 
   finalize(): void {

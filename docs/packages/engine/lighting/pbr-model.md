@@ -40,7 +40,20 @@ Model upload adapts them to shader-facing attribute names. Supply explicit featu
 for GPU geometry whose buffer binding keys do not expose the source attribute semantics.
 Explicit caller defines override inference.
 
-Supply `pbrProjection` uniforms through `model.shaderInputs`:
+## getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera)
+
+Use `getPBRProjectionProps` from `@luma.gl/engine/lighting` with math.gl
+`Matrix4` transforms. Compose the view-projection matrix once per camera. The helper
+borrows the model matrix and camera and creates the two derived matrices.
+
+```ts
+const viewProjectionMatrix = new Matrix4(projectionMatrix).multiplyRight(viewMatrix);
+model.shaderInputs.setProps({
+  pbrProjection: getPBRProjectionProps(modelMatrix, viewProjectionMatrix, camera)
+});
+```
+
+You can also supply the four uniforms directly through `model.shaderInputs`:
 
 - `modelMatrix`: object-to-world transform.
 - `normalMatrix`: inverse transpose of the model matrix, represented as a 4x4 matrix.
@@ -48,11 +61,20 @@ Supply `pbrProjection` uniforms through `model.shaderInputs`:
 - `camera`: world-space camera position.
 
 Use the backend's clip-depth convention: [-1, 1] for WebGL, [0, 1] for WebGPU.
-The factory does not convert supplied projection matrices. Transforms must be nonsingular. Instancing uses `HAS_INSTANCING` and four per-instance
+The factory does not convert supplied projection matrices. Transforms must be nonsingular.
+
+## Instancing and skinning
+
+Instancing uses `HAS_INSTANCING` and four per-instance
 `float32x4` attributes named `instanceModelMatrixCol0` through `instanceModelMatrixCol3`.
 Instance transforms are applied before the model transform, including their inverse-transpose
 normal transforms. Reflected model, instance, and skin transforms also preserve tangent-frame
-handedness. Set the instance count and instance buffer layouts explicitly.
+handedness. For tightly packed column-major matrices, pass
+`instanceMatrices: {buffer, count}` to `createPBRModel`. The factory sets the instance
+count, enables the shader feature and binds the four columns at offsets 0, 16, 32
+and 48 with a 64-byte stride. Keep the borrowed vertex buffer alive until all draws
+are submitted. For other strides or separate column buffers, use explicit layouts,
+attributes, instance count and the shader define instead.
 
 When `HAS_SKIN` is enabled, the factory includes the `skin` module. Supply its joint palette
 through `skin.jointMatrices`. The default portable path supports the skin module's uniform

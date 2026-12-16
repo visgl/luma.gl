@@ -107,3 +107,7 @@ output within 2 kilometres for difficult finite cases such as antimeridian, near
 antipodal paths. Those thresholds are tested V1 envelopes, not a cross-adapter error bound or a
 claim of IEEE binary64 identity. Raw-coordinate planar subtraction and distance use the forced
 integer double-single path and include cancellation-oriented coverage.
+
+### Follow one spatial query
+
+In [the application](https://github.com/visgl/luma.gl/blob/master/examples/showcase/billion-point-spatial-atlas/app.ts), follow `writeQuery` from the pointer to the query parameters. Compare the indexed and scan paths in `createQueryGraph`. Both produce IDs for `createRenderGraph`. The optional screenshot readback in `captureVisualSmokeFrame` is separate from this draw path.

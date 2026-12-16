@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-export * from './types';
+export type {
+  PinholeIntrinsics,
+  ImageLocation,
+  SparseCamera,
+  SparseReconstruction,
+  FeatureMatch
+} from './types';
 export {matchImagePair, type ImageMatchingOptions} from './match-images';
 export {estimateTwoViewReconstruction, reconstructImagePair} from './reconstruct';
 export {

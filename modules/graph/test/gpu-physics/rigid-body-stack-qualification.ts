@@ -4,8 +4,26 @@
 import {expect, it} from 'vitest';
 import {Matrix4} from '@math.gl/core/matrix';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURigidBodyWorld, type GPURigidBody, type GPURigidBodyState} from '../../src/gpu-physics';
+import {STACK_QUALIFICATION_SCENARIOS} from './rigid-body-stack-scenarios';
+
+/** Keep both rates on the deep stack and qualify the remaining 240 Hz variants nightly. */
+export function registerStackRegressions(
+  contactSolver: 'scalar' | 'block',
+  schedule: 'regular' | 'extended'
+): void {
+  for (const scenario of Object.values(STACK_QUALIFICATION_SCENARIOS)) {
+    const deepStack = scenario === STACK_QUALIFICATION_SCENARIOS.difficult;
+    if (deepStack && schedule === 'extended') continue;
+    registerStackQualification(scenario, {
+      contactSolver,
+      durationSeconds: contactSolver === 'block' ? 2 : 1,
+      iterations: contactSolver === 'block' ? 24 : undefined,
+      timeSteps: deepStack ? [1 / 120, 1 / 240] : [schedule === 'regular' ? 1 / 120 : 1 / 240]
+    });
+  }
+}
 
 export function registerStackQualification(
   scenario: {

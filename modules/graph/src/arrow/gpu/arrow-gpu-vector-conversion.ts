@@ -3,20 +3,19 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {getGPUDataBufferProps} from '../../api/gpu-data-buffer-props';
-import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {getGPUDataBufferProps} from '../../api/data/gpu-data-buffer-props';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../../api/data/gpu-vector';
 import {
-  GPUData,
-  GPUVector,
   getGPUVectorElementFormat,
   getGPUVectorFormatInfo,
-  type GPUVectorBufferProps,
   type GPUVectorFormat
-} from '../../api/data';
-import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/color-conversion';
-import {castData} from '../../gpu-simple-graph/operations/cast-data';
-import {fround} from '../../gpu-simple-graph/operations/fround';
-import {GPUDataEvaluator} from '../../gpu-simple-graph/operation/gpu-data-evaluator';
+} from '../../api/data/gpu-vector-format';
+import {resolveColorOutputFormat, type ColorOutputFormat} from '../../api/data/color-conversion';
+import {castData} from '../../gpgpu/operations/cast-data';
+import {fround} from '../../gpgpu/operations/fround';
+import {GPUDataEvaluator} from '../../gpgpu/gpu-data-evaluator';
 import {
   DataType,
   Field,

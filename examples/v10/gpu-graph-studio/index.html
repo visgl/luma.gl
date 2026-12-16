@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- SPDX-FileCopyrightText: Copyright (c) vis.gl contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>GPU Graph Studio · luma.gl</title>
+<style>body{margin:0;background:#0c1017}</style>
+</head>
+<body>
+<main id="studio"></main>
+<script type="module">
+import {mountStudio} from './src/app.ts';
+const cleanup = mountStudio(document.querySelector('#studio'));
+window.addEventListener('pagehide',cleanup,{once:true});
+</script>
+</body>
+</html>

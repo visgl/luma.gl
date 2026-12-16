@@ -380,9 +380,11 @@ describe('interactive GPU Graph explorer dependency-free rendering integration',
       new URL('../../../../website/src/examples.tsx', import.meta.url),
       'utf8'
     );
-    const exampleThumbnails = readFileSync(
-      new URL('../../../../website/src/example-thumbnails.ts', import.meta.url),
-      'utf8'
+    const thumbnail = readFileSync(
+      new URL(
+        '../../../../website/static/images/examples/experimental/gpu-graph-explorer.jpg',
+        import.meta.url
+      )
     );
 
     expect(exampleContents).toContain('experimental/gpu-graph-explorer');
@@ -392,8 +394,6 @@ describe('interactive GPU Graph explorer dependency-free rendering integration',
       "import('../../examples/experimental/gpu-graph-explorer/app')"
     );
     expect(examplesRegistry).toContain("devices={['webgpu']}");
-    expect(exampleThumbnails).toContain(
-      "'experimental/gpu-graph-explorer': 'showcase/packet-spraying'"
-    );
+    expect(thumbnail.byteLength).toBeGreaterThan(0);
   });
 });

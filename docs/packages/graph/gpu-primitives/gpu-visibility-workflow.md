@@ -15,6 +15,59 @@ requires CPU readback.
 
 <GPUOperationContract operation="gpu-visibility-workflow" />
 
+## Share a row selection
+
+Use `GPURowSelection` from `@luma.gl/graph/api` when you already have a source-aligned
+mask. Grouped counts can read the mask while a gather and an indirect draw share the
+same GPU count. This example assumes packed uint32 views for the mask, row positions,
+application IDs and selected IDs.
+
+```ts
+import {DrawCommandBuffer, GPURenderInputs, GPURowSelection} from '@luma.gl/graph/api';
+
+const commands = new DrawCommandBuffer(device, {
+  type: 'draw',
+  commands: [{vertexCount: 6, instanceCount: 0}]
+});
+const command = commands.importToGraph(graph).getCommand(0);
+const selection = new GPURowSelection({
+  mask,
+  indices: rowPositions,
+  count: command.instanceCount
+});
+graph.add(selection);
+graph.add(selection.gather({source: applicationIds, output: selectedIds}));
+
+const inputs = new GPURenderInputs({
+  indirect: command,
+  storage: {
+    rows: {source: selection.indices, access: 'read'},
+    ids: {source: selectedIds, access: 'read'}
+  }
+});
+```
+
+Use these inputs with [Model.createRenderExecutable](/docs/packages/engine/api/model#render-inside-a-graph).
+For a caller-owned pass, bind the physical output buffers and call
+`model.drawCommand(pass, commands, 0)` after encoding the compute work.
+
+- A nonzero mask word selects one source row. The result stores zero-based positions in
+  source order. An optional resident `identity` sequence must contain exactly 0 through
+  the source length minus one. The default generates these positions on the GPU.
+- `selection.capacity` is the number of allocated index rows. It must cover the source.
+  Only the first `selection.count` rows are live. A shrinking result leaves the tail
+  unspecified. An empty selection draws zero instances. Keep `firstInstance` at zero
+  when using the instance index directly to address the compacted prefix.
+- `selection.gather({source, output})` returns a graph operation. The source must have
+  one entry per source row. Application IDs can repeat. Give each gather a distinct
+  `id` when gathering multiple columns.
+- A vector selection uses global positions across chunks. For independent draw batches,
+  create one selection per batch and give each a separate command record and local
+  row domain. No automatic concatenation occurs.
+- All views are borrowed. Keep the buffers and commands alive through submission and
+  destroy the command owner after the last use. Use separate buffers for the mask,
+  index output and count. A standalone count is one packed uint32.
+
 ## Concepts
 
 A predicate answers one visibility question per source row; the workflow combines those answers
@@ -34,7 +87,7 @@ custom outputs, or only one of those stages. The workflow intentionally does not
 WGSL callbacks: fixed predicate-mask contracts remain easier to compose, validate, and reuse.
 
 ```ts
-import {GPUVisibilityWorkflow} from '@luma.gl/graph/gpu-scene';
+import {GPUVisibilityWorkflow} from '@luma.gl/graph/api';
 
 const count = graph.importGPUData(
   'visible-object-count',
@@ -120,3 +173,24 @@ rendering. Neither consumer owns scan or compaction plumbing.
 
 Application-defined WGSL predicate callbacks remain deferred until these fixed mask contracts
 demonstrate which extension points are necessary.
+
+## Size follow-up work on the GPU
+
+On WebGPU, pass the optional `dispatch` property to `GPUVisibilityWorkflow` or `GPUCompaction` to generate one indirect dispatch alongside the count. For example, import a dedicated `DispatchCommandBuffer` record into the same command graph.
+
+```ts
+const record = graph.importGPUData('visible-work', dispatchCommands.getCommandData(0));
+graph.add(new GPUVisibilityWorkflow({
+  predicates, output, count, dispatch: {record, rowsPerWorkgroup: 64}
+}));
+graph.add({
+  command: 'dispatchIndirect',
+  id: 'process-visible',
+  buffer: record.buffer,
+  byteOffset: record.byteOffset,
+  source,
+  bindings
+});
+```
+
+The final scatter writes `[ceil(count / 64), 1, 1]`. An empty selection writes zero workgroups, including when reusing a previously populated record. No additional pass or CPU count read is needed. Bind the count in the consumer and guard excess lanes in the last group. The maximum input length divided by the chosen rows per group, rounded up, must fit the device's one-dimensional dispatch limit. Use a dedicated buffer with `STORAGE` and `INDIRECT` usage for the dispatch record. Sharing it with a predicate, source IDs, output, mask, or count could overwrite data needed on replay.

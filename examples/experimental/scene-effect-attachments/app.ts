@@ -15,6 +15,7 @@ import {
   CubeGeometry,
   EffectRenderer,
   Model,
+  addSceneCapturePass,
   encodeSceneCapturePass,
   type AnimationProps,
   type SceneCapturePassDefinition
@@ -35,8 +36,12 @@ import {
   type SSAOEffectOptions,
   type SceneEffectAttachments
 } from '@luma.gl/engine/effects';
-import {GPUCommandGraph, type GPUGraphTextureView} from '@luma.gl/graph/api';
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {
+  GPUGraph,
+  GPUGraphCompiler,
+  GPUCommandGraph,
+  type GPUGraphTextureView
+} from '@luma.gl/graph/api';
 import {pbrMaterial, PBR_TONE_MAP_MODE, type LightingProps} from '@luma.gl/shaders/modules';
 import {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3} from '@math.gl/core/types';
@@ -121,7 +126,7 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
 
   /** Rebuilds compiled views only on resize and executes the current frame. */
   override onRender({time, width, height, aspect}: AnimationProps): void {
-    if (width === 0 || height === 0) return;
+    if (this.device.isLost || width === 0 || height === 0) return;
     if (!this.pipeline || this.outputSize[0] !== width || this.outputSize[1] !== height) {
       this.pipeline?.destroy();
       this.outputSize = [width, height];
@@ -266,24 +271,24 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
         output
       )
     );
-    const capture = this.getCapture();
-    graph.addRenderPass({
-      id: capture.name,
-      attachments: {
-        colorAttachments: [color, normalTexture],
-        depthStencilAttachment: depthTexture
-      },
-      compile: () => ({
-        getRenderPassProps: () => ({
+    addSceneCapturePass(
+      graph,
+      {
+        ...this.getCapture(),
+        pass: {
           clearColors: [new Float32Array(CLEAR), Float32Array.of(0.5, 0.5, 1, 1)],
           clearDepth: 1
-        }),
-        prepare: ({commandEncoder, parameters}) => capture.prepare?.(commandEncoder, parameters),
-        encode: ({renderPass, parameters}) => {
-          capture.draw(renderPass, parameters);
         }
-      })
-    });
+      },
+      {
+        targets: {
+          scene: {
+            colorAttachments: [color, normalTexture],
+            depthStencilAttachment: depthTexture
+          }
+        }
+      }
+    );
     const attachments = {
       color,
       normalTexture,
@@ -332,7 +337,7 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
     };
   }
 
-  /** Captures borrowed textures and runs fragment effects through SimpleGraph. */
+  /** Captures borrowed textures and runs fragment effects through GPUGraph. */
   private createPortablePipeline(width: number, height: number): ScenePipeline {
     const device = this.device;
     const props = {width, height, usage: Texture.RENDER | Texture.SAMPLE};
@@ -360,8 +365,8 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
       depthTexture
     } satisfies SceneEffectAttachments<Texture>;
     const {color: input, ...bindings} = attachments;
-    const graph = new GPUSimpleGraph(device);
-    graph.addRenderOperation(
+    const graph = new GPUGraph();
+    graph.add(
       createEffectRenderOperation({
         id: 'finish-portable-scene',
         input,
@@ -375,7 +380,8 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
         ]
       })
     );
-    const compiled = graph.compile();
+    // The attachment set is fixed until resize. Keep its renderers and scratch textures alive.
+    const compiled = new GPUGraphCompiler(device).compile(graph).graph.compile();
     const capture = this.getCapture();
     const pass: Omit<RenderPassProps, 'framebuffer' | 'id'> = {
       clearColors: [new Float32Array(CLEAR), new Float32Array([0.5, 0.5, 1, 1])],
@@ -389,11 +395,11 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
             {...capture, pass},
             {commandEncoder: encoder, framebuffers: {scene: framebuffer}, frame}
           );
+          compiled.encode(encoder, {parameters: undefined});
           device.submit(encoder.finish());
         } finally {
           encoder.destroy();
         }
-        compiled.runSync();
         this.presenter.render({sourceTexture: output, target: this.presentationTarget});
       },
       destroy: () => {

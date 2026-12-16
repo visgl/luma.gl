@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
-import type {GPUGraphDataView, GPUGraphVectorView} from '../gpu-core/gpu-command-graph';
+import type {GPUGraphDataView, GPUGraphVectorView} from '../api/graph/commands/gpu-command-graph';
 
 /** Packed two-dimensional f32 positions, either local XY or longitude/latitude values. */
 export type GPUFloat32Positions = GPUGraphDataView<'float32x2'> | GPUGraphVectorView<'float32x2'>;

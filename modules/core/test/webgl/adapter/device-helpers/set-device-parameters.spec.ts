@@ -153,6 +153,65 @@ it('setDeviceParameters#blending', async () => {
   void 0;
 });
 
+it('setDeviceParameters#blending applies factors without an operation', async () => {
+  const device = await getOrSkipWebGLTestDevice();
+  if (!device) {
+    return;
+  }
+
+  resetGLParameters(device.gl);
+  try {
+    // Start from another equation, so the checks below show the operation defaulting to 'add'.
+    device.gl.blendEquation(GL.MAX);
+    setDeviceParameters(device, {
+      blend: true,
+      blendColorSrcFactor: 'one',
+      blendColorDstFactor: 'one-minus-src-alpha',
+      blendAlphaSrcFactor: 'src-alpha',
+      blendAlphaDstFactor: 'dst-alpha'
+    });
+
+    expect(getGLParameter(device, GL.BLEND_SRC_RGB)).toBe(GL.ONE);
+    expect(getGLParameter(device, GL.BLEND_DST_RGB)).toBe(GL.ONE_MINUS_SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_SRC_ALPHA)).toBe(GL.SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_DST_ALPHA)).toBe(GL.DST_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_EQUATION_RGB)).toBe(GL.FUNC_ADD);
+    expect(getGLParameter(device, GL.BLEND_EQUATION_ALPHA)).toBe(GL.FUNC_ADD);
+
+    // Unset factors take the documented defaults, 'one' and 'zero'.
+    setDeviceParameters(device, {blendColorDstFactor: 'one-minus-src-alpha'});
+    expect(getGLParameter(device, GL.BLEND_SRC_RGB)).toBe(GL.ONE);
+    expect(getGLParameter(device, GL.BLEND_DST_RGB)).toBe(GL.ONE_MINUS_SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_SRC_ALPHA)).toBe(GL.ONE);
+    expect(getGLParameter(device, GL.BLEND_DST_ALPHA)).toBe(GL.ZERO);
+  } finally {
+    resetGLParameters(device.gl);
+  }
+});
+
+it('setDeviceParameters#blending keeps the blend function when no operation or factor is set', async () => {
+  const device = await getOrSkipWebGLTestDevice();
+  if (!device) {
+    return;
+  }
+
+  resetGLParameters(device.gl);
+  try {
+    device.gl.blendEquation(GL.MAX);
+    device.gl.blendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA);
+    setDeviceParameters(device, {blend: true, depthWriteEnabled: false});
+
+    expect(getGLParameter(device, GL.BLEND_EQUATION_RGB)).toBe(GL.MAX);
+    expect(getGLParameter(device, GL.BLEND_EQUATION_ALPHA)).toBe(GL.MAX);
+    expect(getGLParameter(device, GL.BLEND_SRC_RGB)).toBe(GL.SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_DST_RGB)).toBe(GL.ONE_MINUS_SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_SRC_ALPHA)).toBe(GL.SRC_ALPHA);
+    expect(getGLParameter(device, GL.BLEND_DST_ALPHA)).toBe(GL.ONE_MINUS_SRC_ALPHA);
+  } finally {
+    resetGLParameters(device.gl);
+  }
+});
+
 it('setDeviceParameters#depthCompare', async () => {
   const device = await getOrSkipWebGLTestDevice();
   if (!device) {

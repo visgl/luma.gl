@@ -1,0 +1,798 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import {Texture, TextureView, type Device} from '@luma.gl/core/api';
+import {CPUVector} from '../../data/cpu-vector';
+import {GPUVector} from '../../data/gpu-vector';
+import {GPUGraphState, type GPUGraphStateBindings} from '../gpu-graph-state';
+import {
+  allocateVector,
+  validateVector,
+  validateWritableTarget
+} from '../utils/gpu-graph-vector-utils';
+import type {GPUGraph} from '../gpu-graph';
+import {acceptsStridedRows} from './gpu-graph-lowering';
+import {GPUCPUOperation} from '../operations/gpu-cpu-operation';
+import {GPUCopyOperation} from '../operations/gpu-transfer-operation';
+import {GPUFullscreenDrawStep} from '../operations/gpu-fullscreen-draw-step';
+import {validateTextureCopy} from '../execution/gpu-texture-copy';
+import {
+  GPUTextureInvocation,
+  type GPUGraphTextureBinding,
+  type GPUGraphOutputs
+} from './gpu-texture-plan';
+import {GPUGraphTexture, GPUGraphScalar} from '../gpu-graph-value';
+import {
+  compiledOperationContracts,
+  GPUGraphOperationContracts,
+  resolveGPUGraphDeclarations
+} from './gpu-graph-declarations';
+import type {GPUGraphVector, GPUGraphVectorFormat} from '../gpu-graph-value';
+import {GPUCompositeOperation, isGPUGraphStep, type GPUGraphEntry} from '../gpu-operation';
+import {GPUConditionalOperation, GPULoopOperation} from '../operations/gpu-control-flow-operation';
+import {
+  GPUExpressionStep,
+  expressionPlanner,
+  type GPUExpression,
+  type GPUExpressionRowFormat
+} from '../expressions/gpu-expression-step';
+
+import {
+  getOperationVectorChunkLengths,
+  getGPUOperationValueName,
+  validateGPUOperationContract,
+  type GPUGraphOperationContract
+} from '../gpu-operation-contract';
+
+import {selectGraphOutputs, type GPUGraphCompileOptions} from '../execution/gpu-result-selection';
+
+/**
+ * Invocation inputs indexed by logical graph ID, including scalar numbers, vectors, and texture
+ * bindings.
+ */
+export type GPUGraphRunBindings = Readonly<
+  Record<string, GPUVector | CPUVector | number | GPUGraphTextureBinding>
+>;
+/** Per-run input and state bindings together with optional destinations for selected results. */
+export type GPUGraphExecutionBindings<Outputs extends GPUGraphOutputs = GPUGraphOutputs> =
+  GPUGraphRunOptions<Outputs> & {
+    /** Per-run values keyed by logical input ID. External storage is borrowed for the invocation. */
+    inputs?: GPUGraphRunBindings;
+    /** Mutable graph state or caller-owned state vectors, keyed by their declared state IDs. */
+    state?: GPUGraphStateBindings | GPUGraphState;
+  };
+type CPUResultNames<Outputs> = {
+  [Name in keyof Outputs]: Outputs[Name] extends CPUVector ? Name : never;
+}[keyof Outputs];
+
+/** Strip verified output lengths from writable targets. Physical compatibility is checked at binding. */
+export type GPUOutputTarget<Value> =
+  Value extends GPUVector<infer Format> ? GPUVector<Format> : Exclude<Value, CPUVector>;
+/** Caller-owned GPU storage for selected results. CPU execution allocates its own results. */
+export type GPUGraphRunOptions<Outputs extends GPUGraphOutputs = GPUGraphOutputs> = {
+  /**
+   * Caller-provided GPU storage for selected outputs, keyed by output ID. CPU readback results
+   * have no output target.
+   */
+  outputTargets?: [keyof Outputs] extends [never]
+    ? Readonly<Record<string, never>>
+    : [CPUResultNames<Outputs>] extends [never]
+      ? {readonly [Name in keyof Outputs]?: GPUOutputTarget<Outputs[Name]>}
+      : Readonly<Record<string, never>>;
+};
+
+/** Check both initial values and incremental parameter updates. @internal */
+export function validateGraphScalar(
+  name: string,
+  format: GPUGraphScalar['format'],
+  binding: unknown
+) {
+  if (typeof binding !== 'number' || !Number.isFinite(binding))
+    throw new Error(`Expected numeric scalar ${name}`);
+  if (
+    format !== 'float32' &&
+    (!Number.isInteger(binding) ||
+      binding < (format === 'uint32' ? 0 : -2147483648) ||
+      binding > (format === 'uint32' ? 4294967295 : 2147483647))
+  )
+    throw new Error(`Scalar ${name} is outside its declared integer format`);
+}
+
+/** @internal */
+export type GPUExpressionPlan = {
+  /** Optional state destination specialization with the eliminated logical copy. */
+  stateUpdate?: {copyId: string; intermediate: string};
+  operation: GPUExpressionStep;
+  expression: GPUExpression;
+  format: GPUExpressionRowFormat;
+  formats: ReadonlyMap<string, GPUExpressionRowFormat>;
+  references: readonly string[];
+  gpuScalarInputs: readonly string[];
+};
+
+/** CPU-known dimensions for an unallocated operation result. @internal */
+export type GPUExpressionVectorShape = {
+  length: number;
+  chunkLengths: readonly number[];
+};
+
+/** Snapshot of declarations and checked expressions; contains no bound resources. @internal */
+export class GPUExpressionProgram {
+  readonly operationContracts: GPUGraphOperationContracts;
+  /** Required usages for replaceable slots. Direct imports may need fewer flags for a specific layout. */
+  readonly slotUsages = new Map<string, number>();
+  readonly contracts = new Map<GPUGraphEntry, GPUGraphOperationContract>();
+  /** Private textures fully initialized and consumed by visible command operations. */
+  private readonly transientTextures = new Set<string>();
+  /** Logical declarations shared by all invocations of this program. */
+  private readonly declarations: ReadonlyMap<
+    string,
+    GPUGraphScalar | GPUGraphVector | GPUGraphTexture
+  >;
+  /** Required grouped bindings in declaration order for deterministic missing-input errors. */
+  private readonly requiredBindings: readonly (GPUGraphScalar | GPUGraphVector | GPUGraphTexture)[];
+  /** Selected results in lookup form for target validation and storage planning. */
+  private readonly selectedOutputs: ReadonlySet<string>;
+  private readonly resultNames: ReadonlySet<string>;
+  readonly expressions: readonly GPUExpressionPlan[];
+  /** CPU callbacks and requested readbacks require asynchronous execution on every invocation. */
+  readonly requiresCPUExecution: boolean;
+  /** Output residency captured at compilation. */
+  readonly outputLocations: Readonly<Record<string, 'cpu' | 'gpu'>>;
+  /** Original scope hierarchy for developer tools. */
+  readonly hierarchy: GPUGraph['operationTree'];
+  /** Semantic operations, retaining loop and branch boundaries for lowering. */
+  readonly operations: readonly GPUGraphEntry[];
+  /** Visit a loop body once for shape inference and resource validation. */
+  readonly bindingOperations: readonly GPUGraphEntry[];
+  /** Scalar reads satisfied by guaranteed writes in the same or an enclosing region. */
+  private readonly initializedScalars: Set<string>[] = [];
+  /** Destinations that can retain previous contents on a skipped write. */
+  private readonly guardedOutputs = new Set<string>();
+  readonly outputs: readonly string[];
+  readonly scalars: readonly GPUGraphScalar[];
+  readonly vectors: readonly GPUGraphVector[];
+  /** Reuse the vector index when resolving binding shapes across invocations. */
+  private readonly vectorDeclarations: ReadonlyMap<string, GPUGraphVector>;
+  /** Expression results can be supplied only as output targets. */
+  private readonly expressionOutputs = new Set<string>();
+  /** Vector targets written by at least one operation in this program. */
+  private readonly writableVectors = new Set<string>();
+  readonly textures: readonly GPUGraphTexture[];
+
+  /** Permit non-packed WebGPU storage only when every use supports the layout. */
+  acceptsStride(name: string, vector: GPUVector) {
+    if (!vector.data.some(chunk => chunk.byteStride !== chunk.rowByteLength)) return false;
+    let used = false;
+    for (const operation of this.bindingOperations) {
+      const contract = this.contracts.get(operation);
+      if (!contract) return false;
+      if (!contract.values.some(use => getGPUOperationValueName(use.value) === name)) continue;
+      if (!(operation instanceof GPUCopyOperation)) {
+        const supported = acceptsStridedRows in operation && operation[acceptsStridedRows];
+        if (supported !== true && !(supported && supported.has(name))) return false;
+      }
+      used = true;
+    }
+    return used;
+  }
+
+  constructor(source: Pick<GPUGraph, 'clone'>, options: GPUGraphCompileOptions = {}) {
+    this.operationContracts =
+      options[compiledOperationContracts] ?? new GPUGraphOperationContracts();
+    const program = resolveGPUGraphDeclarations(source, this.operationContracts);
+    this.scalars = program.scalars;
+    this.vectors = program.vectors;
+    this.vectorDeclarations = new Map(this.vectors.map(vector => [vector.id, vector]));
+    this.textures = program.textures;
+    this.hierarchy = program.operationTree;
+    this.operations = program.operations.flatMap(flattenGroups);
+    const operations: GPUGraphEntry[] = [];
+    const scalarScopeEnds: number[] = [];
+    for (const operation of this.operations)
+      planRegion(operation, this.guardedOutputs, false, operations, scalarScopeEnds);
+    this.bindingOperations = operations;
+    this.outputLocations = Object.freeze({...options.outputLocations});
+    this.requiresCPUExecution =
+      operations.some(operation => operation instanceof GPUCPUOperation) ||
+      Object.values(this.outputLocations).includes('cpu');
+    if (
+      this.requiresCPUExecution &&
+      this.operations.some(operation => operation instanceof GPUCompositeOperation)
+    )
+      throw new Error('Control flow requires GPU-resident execution');
+    const declarations = new Map(
+      [...this.scalars, ...this.vectors, ...this.textures].map(value => [value.id, value])
+    );
+    this.declarations = declarations;
+    this.requiredBindings = [...declarations.values()].filter(
+      value => value.role === 'input' || value.role === 'state'
+    );
+    const expressions = operations.filter(
+      (operation): operation is GPUExpressionStep => operation instanceof GPUExpressionStep
+    );
+    const scalarProducers = new Map<string, number>();
+    for (const [index, operation] of operations.entries()) {
+      const initialized = new Set<string>();
+      this.initializedScalars.push(initialized);
+      if (!isGPUGraphStep(operation)) continue;
+      try {
+        const contract = getPlanningContract(
+          operation,
+          this.scalars,
+          this.operationContracts,
+          this.slotUsages
+        );
+        if (!contract) continue;
+        if (operation instanceof GPUCompositeOperation)
+          validateGPUOperationContract(program, contract);
+        this.contracts.set(operation, contract);
+        for (const use of contract.values) {
+          const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'write' && (scalarProducers.get(name) ?? 0) > index)
+            initialized.add(name);
+        }
+        for (const use of contract.values) {
+          const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'read' && this.vectorDeclarations.has(name))
+            this.writableVectors.add(name);
+          if (use.access !== 'read' && this.scalars.some(value => value.id === name))
+            scalarProducers.set(
+              name,
+              Math.max(scalarProducers.get(name) ?? 0, scalarScopeEnds[index] ?? Infinity)
+            );
+        }
+      } catch (error) {
+        throw new Error(
+          `${operation.id}: ${error instanceof Error ? error.message : String(error)}`,
+          {cause: error}
+        );
+      }
+    }
+    const producers = this.expressionOutputs;
+    for (const operation of expressions) {
+      if (producers.has(operation.output))
+        throw new Error(`Multiple expression writers for ${operation.output}`);
+      producers.add(operation.output);
+    }
+    // Non-expression values may be initialized by execution bindings, even if overwritten later.
+    // Expression outputs remain single-assignment values with compile-time producer ordering.
+    const available = new Set(
+      [...declarations.keys()].filter(
+        name => !producers.has(name) && declarations.get(name)?.role !== 'value'
+      )
+    );
+    const expressionPlans: GPUExpressionPlan[] = [];
+    for (const [index, operation] of operations.entries()) {
+      const contract = this.contracts.get(operation);
+      if (!(operation instanceof GPUExpressionStep)) {
+        for (const use of contract?.values ?? []) {
+          const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'write' && !available.has(name))
+            throw new Error(
+              `${'id' in operation ? operation.id : 'Operation'}: Reads ${name} before it is produced`
+            );
+        }
+        for (const use of contract?.values ?? [])
+          if (use.access !== 'read') available.add(getGPUOperationValueName(use.value));
+        continue;
+      }
+      try {
+        expressionPlans.push(
+          operation.definition[expressionPlanner].planExpressionStep(
+            operation,
+            contract,
+            declarations,
+            available,
+            this.initializedScalars[index]
+          )
+        );
+        available.add(operation.output);
+      } catch (error) {
+        if (error instanceof Error)
+          throw new Error(`${operation.id}: ${error.message}`, {cause: error});
+        throw error;
+      }
+    }
+    this.expressions = expressionPlans;
+    const producedValues = [...declarations.values()].filter(value => value.role === 'value');
+    this.resultNames = new Set(
+      [...this.contracts.values()]
+        .flatMap(contract =>
+          contract.values
+            .filter(use => use.access !== 'read')
+            .map(use => getGPUOperationValueName(use.value))
+        )
+        .filter(
+          name =>
+            declarations.get(name)?.role !== 'input' && declarations.get(name)?.role !== 'state'
+        )
+    );
+    const consumed = new Set(
+      [...this.contracts.values()].flatMap(contract =>
+        contract.values
+          .filter(use => use.access !== 'write')
+          .map(use => getGPUOperationValueName(use.value))
+      )
+    );
+    this.outputs = [
+      ...(selectGraphOutputs(options.outputs, declarations, this.outputLocations) ??
+        (producedValues.length
+          ? [...this.resultNames].filter(name => !consumed.has(name))
+          : expressions.map(operation => operation.output)))
+    ];
+    this.selectedOutputs = new Set(this.outputs);
+    for (const [name, location] of Object.entries(this.outputLocations)) {
+      if (
+        !this.selectedOutputs.has(name) ||
+        (location !== 'cpu' && location !== 'gpu') ||
+        (location === 'cpu' && declarations.get(name) instanceof GPUGraphTexture)
+      )
+        throw new Error(`Invalid output location for ${name}`);
+    }
+    for (const name of this.guardedOutputs) {
+      if (declarations.get(name) instanceof GPUGraphScalar || !this.selectedOutputs.has(name))
+        throw new Error(`Guarded result ${name} requires a selected vector or texture target`);
+    }
+    // A texture may share command scratch only if all uses are visible and
+    // its producer fully initializes it. Unrelated vector work is independent.
+    if (
+      this.textures.length &&
+      !this.operations.some(operation => operation instanceof GPUCompositeOperation)
+    ) {
+      const candidates = new Set(
+        this.textures
+          .filter(texture => texture.role === 'value' && !this.selectedOutputs.has(texture.id))
+          .map(texture => texture.id)
+      );
+      for (const operation of operations) {
+        const contract = this.contracts.get(operation);
+        if (!contract) {
+          this.transientTextures.clear();
+          break;
+        }
+        const safe =
+          operation instanceof GPUCopyOperation || operation instanceof GPUFullscreenDrawStep;
+        for (const use of contract.values) {
+          const name = getGPUOperationValueName(use.value);
+          if (!candidates.has(name)) continue;
+          if (!safe || (!this.transientTextures.has(name) && use.access !== 'write')) {
+            candidates.delete(name);
+            this.transientTextures.delete(name);
+          } else this.transientTextures.add(name);
+        }
+      }
+    }
+    for (const name of this.outputs) {
+      if (!declarations.has(name)) throw new Error(`Undeclared output ${name}`);
+      if (
+        declarations.get(name) instanceof GPUGraphScalar &&
+        !producers.has(name) &&
+        !scalarProducers.has(name)
+      )
+        throw new Error(`Selected scalar ${name} must be produced by a graph operation`);
+    }
+  }
+
+  resolveBindings(
+    supplied: GPUGraphRunBindings | GPUGraphExecutionBindings,
+    options: GPUGraphRunOptions = {}
+  ): {bindings: GPUGraphRunBindings; options: GPUGraphRunOptions} {
+    const {declarations, requiredBindings} = this;
+    for (const key of Object.keys(options))
+      if (key !== 'outputTargets') throw new Error(`Unknown execution option ${key}`);
+    const explicit = requiredBindings.length > 0;
+    const grouped =
+      explicit ||
+      Object.values(supplied).some(
+        value =>
+          value !== undefined &&
+          typeof value === 'object' &&
+          !(value instanceof GPUVector) &&
+          !(value instanceof CPUVector) &&
+          !(value instanceof Texture) &&
+          !(value instanceof TextureView)
+      );
+    if (!grouped) {
+      for (const name of Object.keys(supplied))
+        if (declarations.get(name)?.role === 'value')
+          throw new Error(`Use outputTargets for graph result ${name}`);
+      for (const name of Object.keys(options.outputTargets ?? {}))
+        if (!this.selectedOutputs.has(name)) throw new Error(`Invalid graph output target ${name}`);
+      return {bindings: supplied as GPUGraphRunBindings, options};
+    }
+    for (const name of Object.keys(supplied))
+      if (!['inputs', 'state', 'outputTargets'].includes(name))
+        throw new Error(`Unknown execution option ${name}`);
+    const execution = supplied as GPUGraphExecutionBindings;
+    const bindings: Record<string, GPUVector | CPUVector | number | GPUGraphTextureBinding> =
+      Object.create(null);
+    for (const [role, group] of [
+      ['input', execution.inputs],
+      [
+        'state',
+        execution.state instanceof GPUGraphState
+          ? execution.state.getBindings(this)
+          : execution.state
+      ]
+    ] as const) {
+      if (
+        group !== undefined &&
+        (!group ||
+          typeof group !== 'object' ||
+          Array.isArray(group) ||
+          group instanceof GPUVector ||
+          group instanceof CPUVector)
+      )
+        throw new Error(`Invalid ${role} bindings`);
+      for (const [name, value] of Object.entries(group ?? {})) {
+        const declaration = declarations.get(name);
+        const bindingRole = declaration?.role ?? (this.resultNames.has(name) ? 'value' : 'input');
+        if (!declaration || bindingRole !== role)
+          throw new Error(`Invalid ${role} binding ${name}`);
+        bindings[name] = value;
+      }
+    }
+    for (const declaration of requiredBindings)
+      if (bindings[declaration.id] === undefined)
+        throw new Error(`Missing ${declaration.role} binding ${declaration.id}`);
+    if (options.outputTargets && execution.outputTargets)
+      throw new Error('Duplicate output targets');
+    const outputTargets = execution.outputTargets ?? options.outputTargets;
+    for (const name of Object.keys(outputTargets ?? {}))
+      if (!this.resultNames.has(name) || !this.selectedOutputs.has(name))
+        throw new Error(`Invalid graph output target ${name}`);
+    return {bindings, options: {outputTargets}};
+  }
+
+  prepare(
+    device: Device,
+    bindings: GPUGraphRunBindings,
+    options: GPUGraphRunOptions = {},
+    deferIntermediateStorage = false,
+    omitted?: ReadonlySet<string>,
+    deferTextureStorage = false
+  ): GPUExpressionInvocation {
+    for (const name of this.guardedOutputs)
+      if (!options.outputTargets?.[name])
+        throw new Error(`Missing initialized output target for ${name}`);
+    const textures = new GPUTextureInvocation(
+      device,
+      this.textures,
+      [...this.contracts.values()],
+      bindings,
+      options.outputTargets ?? {},
+      deferTextureStorage ? this.transientTextures : new Set()
+    );
+    const values = new Map<string, GPUVector | number>();
+    const owned = new Set<GPUVector>();
+    const transientVectors = new Map<string, GPUExpressionVectorShape>();
+    // Keep legacy declarations and control-flow allocation behavior unchanged.
+    const deferStorage =
+      deferIntermediateStorage &&
+      !this.operations.some(operation => operation instanceof GPUCompositeOperation);
+    const getShape = (name: string): GPUExpressionVectorShape | undefined => {
+      const value = values.get(name);
+      return value instanceof GPUVector
+        ? {length: value.length, chunkLengths: value.data.map(chunk => chunk.length)}
+        : transientVectors.get(name);
+    };
+    const allocateOutput = (
+      name: string,
+      chunkLengths: readonly number[],
+      format: GPUGraphVectorFormat
+    ): void => {
+      if (
+        deferStorage &&
+        !this.selectedOutputs.has(name) &&
+        (omitted?.has(name) || this.vectorDeclarations.get(name)?.role === 'value')
+      ) {
+        transientVectors.set(name, {
+          length: chunkLengths.reduce((sum, count) => sum + count, 0),
+          chunkLengths
+        });
+      } else {
+        const output = allocateVector(device, name, chunkLengths, format);
+        owned.add(output);
+        values.set(name, output);
+      }
+    };
+    const {expressionOutputs: produced, writableVectors} = this;
+    const targets = new Map<string, GPUVector>();
+    for (const [name, target] of Object.entries(options.outputTargets ?? {})) {
+      if (this.declarations.get(name) instanceof GPUGraphTexture) continue;
+      // Numeric targets retain their existing GPUVector contract.
+      if (!(target instanceof GPUVector)) {
+        textures.destroy();
+        throw new Error(`Expected GPUVector ${name}`);
+      }
+      targets.set(name, target);
+    }
+    const readVectors = new Set<string>();
+    try {
+      for (const [name, binding] of Object.entries(bindings)) {
+        const declaration = this.declarations.get(name);
+        if (declaration instanceof GPUGraphTexture) continue;
+        if (produced.has(name)) throw new Error(`Use outputTargets for expression output ${name}`);
+        if (declaration instanceof GPUGraphScalar) {
+          validateGraphScalar(name, declaration.format, binding);
+        } else if (declaration) {
+          const vector = declaration;
+          if (!(binding instanceof GPUVector)) throw new Error(`Expected GPUVector ${name}`);
+          validateVector(
+            device,
+            binding,
+            vector.format,
+            vector.length,
+            vector.chunkLengths,
+            this.acceptsStride(name, binding)
+          );
+        } else throw new Error(`Undeclared binding ${name}`);
+        values.set(name, binding as GPUVector | number);
+      }
+      let expressionIndex = 0;
+      for (const [index, operation] of this.bindingOperations.entries()) {
+        if (operation instanceof GPUCopyOperation) {
+          const source = textures.getInfo(operation.input);
+          if (source) validateTextureCopy(source, textures.getInfo(operation.output)!);
+        }
+        for (const use of this.contracts.get(operation)?.values ?? []) {
+          const name = getGPUOperationValueName(use.value);
+          if (use.access !== 'write' && values.get(name) instanceof GPUVector)
+            readVectors.add(name);
+        }
+        if (!(operation instanceof GPUExpressionStep)) {
+          const contract = this.contracts.get(operation);
+          for (const use of contract?.values ?? []) {
+            const name = getGPUOperationValueName(use.value);
+            if (
+              use.access !== 'write' &&
+              !values.has(name) &&
+              !textures.values.has(name) &&
+              !textures.transient.has(name) &&
+              !transientVectors.has(name) &&
+              !this.initializedScalars[index].has(name)
+            )
+              throw new Error(
+                `Missing ${use.access === 'read-write' ? 'read-write' : 'execution'} binding ${name}`
+              );
+          }
+          for (const feature of contract?.requiredFeatures ?? [])
+            if (!device.features.has(feature)) throw new Error(`Operation requires ${feature}`);
+          for (const use of contract?.values ?? []) {
+            if (use.access === 'read') continue;
+            const declaration = this.vectorDeclarations.get(getGPUOperationValueName(use.value));
+            if (!declaration) continue;
+            const existing = values.get(declaration.id);
+            const target =
+              targets.get(declaration.id) ?? (existing instanceof GPUVector ? existing : undefined);
+            const shape = use.shape;
+            const template =
+              shape && 'like' in shape ? getShape(getGPUOperationValueName(shape.like)) : undefined;
+            if (shape && 'like' in shape && !template)
+              throw new Error(`Missing shape input ${getGPUOperationValueName(shape.like)}`);
+            const chunks =
+              template && shape && 'like' in shape
+                ? getOperationVectorChunkLengths(shape, template)
+                : shape && 'length' in shape
+                  ? (shape.chunkLengths ?? declaration.chunkLengths ?? [shape.length])
+                  : (declaration.chunkLengths ??
+                    (declaration.length === undefined ? undefined : [declaration.length]));
+            if (use.access === 'read-write' && !(existing instanceof GPUVector))
+              throw new Error(`Missing read-write binding ${declaration.id}`);
+            if (use.access === 'read-write' && target !== existing)
+              throw new Error(`Read-write target must use its bound storage: ${declaration.id}`);
+            if (readVectors.has(declaration.id) && target !== existing)
+              throw new Error(`Output target replaces an earlier read: ${declaration.id}`);
+            if (!target && !chunks)
+              throw new Error(`Cannot infer length of produced vector ${declaration.id}`);
+            const length = chunks?.reduce((total, count) => total + count, 0) ?? target!.length;
+            if (
+              (declaration.length !== undefined && declaration.length !== length) ||
+              (shape && 'length' in shape && shape.length !== length)
+            )
+              throw new Error(`Length constraint failed for ${declaration.id}`);
+            if (
+              declaration.chunkLengths &&
+              chunks &&
+              (declaration.chunkLengths.length !== chunks.length ||
+                declaration.chunkLengths.some((count, index) => count !== chunks[index]))
+            )
+              throw new Error(`Chunk constraint failed for ${declaration.id}`);
+            if (target) {
+              validateVector(
+                device,
+                target,
+                declaration.format,
+                length,
+                chunks,
+                this.acceptsStride(declaration.id, target)
+              );
+              validateWritableTarget(declaration.id, target, values);
+              values.set(declaration.id, target);
+            } else {
+              allocateOutput(declaration.id, chunks!, declaration.format);
+            }
+          }
+          continue;
+        }
+        // Plans follow binding order, even when lowering later fuses or reorders expressions.
+        const plan = this.expressions[expressionIndex++];
+        const planner = operation.definition[expressionPlanner];
+        const {length, chunkLengths} = planner.resolveExpressionShape(
+          plan,
+          this.vectorDeclarations,
+          values,
+          getShape
+        );
+        const target = targets.get(plan.operation.output);
+        if (target) {
+          validateVector(device, target, plan.format, length, chunkLengths);
+          validateWritableTarget(plan.operation.output, target, values);
+          values.set(plan.operation.output, target);
+        } else {
+          allocateOutput(plan.operation.output, chunkLengths, plan.format);
+        }
+      }
+      for (const name of Object.keys(options.outputTargets ?? {})) {
+        const declaration = this.declarations.get(name);
+        const scalarOutput =
+          declaration instanceof GPUGraphScalar && this.selectedOutputs.has(name);
+        if (
+          !produced.has(name) &&
+          !writableVectors.has(name) &&
+          !scalarOutput &&
+          !(declaration instanceof GPUGraphTexture && declaration.role === 'value')
+        )
+          throw new Error(`Unknown graph output target ${name}`);
+      }
+      for (const name of this.outputs) {
+        const declaration = this.declarations.get(name);
+        if (!(values.get(name) instanceof GPUVector) && declaration instanceof GPUGraphScalar) {
+          const target = targets.get(name);
+          if (target) {
+            validateVector(device, target, declaration.format, 1, [1]);
+            validateWritableTarget(name, target, values);
+            values.set(name, target);
+            continue;
+          }
+          const output = allocateVector(device, name, [1], declaration.format);
+          owned.add(output);
+          values.set(name, output);
+        }
+      }
+      return new GPUExpressionInvocation(this, values, owned, transientVectors, textures);
+    } catch (error) {
+      textures.destroy();
+      for (const vector of owned) vector.destroy();
+      throw error;
+    }
+  }
+}
+
+/** Flatten authoring scopes while keeping control-flow nodes for command lowering. */
+function flattenGroups(operation: GPUGraphEntry): GPUGraphEntry[] {
+  return operation instanceof GPUCompositeOperation && operation.type === 'composite'
+    ? operation.operations.flatMap(flattenGroups)
+    : [operation];
+}
+
+/** Inspect nested bodies for operations that need shape or texture planning. */
+function requiresRegionPlanning(operation: GPUGraphEntry): boolean {
+  return (
+    operation instanceof GPUExpressionStep ||
+    operation instanceof GPUFullscreenDrawStep ||
+    operation instanceof GPUCPUOperation ||
+    (operation instanceof GPUCompositeOperation &&
+      operation.operations.some(requiresRegionPlanning))
+  );
+}
+
+/** A conditional write needs initialized storage. Fixed loops execute at least once. */
+function planRegion(
+  operation: GPUGraphEntry,
+  guardedOutputs: Set<string>,
+  guarded: boolean,
+  operations: GPUGraphEntry[],
+  scalarScopeEnds: number[]
+): void {
+  if (operation instanceof GPUCompositeOperation && requiresRegionPlanning(operation)) {
+    const conditional =
+      operation instanceof GPUConditionalOperation ||
+      (operation instanceof GPULoopOperation &&
+        Boolean(operation.predicate) &&
+        operation.minimumIterations === 0);
+    const first = operations.length;
+    for (const child of operation.operations)
+      planRegion(child, guardedOutputs, guarded || conditional, operations, scalarScopeEnds);
+    if (conditional)
+      for (let index = first; index < operations.length; index++)
+        scalarScopeEnds[index] ??= operations.length;
+    return;
+  }
+  if (
+    guarded &&
+    (operation instanceof GPUExpressionStep || operation instanceof GPUFullscreenDrawStep)
+  )
+    guardedOutputs.add(operation.output);
+  operations.push(operation);
+}
+
+/** Fixed-count loops guarantee scalar writes; conditional bodies do not. */
+function getPlanningContract(
+  operation: GPUGraphEntry,
+  scalars: readonly GPUGraphScalar[],
+  contracts: GPUGraphOperationContracts,
+  slotUsages: Map<string, number>
+): GPUGraphOperationContract | undefined {
+  if (
+    operation instanceof GPUCompositeOperation &&
+    (operation.type === 'composite' ||
+      (operation instanceof GPULoopOperation && !operation.predicate))
+  ) {
+    const reads = new Set<string>();
+    const writes = new Set<string>();
+    for (const child of operation.operations) {
+      const uses = (
+        getPlanningContract(child, scalars, contracts, slotUsages)?.values ?? []
+      ).filter(use => scalars.some(scalar => scalar.id === getGPUOperationValueName(use.value)));
+      // Reads within one operation precede its writes, regardless of descriptor ordering.
+      for (const use of uses) {
+        const name = getGPUOperationValueName(use.value);
+        if (use.access !== 'write' && !writes.has(name)) reads.add(name);
+      }
+      for (const use of uses)
+        if (use.access !== 'read') writes.add(getGPUOperationValueName(use.value));
+    }
+    return {
+      values: [...new Set([...reads, ...writes])].map(value => ({
+        value,
+        access: reads.has(value) ? (writes.has(value) ? 'read-write' : 'read') : 'write'
+      }))
+    };
+  }
+  // Collect physical requirements before enclosing loops summarize scalar access.
+  const contract = contracts.get(operation);
+  for (const use of contract?.values ?? []) {
+    if (use.bufferUsage) {
+      const name = getGPUOperationValueName(use.value);
+      slotUsages.set(name, (slotUsages.get(name) ?? 0) | use.bufferUsage);
+    }
+  }
+  return contract;
+}
+
+/** Per-run owned storage; selected outputs transfer to the caller after successful execution. @internal */
+export class GPUExpressionInvocation {
+  constructor(
+    readonly program: GPUExpressionProgram,
+    readonly values: Map<string, GPUVector | number>,
+    private readonly owned: Set<GPUVector>,
+    readonly transientVectors: ReadonlyMap<string, GPUExpressionVectorShape> = new Map(),
+    readonly textures?: GPUTextureInvocation
+  ) {}
+  getOutputs<Outputs extends GPUGraphOutputs = GPUGraphOutputs>(): Outputs {
+    const outputs: GPUGraphOutputs = Object.create(null);
+    for (const name of this.program.outputs) {
+      const value = this.textures?.values.get(name) ?? this.values.get(name);
+      if (!(value instanceof GPUVector || value instanceof Texture || value instanceof TextureView))
+        throw new Error(`Output ${name} has no materialized resource`);
+      outputs[name] = value;
+    }
+    return outputs as Outputs;
+  }
+  finish<Outputs extends GPUGraphOutputs = GPUGraphOutputs>(): Outputs {
+    const outputs = this.getOutputs<Outputs>();
+    for (const value of Object.values(outputs))
+      if (value instanceof GPUVector) this.owned.delete(value);
+    this.textures?.finish(this.program.outputs);
+    this.destroy();
+    return outputs;
+  }
+  destroy(): void {
+    this.textures?.destroy();
+    for (const vector of this.owned) vector.destroy();
+    this.owned.clear();
+  }
+}

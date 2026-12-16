@@ -5,7 +5,7 @@ description: Compose CPU and GPU processing, control result residency, and avoid
 
 # CPU and GPU data flow
 
-Reusable `GPUGraph` and `GPUSimpleGraph` programs separate a vector's logical format and
+Reusable `GPUGraph` programs separate a vector's logical format and
 shape from the location of its bytes. A numeric input can arrive as a `CPUVector` or
 `GPUVector`. CPU callbacks run against CPU snapshots; GPU operations run against GPU
 storage. Execution materializes the representation each consumer needs.
@@ -68,9 +68,7 @@ Request a CPU output explicitly. Otherwise the final result is uploaded because 
 is the default result representation.
 
 ```typescript
-import {CPUData, CPUVector, cpuCallback} from '@luma.gl/graph/api';
-
-import {GPUSimpleGraph} from '@luma.gl/graph/gpu-simple-graph';
+import {CPUData, CPUVector, GPUGraph, cpuCallback} from '@luma.gl/graph/api';
 
 const source = new CPUVector({
   name: 'measurements',
@@ -79,7 +77,7 @@ const source = new CPUVector({
     buffer: new Float32Array([1, 2, 3]), format: 'float32', length: 3
   })]
 });
-const graph = new GPUSimpleGraph();
+const graph = new GPUGraph();
 graph.addInput('source', {type: 'vector', format: 'float32'});
 graph.add(cpuCallback, {
   id: 'double', inputs: {values: 'source'},
@@ -102,6 +100,31 @@ try {
   compiledGraph.destroy();
 }
 ```
+
+## Stage boundaries
+
+A stage is a contiguous sequence of GPU operations or one CPU callback. The scheduler walks
+backwards from the selected outputs to find the values needed beyond each GPU stage.
+It keeps other intermediate values private to that stage. Two expressions can share a
+submission while still issuing separate dispatches.
+
+| Authored work | GPU regions | Data movement |
+| --- | --- | --- |
+| GPU vector → scale → offset → GPU result | 1 | None |
+| GPU vector → scale → offset → CPU result | 1 | Read the final value once |
+| GPU vector → scale → CPU callback → offset | 2 | Read the callback input and upload its returned rows |
+| CPU vector → scale → offset → CPU result | 1 | Upload before the region and read the result afterwards |
+| GPU vector → scale → offset, both results selected on GPU | 1 | Keep two independent GPU results |
+
+These counts exclude separate upload commands. An explicit `gpuUpload` appears in the
+logical plan. Implicit uploads depend on the supplied bindings. A callback can change the
+number of rows, so the next GPU stage resolves its shape after the callback returns.
+The executor preserves callback order and does not move GPU operations across a callback,
+even if a later operation is independent.
+
+Use [execution reports](./gpu-graph-compilation.md#inspect-a-plan-and-measure-a-run) to
+distinguish the authored schedule from actual submissions. A readback counts once per
+logical value, even when several consumers share that CPU copy.
 
 ### Mixed execution and branches
 
@@ -163,10 +186,10 @@ scheduling remain explicit math.gl/application concerns.
 ## Layer-facing point preparation
 
 `CoordinateProjectionGraph` provides a reusable boundary for Arrow-enabled and GPUVector-native
-layers. It selects GPUGraph on WebGPU and GPUSimpleGraph on other supported devices.
+layers. It uses GPUGraph on WebGPU and WebGL 2. The supplied `projectFlat` callback runs on the CPU. GPU inputs require readback and the graph uploads the projected positions.
 
 ```typescript
-import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project-graph';
+import {CoordinateProjectionGraph} from '@luma.gl/graph/gpu-project';
 import {projectArrowCoordinates} from '@luma.gl/graph/arrow';
 import {projectionEngine} from '@math.gl/geospatial/projection';
 
@@ -225,5 +248,5 @@ branches, and one upload for a CPU input feeding multiple GPU consumers. Adapter
 nullable slices, chunks, offsets, Float16, projection and polygon tessellation. Layer preparation
 tests read both returned buffers after graph destruction to verify independent ownership.
 
-See [inputs/results/state](gpu-graph-values.md), [SimpleGraph](../gpu-simple-graph/README.md), and
+See [inputs/results/state](gpu-graph-values.md) and
 [upload/copy operations](gpu-transfer-operations.md) for the underlying execution contracts.

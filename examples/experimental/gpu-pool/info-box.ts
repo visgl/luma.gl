@@ -3,8 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {BoxPanelContainer, PanelManager} from '@deck.gl-community/panels';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
-import {type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
+import {GPUCommandGraphInspector, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
 import {
   configurePanelHostElement,
   makeExampleTabbedPanel,

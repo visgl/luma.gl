@@ -11,8 +11,7 @@ The [materials reference](../../docs/packages/engine/materials/README.md) covers
 
 ## Graph integrations
 
-Engine builds on `@luma.gl/graph` and `@luma.gl/graph/gpu-simple-graph`. Execution primitives remain
-available from engine as compatibility exports, with their implementation owned by core/dynamic.
+Engine uses `@luma.gl/graph/api` for shared data, resource bindings and graph operations.
 Use `@luma.gl/engine/api` for `GPUTableModel` and `GPUTableGeometry`,
 `@luma.gl/engine/physics` for scenegraph physics integration, and
 `@luma.gl/engine/models` for specialized path/polygon rendering models. These optional

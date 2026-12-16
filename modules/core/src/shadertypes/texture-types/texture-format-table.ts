@@ -29,7 +29,6 @@ const norm16_renderable: TextureFeature = 'norm16-renderable-webgl';
 const snorm16_renderable: TextureFeature = 'snorm16-renderable-webgl';
 
 const float32_filterable: TextureFeature = 'float32-filterable';
-const float16_filterable: TextureFeature = 'float16-filterable-webgl';
 
 const WEBGPU_CREATE = 1;
 const WEBGPU_RENDER = 2;
@@ -136,9 +135,9 @@ const TEXTURE_FORMAT_COLOR_DEPTH_TABLE: Readonly<Record<TextureFormatColorUncomp
   'rg16sint': {webgpu: WEBGPU_CREATE_RENDER | WEBGPU_TIER_1_STORE},
   'rgba16sint': {webgpu: WEBGPU_CREATE_RENDER_STORE},
 
-  'r16float': {render: float16_renderable, filter: 'float16-filterable-webgl', webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND | WEBGPU_TIER_1_STORE},
-  'rg16float': {render: float16_renderable, filter: float16_filterable, webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND | WEBGPU_TIER_1_STORE},
-  'rgba16float': {render: float16_renderable, filter: float16_filterable, webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND_STORE},
+  'r16float': {render: float16_renderable, webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND | WEBGPU_TIER_1_STORE},
+  'rg16float': {render: float16_renderable, webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND | WEBGPU_TIER_1_STORE},
+  'rgba16float': {render: float16_renderable, webgpu: WEBGPU_CREATE_RENDER_FILTER_BLEND_STORE},
 
   'r32uint': {webgpu: WEBGPU_CREATE_RENDER_STORE},
   'rg32uint': {webgpu: WEBGPU_CREATE_RENDER | WEBGPU_CORE_STORE},

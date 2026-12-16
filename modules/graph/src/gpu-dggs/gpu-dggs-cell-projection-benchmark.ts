@@ -3,7 +3,10 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type QuerySet} from '@luma.gl/core/api';
-import {type CompiledGPUCommandGraph, GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {
+  type CompiledGPUCommandGraph,
+  GPUCommandGraph
+} from '../api/graph/commands/gpu-command-graph';
 import {
   type DGGSCellFamily,
   type DGGSCellProjectionKind,

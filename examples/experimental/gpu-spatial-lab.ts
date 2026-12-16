@@ -12,8 +12,11 @@ import {
   OrbitControls,
   type AnimationProps
 } from '@luma.gl/engine/api';
-import {GPUCommandGraph, type CompiledGPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {
+  GPUCommandGraph,
+  type CompiledGPUCommandGraph,
+  GPUCommandGraphInspector
+} from '@luma.gl/graph/api';
 import {GPUReduction} from '@luma.gl/graph/gpu-primitives';
 import {
   gpuMeshFaceNormals,

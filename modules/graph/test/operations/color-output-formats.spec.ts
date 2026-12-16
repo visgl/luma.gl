@@ -4,11 +4,7 @@
 
 import {expect, test, vi} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {
-  GPUDataEvaluator,
-  convertColorData,
-  GPUEvaluationScope
-} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, convertColorData, GPUEvaluationScope} from '@luma.gl/graph/gpgpu';
 import {fromHalfFloat} from '@luma.gl/shaders';
 import {
   convertArrowColors,

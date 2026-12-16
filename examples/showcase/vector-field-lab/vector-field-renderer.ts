@@ -78,7 +78,11 @@ export class VectorFieldRenderer {
 
   render(options: VectorFieldRenderOptions): void {
     const canvasContext = this.device.getDefaultCanvasContext();
-    const [width, height] = canvasContext.getDrawingBufferSize();
+    const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
+    // A hidden or newly mounted canvas can be one pixel across. Each quadrant needs a pixel.
+    if (width < 2 || height < 2) return;
     const panelWidth = Math.ceil(width / 2);
     const panelHeight = Math.ceil(height / 2);
     const projection = new Matrix4().perspective({
@@ -109,7 +113,7 @@ export class VectorFieldRenderer {
 
     const renderPass = this.device.beginRenderPass({
       id: 'vector-field-volume-pass',
-      framebuffer: canvasContext.getCurrentFramebuffer(),
+      framebuffer,
       clearColor: [0.004, 0.008, 0.018, 1]
     });
     try {

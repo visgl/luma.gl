@@ -49,6 +49,7 @@ const WEBGL_ONLY_EXAMPLES = new Set([
   'deck/gltf-interactivity',
   'integrations/external-context',
   'integrations/react-strict-mode',
+  'tutorials/shader-injection',
   'tutorials/transform-feedback',
   'tutorials/transform'
 ]);
@@ -140,7 +141,7 @@ describe('live example catalog metadata', () => {
   });
 
   test('provides complete, curated filters for every sidebar example', () => {
-    expect(LIVE_EXAMPLES).toHaveLength(129);
+    expect(LIVE_EXAMPLES).toHaveLength(130);
 
     for (const {id, metadata} of LIVE_EXAMPLES) {
       expect(metadata, `${id} requires sidebar_custom_props`).toBeDefined();
@@ -284,7 +285,7 @@ describe('live example catalog metadata', () => {
     for (const {id, categories, metadata} of LIVE_EXAMPLES) {
       const expectedBackends = WEBGL_ONLY_EXAMPLES.has(id)
         ? ['webgl2']
-        : id === 'v10/gpu-simple-graph'
+        : id === 'v10/gpu-graph-calculator'
           ? ['webgpu', 'webgl2']
           : ['WebGPU', 'GPGPU', 'Physics'].includes(categories[0]) ||
               categories[0].startsWith('GPU Graph Layers') ||

@@ -10,6 +10,9 @@ import {ExperimentalDocsTabs} from '@site/src/components/docs/experimental-docs-
 
 <ExperimentalDocsTabs active="gpu-graph-traversal" />
 
+For a reachability mask over existing CSR buffers, use [`GPUGraphTraversal`](../gpu-primitives/gpu-graph-traversal.md)
+from `@luma.gl/graph/gpu-graph-algorithms`. Use `GPUGraphAlgorithmsBreadthFirstSearch` when you need hop counts or predecessors.
+
 ## Follow unweighted paths with GPUGraphAlgorithmsBreadthFirstSearch
 
 **Question: Which entities can I reach within a chosen number of hops, and what shortest path gets

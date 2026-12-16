@@ -9,9 +9,6 @@ struct ConstellationUniforms {
   pointScale: f32,
   brightness: f32,
   horizontalOffset: f32,
-  padding0: f32,
-  padding1: f32,
-  padding2: f32,
 };
 
 @group(0) @binding(0) var<storage, read> positionX: array<f32>;

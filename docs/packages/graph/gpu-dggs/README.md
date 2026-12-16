@@ -14,7 +14,7 @@ without pulling a large cell column back to JavaScript.
 | --- | --- | --- |
 | Packed `uint32x2` cell IDs | validation → topology decode → spherical projection | `float32x2` longitude/latitude or `float32x3` unit vectors |
 
-The same operation projects centers for [H3](../gpu-h3/README.md) and [A5](../gpu-a5/README.md). Set the
+The same operation projects centers for H3 and A5. Set the
 `family` from your source data or application configuration.
 
 ## Live benchmark
@@ -211,7 +211,7 @@ The final offset is the total number of vertices. Pass the same cell snapshot an
 order to both operations.
 
 ```ts
-import {GPUH3CellBoundaryOffsets, GPUH3CompactCellBoundary} from '@luma.gl/graph/gpu-h3';
+import {GPUH3CellBoundaryOffsets, GPUH3CompactCellBoundary} from '@luma.gl/graph/gpu-dggs';
 
 new GPUH3CellBoundaryOffsets({cells, offsets}).addToGraph(graph);
 new GPUH3CompactCellBoundary({cells, offsets, vertices}).addToGraph(graph);
@@ -228,28 +228,39 @@ the offsets to construct list metadata and allocate exact-sized coordinate buffe
 per input chunk. Coordinate generation stays on the GPU. Use
 `convertDggsCellKeysToGPUPaths` for the existing synchronous padded output.
 
-## Benchmark API
 
-The live page uses an isolated optional entry point, keeping measurement code out of application
-bundles:
+## Preparing H3 indexes
+
+For native little-endian 64-bit storage, a zero-copy word view is sufficient:
 
 ```ts
-import {runGPUDGGSCellProjectionBenchmark} from '@luma.gl/graph/gpu-dggs/benchmarks';
-
-const report = await runGPUDGGSCellProjectionBenchmark(device, {
-  family: 'h3',
-  cells: packedCellWords,
-  referenceValues: precomputedUnitVectorCenters,
-  projection: 'unit-vector'
-});
+const h3Indexes = BigUint64Array.from(h3Strings, value => BigInt(`0x${value}`));
+const cellWords = new Uint32Array(h3Indexes.buffer);
 ```
 
-The runner accepts low-word/high-word `Uint32Array` input plus row-matched CPU or precomputed
-reference centers. It rejects invalid cells, compares every output component with that oracle,
-range-checks geographic centers, verifies vector normalization, and returns distributions rather
-than a single best-case sample. Use `referenceTolerance` to override the default `0.03°` geographic
-or `0.002` unit-vector component tolerance.
+Upload `cellWords`, import the buffer into a `GPUCommandGraph`, and create a packed `uint32x2` data
+view. If a data source already stores the high word first, pass `wordOrder: 'high-low'` rather than
+repacking it.
 
-## Related imports
+:::note
+**Precision and exact cell encoding.**
 
-- [`@luma.gl/graph/gpu-dggs/benchmarks`](benchmarks.md) Run and compare the workloads used to measure this GPU operation family.
+Index validation and topology traversal are integer operations. Center projection ends in `f32`,
+so longitude/latitude is intended for visualization and massively parallel analysis rather than
+bit-for-bit reproduction of a CPU `f64` implementation.
+
+The inverse operation—latitude/longitude to H3 cell—is more sensitive. At high resolutions, an
+`f32` coordinate near an edge can select a neighbor. A realistic encoder should generate candidates
+on the GPU and send only boundary-ambiguous rows through an exact CPU verification step.
+:::
+
+## Correctness envelope
+
+The browser test suite compares the GPU path with `h3-js` across:
+
+- all resolutions from 0 through 15;
+- every resolution-zero base cell;
+- globally distributed latitude/longitude samples;
+- neighborhoods around every pentagon at representative resolutions;
+- longitude/latitude and unit-vector output;
+- malformed and reserved split-64-bit indexes.

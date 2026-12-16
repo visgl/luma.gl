@@ -4,9 +4,10 @@
 
 import {Buffer, type Binding, type Device, type ShaderLayout} from '@luma.gl/core/api';
 import {createArrowComputeKernel} from '../gpu/arrow-compute-kernel';
-import {DynamicBuffer} from '../../api/dynamic-resources/index';
+import {DynamicBuffer} from '../../api/dynamic-resources/dynamic-buffer';
 import {fp64arithmetic, type ShaderModule} from '@luma.gl/shaders';
-import {GPUData, GPUVector} from '../../api/data';
+import {GPUData} from '../../api/data/gpu-data';
+import {GPUVector} from '../../api/data/gpu-vector';
 import {FixedSizeList, Float32, Vector} from 'apache-arrow';
 import {getArrowDataBufferSource} from '../gpu/arrow-gpu-data';
 import {

@@ -23,7 +23,7 @@ const FRAMEWORK_PACKAGE_NAMES = [
   '@luma.gl/anari',
   '@luma.gl/engine/gltf',
   '@luma.gl/engine/splats',
-  '@luma.gl/graph/gpu-simple-graph',
+  '@luma.gl/graph/gpgpu',
   '@luma.gl/graph/arrow',
   '@luma.gl/graph/gpu-simulation'
 ] as const;
@@ -539,7 +539,7 @@ describe('framework capabilities documentation', () => {
 
     for (const [packageName, documentationPath] of [
       ['engine/effects', '/docs/api-guide/engine/shader-passes'],
-      ['graph/gpu-simple-graph', '/docs/packages/graph/gpu-simple-graph/gpu-evaluation']
+      ['graph/gpgpu', '/docs/packages/graph/gpgpu']
     ]) {
       const moduleRow = moduleRows.find(row => row[0].includes(`@luma.gl/${packageName}`));
 

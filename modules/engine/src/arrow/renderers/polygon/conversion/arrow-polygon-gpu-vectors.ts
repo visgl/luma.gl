@@ -15,7 +15,7 @@ import {
   type ArrowPolygonSourceVectors,
   type ArrowPolygonTessellationOptions,
   type ArrowPolygonTessellationResult
-} from '@luma.gl/graph/arrow/adapters';
+} from '@luma.gl/graph/arrow';
 import {Field, FixedSizeList, Float32, List, Uint8, Uint32, type DataType} from 'apache-arrow';
 import {makeArrowRecordBatchSourceInfo} from '../../../arrow-picking';
 
@@ -38,7 +38,7 @@ export {
   type ArrowPolygonVertexColorType,
   type ArrowTessellatedPolygonType,
   type ArrowTessellatedPolygonVertexColorType
-} from '@luma.gl/graph/arrow/adapters';
+} from '@luma.gl/graph/arrow';
 
 export type ConvertArrowPolygonToGPUVectorsOptions = ArrowPolygonTessellationOptions & {
   /** Stable resource id prefix. Defaults to `arrow-polygon-model`. */

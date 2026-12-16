@@ -3,13 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type BindingDeclaration, type Device} from '@luma.gl/core/api';
-import {GPUBVH} from '../gpu-core/gpu-bvh';
+import {GPUBVH} from '../gpu-spatial-index/gpu-bvh';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphBufferHandle
-} from '../gpu-core/gpu-command-graph';
-import {Kernel} from '../execution/compute/kernel';
+} from '../api/graph/commands/gpu-command-graph';
+import {Kernel} from '../kernels/kernel';
 import {getRigidBodyBatchCastShader} from './rigid-body-queries';
 import {
   normalizeRigidBodyRotation,

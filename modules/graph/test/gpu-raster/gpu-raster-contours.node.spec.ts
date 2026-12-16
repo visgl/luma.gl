@@ -10,8 +10,8 @@ import {
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode,
   type GPUGraphBufferDescriptor
-} from '../../src/gpu-core/gpu-command-graph';
-import {type DrawCommandBufferView} from '../../src/gpu-core/draw-command-buffer';
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {type DrawCommandBufferView} from '../../src/api/graph/commands/draw-command-buffer';
 import {
   GPURasterContourClassifier,
   GPURasterContours,

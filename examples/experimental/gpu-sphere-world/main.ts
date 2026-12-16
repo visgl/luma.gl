@@ -309,11 +309,7 @@ struct VertexOutput {@builtin(position) position: vec4f, @location(0) point: vec
     table.resetOrbit();
     orbitCamera.far = Math.max(100, resources.halfExtent * 12);
     orbitCamera.updateProjectionMatrix();
-    orbitCamera.position.set(
-      0,
-      -resources.halfExtent * (scaleDemo ? 2 : 3.6),
-      resources.halfExtent * (scaleDemo ? 2.4 : 4.3) + 2
-    );
+    orbitCamera.position.set(0, -resources.halfExtent * 2, resources.halfExtent * 2.4 + 2);
     controls.target.set(0, 0, 2);
     controls.update();
     controls.saveState();

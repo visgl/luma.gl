@@ -84,6 +84,20 @@ it('gltf#alpha-blended materials test depth without writing it', () => {
   expect(material.glParameters.depthMask).toBe(false);
 });
 
+it('gltf#parsePBRMaterial selects one alpha define per glTF alphaMode', () => {
+  const expectedDefines = [
+    {alphaMode: undefined, ALPHA_OPAQUE: true, ALPHA_CUTOFF: false},
+    {alphaMode: 'OPAQUE', ALPHA_OPAQUE: true, ALPHA_CUTOFF: false},
+    {alphaMode: 'MASK', ALPHA_OPAQUE: false, ALPHA_CUTOFF: true},
+    {alphaMode: 'BLEND', ALPHA_OPAQUE: false, ALPHA_CUTOFF: false}
+  ];
+  for (const {alphaMode, ALPHA_OPAQUE, ALPHA_CUTOFF} of expectedDefines) {
+    const {defines} = parsePBRMaterial(device, {alphaMode}, {}, {});
+    expect(Boolean(defines['ALPHA_OPAQUE']), `ALPHA_OPAQUE for ${alphaMode}`).toBe(ALPHA_OPAQUE);
+    expect(Boolean(defines['ALPHA_CUTOFF']), `ALPHA_CUTOFF for ${alphaMode}`).toBe(ALPHA_CUTOFF);
+  }
+});
+
 it('gltf#parsePBRMaterial enables core material maps and factors', () => {
   const parsedMaterial = parsePBRMaterial(
     device,

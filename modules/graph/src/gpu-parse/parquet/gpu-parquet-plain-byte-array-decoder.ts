@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUByteRangeGather} from '../../gpu-core/gpu-byte-range-gather';
-import {GPUCommandGraph, type GPUGraphDataView} from '../../gpu-core/gpu-command-graph';
+import {GPUByteRangeGather} from '../../gpu-primitives/gpu-byte-range-gather';
+import {GPUCommandGraph, type GPUGraphDataView} from '../../api/graph/commands/gpu-command-graph';
 
 export type GPUParquetPlainByteArrayDecoderProps = {
   id?: string;

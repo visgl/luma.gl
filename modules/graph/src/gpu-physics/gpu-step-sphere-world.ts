@@ -3,12 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import type {GPUSphereWorld} from './gpu-sphere-world';
 
 /** A caller-owned solver and the names of its two packed float32x4 state vectors. */
@@ -21,9 +18,9 @@ export type GPUStepSphereWorldProps = {
 /** Record the world's configured timestep and publish its solved positions and velocities in place. */
 export const gpuStepSphereWorld = {
   type: 'step-sphere-world',
-  [gpuGraphOperationConfiguration]({world, positions, velocities}: GPUStepSphereWorldProps) {
+  configure({world, positions, velocities}: GPUStepSphereWorldProps) {
     assert(positions !== velocities);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id: world.id + '-step',
       ports: {positions, velocities},
       contract: {

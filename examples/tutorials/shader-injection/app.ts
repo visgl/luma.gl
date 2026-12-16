@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Buffer, NumberArray, UniformStore} from '@luma.gl/core/api';
+import {Buffer, type Device, NumberArray, UniformStore} from '@luma.gl/core/api';
 import {AnimationLoopTemplate, AnimationProps, Model} from '@luma.gl/engine/api';
 import {GLSLShaderAssembler} from '@luma.gl/shaders/glsl';
 import type {ShaderPlugin} from '@luma.gl/shaders/api';
@@ -59,7 +59,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     };
   }>;
 
-  constructor({device, animationLoop}: AnimationProps) {
+  constructor({device}: AnimationProps) {
     super();
 
     if (device.type !== 'webgl') {
@@ -84,47 +84,46 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
     this.uniformBuffer1 = this.uniformStore.createUniformBuffer('app', {
       app: {
-        color: [1, 0, 0]
+        color: [1, 0.36, 0.22]
       }
     });
-
-    const uniformBufferData = this.uniformStore.getUniformBufferData('app');
-    this.uniformBuffer1.write(uniformBufferData);
 
     this.uniformBuffer2 = this.uniformStore.createUniformBuffer('app', {
       app: {
-        color: [0, 0, 1]
+        color: [0.12, 0.74, 1]
       }
     });
 
-    this.model1 = new Model(device, {
-      vs,
-      fs,
+    this.model1 = this.createTriangle(
+      device,
       shaderAssembler,
-      plugins: [offsetLeftPlugin],
-      bufferLayout: [{name: 'position', format: 'float32x2'}],
-      attributes: {
-        position: this.positionBuffer
-      },
-      vertexCount: 3,
-      bindings: {
-        app: this.uniformBuffer1
-      }
-    });
+      offsetLeftPlugin,
+      this.uniformBuffer1
+    );
+    this.model2 = this.createTriangle(
+      device,
+      shaderAssembler,
+      offsetRightPlugin,
+      this.uniformBuffer2
+    );
+  }
 
-    this.model2 = new Model(device, {
+  /** Share the geometry and injection target while varying the offset plugin and color. */
+  private createTriangle(
+    device: Device,
+    shaderAssembler: GLSLShaderAssembler,
+    plugin: ShaderPlugin,
+    colorBuffer: Buffer
+  ): Model {
+    return new Model(device, {
       vs,
       fs,
       shaderAssembler,
-      plugins: [offsetRightPlugin],
+      plugins: [plugin],
       bufferLayout: [{name: 'position', format: 'float32x2'}],
+      attributes: {position: this.positionBuffer},
       vertexCount: 3,
-      attributes: {
-        position: this.positionBuffer
-      },
-      bindings: {
-        app: this.uniformBuffer2
-      }
+      bindings: {app: colorBuffer}
     });
   }
 
@@ -138,7 +137,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   }
 
   onRender({device}: AnimationProps) {
-    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 1]});
+    const renderPass = device.beginRenderPass({clearColor: [0.014, 0.024, 0.052, 1]});
     this.model1.draw(renderPass);
     this.model2.draw(renderPass);
     renderPass.end();

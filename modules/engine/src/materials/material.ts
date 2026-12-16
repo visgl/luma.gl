@@ -21,16 +21,16 @@ import {
 import type {ShaderModule} from '@luma.gl/shaders';
 import {DynamicBuffer} from '@luma.gl/graph/api';
 import {
-  type DynamicBufferRange,
-  getDynamicBufferFromBinding,
-  isBufferRangeBinding,
-  resolveBufferRangeBinding
-} from '@luma.gl/graph/_internal/dynamic-resources';
+  type _DynamicBufferRange as DynamicBufferRange,
+  _getDynamicBufferFromBinding as getDynamicBufferFromBinding,
+  _isBufferRangeBinding as isBufferRangeBinding,
+  _resolveBufferRangeBinding as resolveBufferRangeBinding
+} from '@luma.gl/graph/api';
 import {
-  getTextureBindingLayout,
-  isTextureBindingSource,
-  type TextureBindingSource
-} from '@luma.gl/graph/_internal/dynamic-resources';
+  _getTextureBindingLayout as getTextureBindingLayout,
+  _isTextureBindingSource as isTextureBindingSource,
+  type _TextureBindingSource as TextureBindingSource
+} from '@luma.gl/graph/api';
 import {ShaderInputs} from '../api/shader-inputs';
 import {shaderModuleHasUniforms} from '../api/utils/shader-module-utils';
 import {uid} from '../api/utils/uid';

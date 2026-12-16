@@ -302,7 +302,16 @@ export function setDeviceParameters(device: Device, parameters: Parameters) {
     // leave WebGL blend state unchanged if `parameters.blend` is not set
   }
 
-  if (parameters.blendColorOperation || parameters.blendAlphaOperation) {
+  // A factor without an operation still sets the blend function, as it does on WebGPU, where
+  // the operation defaults to 'add'.
+  const setsBlendFunction =
+    parameters.blendColorOperation !== undefined ||
+    parameters.blendAlphaOperation !== undefined ||
+    parameters.blendColorSrcFactor !== undefined ||
+    parameters.blendColorDstFactor !== undefined ||
+    parameters.blendAlphaSrcFactor !== undefined ||
+    parameters.blendAlphaDstFactor !== undefined;
+  if (setsBlendFunction) {
     const colorEquation = convertBlendOperationToEquation(
       'blendColorOperation',
       parameters.blendColorOperation || 'add'

@@ -53,11 +53,26 @@ graph, and each run supplies the two vectors independently. For images, see
 Compiler declarations such as `graph.compiler.vector(name, format, ...)` belong to
 [explicit compiler authoring](./gpu-graph-compilation.md#explicit-compiler-declarations). A vector's length and exact chunk boundaries normally
 come from execution bindings, so the same compiled graph can run on differently sized batches.
-Optional `{length, chunkLengths}` constraints are checked rather than used to repack inputs.
+Optional `{length, chunkLengths}` constraints are checked without repacking inputs.
+
+### Fixed shapes and state
+
+A row-wise expression preserves declared vector lengths and chunk boundaries across intermediate
+results. Inspect `inspectCompiledGPUGraph(compiled).values` to see which dimensions the compiler knows. For example,
+declare a vector with `{type: 'vector', format: 'float32', length: 3, chunkLengths: [1, 2]} as const`
+and select its doubled result with the same descriptor. TypeScript infers a result length of `3`.
+The compiler rejects conflicting shapes and any requested dimension it cannot prove. Omit shape
+constraints for variable-size inputs. Borrowed output targets still undergo binding validation.
+
+When a constructor schema names inputs or state, selecting those names with a literal output list
+retains their declared formats. Use checked descriptors for computed results. A state instance made
+by `compiled.createState(...)` carries the schema through `state.values`, `reset` and `encodeReset`.
+Dynamic dictionaries continue to use runtime validation. See [execution diagnostics](./diagnostics.md)
+for tracing a result to device commands.
 
 ## Select results and optionally supply storage
 
-Both `GPUGraph` and the reusable `GPUSimpleGraph` accept a map of result names to
+`GPUGraph` accepts a map of result names to
 expected descriptors. Compilation checks each name, kind and format against the resolved
 declarations. Supply just the kind and format. The operation and execution bindings
 determine the shape.
@@ -126,14 +141,15 @@ accumulation when required.
 
 Borrowed inputs, mutable state, caller-owned targets, and selected outputs never enter this
 pool. Selected results keep independent storage even when another operation consumes them.
-Legacy explicit result declarations, control-flow graphs, scalars, and SimpleGraph retain their
-existing allocation behavior. Each prepared execution owns a separate pool: concurrently
-prepared invocations cannot reuse one another's storage. No expression fusion or cross-run
-pooling is introduced. Destroy the prepared execution after submission to release its scratch.
+Legacy explicit result declarations, control-flow graphs and scalars retain their
+existing allocation behavior. Concurrent preparations always have separate scratch.
+After submission, destroying a prepared execution can return its scratch to the
+[compiled expression cache](./gpu-graph-compilation.md#reusing-an-executable).
+Call `compiledGraph.clearCache()` to free idle scratch. Neither operation releases your results.
 
 ## Caller-owned encoding
 
-Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `prepare()` and `run()`.
+Read `compiledGraph.supportsCallerOwnedEncoding` to choose between `createInvocation()` and `run()`.
 This boolean describes the program and backend at compilation. An invocation that supplies
 a `CPUVector` input still requires asynchronous `run()`. JavaScript scalar inputs work
 with either path. Binding validation and resource lifetime rules apply to both.
@@ -141,18 +157,16 @@ with either path. Binding validation and resource lifetime rules apply to both.
 | Compiled program | Caller-owned encoding |
 | --- | --- |
 | WebGPU `GPUGraph` | Supported when all stages and requested outputs are GPU-resident |
-| Reusable `GPUSimpleGraph` | Supported on WebGPU for texture-copy and fullscreen shader-pass programs |
-| Evaluator-backed `GPUSimpleGraph` | Use `run()`; evaluator scopes have their own submission API |
 
 
-`compiledGraph.prepare(bindings)` binds one invocation, resolves dimensions, and allocates its
+`compiledGraph.createInvocation(bindings)` binds one invocation, resolves dimensions, and allocates its
 results and scratch. It does not encode commands or submit work. Each prepared execution
 can be encoded once into a caller-owned encoder:
 
 ```typescript
 import type {CommandEncoder} from '@luma.gl/core/api';
 
-const execution = compiledGraph.prepare({
+const execution = compiledGraph.createInvocation({
   inputs: {positions: positionsVector, scale: 2}
 });
 let encoder: CommandEncoder | undefined;
@@ -217,7 +231,7 @@ const copyContract: GPUGraphOperationContract = {
 };
 ```
 
-Import `GPUGraphOperationContract` as a type from `@luma.gl/graph`. Output inference receives no
+Import `GPUGraphOperationContract` as a type from `@luma.gl/graph/api`. Output inference receives no
 GPU data or device and must not allocate resources or have side effects. It may run more than
 once during compilation. The operation's lowering uses the resolved names through
 `context.resolveVector()` or `context.resolveScalar()` as before.
@@ -262,10 +276,6 @@ caller-owned encoding examples.
 
 ## Backend and allocation boundaries
 
-`GPUSimpleGraph` supports the same `addInput`, inferred expression results, and grouped input
-bindings on WebGL and WebGPU. Its reusable expression path rejects state declarations and
-custom lowerings explicitly. Its existing evaluator-backed APIs remain unchanged.
-
 Graph preparation supports fixed sizes and sizes derived from execution bindings or preceding
 operation results whose dimensions are already known to the CPU. `shape: {like: input}`
 preserves exact chunk boundaries; `{length, chunkLengths?}` specifies fixed dimensions.
@@ -273,8 +283,9 @@ preserves exact chunk boundaries; `{length, chunkLengths?}` specifies fixed dime
 [Compaction](gpu-compaction-operation.md) supports capacity/count pairs with a separate GPU
 logical count. Exact-size allocation after readback and staged execution are not automatic. If dimensions cannot be determined from a
 contract, declaration, or supplied target, preparation fails instead of guessing a capacity.
-New operation-defined results inside conditionals/loops are also deferred; existing explicit
-control-flow declarations remain supported.
+Fixed loops can infer expression and fullscreen results. If a guard can skip a write,
+supply an initialized output target so the previous contents remain defined. See
+[control flow](./gpu-control-flow-operation.md#expressions-and-fullscreen-passes).
 
 Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level
 `GPUGraphCompiler.compile(graph, bindings)` still requires concrete vector dimensions.
@@ -282,7 +293,7 @@ Use `graph.compile(device).run(...)` for runtime-sized results. The lower-level
 
 ## CPU operations and execution-sized results
 
-`GPUGraph` accepts the same `GPUCPUOperation` as [SimpleGraph](../gpu-simple-graph/README.md#cpu-callbacks-and-dynamically-sized-results).
+Use `cpuCallback` for explicitly scheduled CPU work.
 Callbacks return typed arrays (or explicit chunks), and execution allocates and uploads
 GPUVectors using the returned row counts. Multiple outputs can have different lengths,
 and lengths may change between runs without recompiling the authored graph.
@@ -294,17 +305,24 @@ handles readback and uploads; it does not lower CPU work to a GPU command node.
 
 This initial implementation supports straight-line numeric graphs with `addInput()` and
 operation-owned vector results. Textures, state, output targets, and caller-controlled
-`prepare()`/encoding are unsupported. GPU stages and CPU stages execute in authored order;
-intermediates are retained until the invocation finishes. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time
+`createInvocation()`/encoding are unsupported. GPU stages and CPU stages execute in authored order;
+only values needed outside a GPU region escape it. CPU-to-CPU chains retain CPU results without transfers. Only one CPU-containing invocation may run at a time
 per compiled graph, and destroying it while a callback is pending is rejected.
 
 Selected results belong to the caller. Failures release invocation-owned intermediates,
 preserve borrowed inputs, and allow subsequent runs. GPU-only programs retain their existing
 preparation, transient allocation, and encoding behavior.
 
+## Cleanup for dynamic results
+
+A CPU vector borrows JavaScript arrays and requires no explicit release. For a dynamically
+selected result that the graph allocated for you, narrow the handle before cleanup with
+`if ('destroy' in result) result.destroy()`. Do this after the last GPU use. Borrowed inputs,
+state and caller-supplied targets keep their original ownership even when returned as results.
+
 ## CPUVector bindings and lazy transfers
 
-Reusable numeric GPUGraph and GPUSimpleGraph programs accept `CPUVector` inputs alongside
+Reusable numeric GPUGraph programs accept `CPUVector` inputs alongside
 GPUVector inputs. Declarations keep the same vector format and shape contract.
 Select the expected descriptor in `outputs` and set `outputLocations: {result: 'cpu'}` to
 infer a CPUVector of that format. Omitted numeric output locations return GPUVectors.
@@ -362,7 +380,7 @@ internally. Full geometry nesting remains in GeoArrow descriptors rather than CP
 
 ## Layer-facing coordinate projection graph
 
-`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project-graph` is a reusable point
+`CoordinateProjectionGraph` from `@luma.gl/graph/gpu-project` is a reusable point
 coordinate pipeline. Construct it with a device and `{format: 'float32x2' | 'float32x3',
 projection}` using a prepared math.gl transform. `run(cpuVectorOrGPUVector)` borrows its input
 and returns `{positions, destroy()}`. Every invocation owns an independent projected GPUVector;

@@ -97,3 +97,9 @@ export {
   type GPUProjectCoordinatesContributionProps,
   type GPUProjectCoordinatesResult
 } from './gpu-project-coordinates';
+
+export {
+  CoordinateProjectionGraph,
+  type CoordinateProjectionGraphProps,
+  type ProjectedCoordinateResult
+} from './coordinate-projection-graph';

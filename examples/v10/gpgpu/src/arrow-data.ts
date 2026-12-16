@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getArrowFixedSizeListValues} from '@luma.gl/graph/arrow';
-import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
-import {GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow';
+import {GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
 import * as arrow from 'apache-arrow';
 import type {ExpressionInputs} from './expression';
 import {formatFixedRow, formatSegmentedRow, type TableColumn} from './table-renderer';

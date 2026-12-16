@@ -118,7 +118,7 @@ const DEFAULT_SETTINGS: TextureSamplingSettings = {
   lodMinClamp: 0,
   lodMaxClamp: MAX_MIP_LEVEL,
   maxAnisotropy: 1,
-  uvScale: 4,
+  uvScale: 2,
   uvOffsetU: 0,
   uvOffsetV: 0,
   zoom: 1,
@@ -976,13 +976,12 @@ function makeDiagnosticTextureData(size: number): {
       const quadrantY = y < size / 2 ? 0 : 1;
       const border = x % 64 < 3 || y % 64 < 3;
       const fineDetail = x % 4 < 2 !== y % 4 < 2;
-      const base = checker ? 224 : 28;
-      const red = quadrantX ? base : stripe ? 240 : 40;
-      const green = quadrantY ? base : fineDetail ? 210 : 55;
-      const blue = quadrantX === quadrantY ? base : stripe ? 48 : 220;
-      data[index] = border ? 255 : red;
-      data[index + 1] = border ? 255 : green;
-      data[index + 2] = border ? 255 : blue;
+      // Keep the same spatial frequencies on both sides of the sampler comparison.
+      const bright = quadrantX ? (quadrantY ? fineDetail : checker) : stripe;
+      const warm = quadrantX === quadrantY;
+      data[index] = border ? 244 : bright ? (warm ? 255 : 48) : 16;
+      data[index + 1] = border ? 248 : bright ? (warm ? 160 : 202) : 32;
+      data[index + 2] = border ? 255 : bright ? (warm ? 72 : 222) : 53;
       data[index + 3] = 255;
     }
   }

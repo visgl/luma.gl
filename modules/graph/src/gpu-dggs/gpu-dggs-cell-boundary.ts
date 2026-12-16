@@ -2,33 +2,30 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {createGPUComputeCommandNode} from '../gpu-core/gpu-command-node';
-import {setGPUComputeDispatchWorkgroups} from '../gpu-core/gpu-command-dispatch-metadata';
+import {createGPUComputeCommandNode} from '../api/graph/commands/gpu-command-node';
+import {setGPUComputeDispatchWorkgroups} from '../api/graph/commands/gpu-command-dispatch-metadata';
 import {assert, Buffer} from '@luma.gl/core/api';
 import {dggs} from '@luma.gl/shaders';
-import {Kernel} from '../execution/compute/kernel';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {Kernel} from '../kernels/kernel';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   createTransientView,
   getViewBinding,
   getViewElementOffset,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
-import {GPUScan} from '../gpu-core/gpu-scan';
+} from '../api/graph/commands/gpu-command-node';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import type {DGGSCellFamily, DGGSCellWordOrder} from './gpu-dggs-cell-projection';
 
 /** Boundary dispatch workgroup width. */
@@ -151,7 +148,7 @@ export type GPUDGGSCellBoundaryResult<
 /** Expand cell boundaries into graph-owned vertices and optional counts. */
 export const gpuDGGSCellBoundary = {
   type: 'dggs-cell-boundary',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id: operationId,
     family,
     cells,
@@ -165,7 +162,7 @@ export const gpuDGGSCellBoundary = {
     assert(new Set(names).size === names.length);
     const id = operationId ?? vertices + '-cell-boundary';
     const capacity = getDGGSCellBoundaryCapacity(family);
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: {cells, vertices, ...(counts === undefined ? {} : {counts})},
       contract: {

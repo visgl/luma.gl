@@ -2650,6 +2650,7 @@ __metadata:
   dependencies:
     "@deck.gl-community/gpu-layers": "npm:10.0.0"
     "@deck.gl/core": "npm:10.0.0-alpha.3"
+    "@deck.gl/layers": "npm:10.0.0-alpha.3"
     "@luma.gl/core": "npm:10.0.0"
     "@luma.gl/engine": "npm:10.0.0"
     "@luma.gl/graph": "npm:10.0.0"
@@ -2719,7 +2720,7 @@ __metadata:
 
 "@deck.gl/core@patch:@deck.gl/core@npm%3A10.0.0-alpha.3#~/.yarn/patches/@deck.gl-core-10.0.0-alpha.3.patch":
   version: 10.0.0-alpha.3
-  resolution: "@deck.gl/core@patch:@deck.gl/core@npm%3A10.0.0-alpha.3#~/.yarn/patches/@deck.gl-core-10.0.0-alpha.3.patch::version=10.0.0-alpha.3&hash=2e25f8"
+  resolution: "@deck.gl/core@patch:@deck.gl/core@npm%3A10.0.0-alpha.3#~/.yarn/patches/@deck.gl-core-10.0.0-alpha.3.patch::version=10.0.0-alpha.3&hash=b8da3d"
   dependencies:
     "@loaders.gl/core": "npm:^5.0.3"
     "@loaders.gl/images": "npm:^5.0.3"
@@ -2740,7 +2741,7 @@ __metadata:
   peerDependenciesMeta:
     apache-arrow:
       optional: true
-  checksum: 10c0/cb6c3c47604b1753150b0b67620bbedde9b16bdfc5d1f42e24151da64ea27e57628aef2c949a87c84be2640cf5378db4de2b602fa41669f2b215b2857f67b7a8
+  checksum: 10c0/9536284fcc140adc1cbb5ee5a06f22fcc9cae667613f3e1457b5ef0bbd65ebf43baceecf33bf80eda520f07f72ff0c0056ef846a3af112866faa500eb6740cd5
   languageName: node
   linkType: hard
 
@@ -4767,7 +4768,7 @@ __metadata:
     "@luma.gl/shaders": "npm:10.0.0"
     "@math.gl/core": "npm:^5.0.6"
     "@types/offscreencanvas": "npm:^2019.7.3"
-    "@webgpu/types": "npm:^0.1.69"
+    "@webgpu/types": "npm:^0.1.74"
     probe.gl: "npm:^5.0.0"
   languageName: unknown
   linkType: soft
@@ -4806,8 +4807,11 @@ __metadata:
     "@luma.gl/core": ~10.0.0
     "@luma.gl/shaders": ~10.0.0
     apache-arrow: ">=17.0.0"
+    ml-matrix: ^6.12.1
   peerDependenciesMeta:
     apache-arrow:
+      optional: true
+    ml-matrix:
       optional: true
   languageName: unknown
   linkType: soft
@@ -8090,10 +8094,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@webgpu/types@npm:^0.1.69":
-  version: 0.1.69
-  resolution: "@webgpu/types@npm:0.1.69"
-  checksum: 10c0/52b95a176de5ee918fd1d7132103c35029006a0b4eb321767479a9e430560d272926c0994c3795a5bbaa22cebcc7dce71e66ba8b6496e01c90c0d179a02bd968
+"@webgpu/types@npm:^0.1.74":
+  version: 0.1.74
+  resolution: "@webgpu/types@npm:0.1.74"
+  checksum: 10c0/590d475d81f8468e207d1cc8230aa6444d5b2d96dff81279e2a864f3b9197b94bf9572043f9726ca7108ad305e3f5c6b3c86e8ee9b2b652bc83e050dc6bf69fe
   languageName: node
   linkType: hard
 
@@ -15089,10 +15093,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-cube@workspace:examples/tutorials/hello-cube"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/graph": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15118,9 +15122,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-instancing-high@workspace:examples/tutorials/hello-instancing"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
   languageName: unknown
@@ -15148,9 +15153,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-hello-triangle@workspace:examples/tutorials/hello-triangle-geometry"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
   languageName: unknown
@@ -15174,10 +15180,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-lighting@workspace:examples/tutorials/lighting"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/graph": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15223,6 +15229,8 @@ __metadata:
   resolution: "luma.gl-examples-pbr-shadows@workspace:examples/api/pbr-shadows"
   dependencies:
     "@deck.gl-community/panels": "npm:10.0.0-alpha.4"
+    "@loaders.gl/core": "npm:^5.0.5"
+    "@loaders.gl/scene": "npm:^5.0.5"
     "@luma.gl/anari": "npm:10.0.0"
     "@luma.gl/core": "npm:10.0.0"
     "@luma.gl/engine": "npm:10.0.0"
@@ -15376,6 +15384,7 @@ __metadata:
     "@luma.gl/graph": "npm:10.0.0"
     "@luma.gl/shaders": "npm:10.0.0"
     "@math.gl/core": "npm:^5.0.6"
+    ml-matrix: "npm:^6.12.1"
     preact: "npm:^10.17.0"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15666,15 +15675,31 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"luma.gl-examples-v10-gpu-simple-graph@workspace:examples/v10/gpu-simple-graph":
+"luma.gl-examples-v10-gpu-graph-calculator@workspace:examples/v10/gpu-graph-calculator":
   version: 0.0.0-use.local
-  resolution: "luma.gl-examples-v10-gpu-simple-graph@workspace:examples/v10/gpu-simple-graph"
+  resolution: "luma.gl-examples-v10-gpu-graph-calculator@workspace:examples/v10/gpu-graph-calculator"
   dependencies:
     "@luma.gl/core": "npm:10.0.0"
     "@luma.gl/engine": "npm:10.0.0"
     "@luma.gl/graph": "npm:10.0.0"
     "@luma.gl/shaders": "npm:10.0.0"
     "@tanstack/virtual-core": "npm:^3.16.0"
+    acorn: "npm:^8.16.0"
+    apache-arrow: "npm:^17.0.0"
+    typescript: "npm:^6.0.3"
+    vite: "npm:^8.0.0"
+  languageName: unknown
+  linkType: soft
+
+"luma.gl-examples-v10-gpu-graph-studio@workspace:examples/v10/gpu-graph-studio":
+  version: 0.0.0-use.local
+  resolution: "luma.gl-examples-v10-gpu-graph-studio@workspace:examples/v10/gpu-graph-studio"
+  dependencies:
+    "@luma.gl/core": "npm:10.0.0"
+    "@luma.gl/engine": "npm:10.0.0"
+    "@luma.gl/graph": "npm:10.0.0"
+    "@luma.gl/shaders": "npm:10.0.0"
+    "@types/node": "npm:^24.0.3"
     acorn: "npm:^8.16.0"
     apache-arrow: "npm:^17.0.0"
     typescript: "npm:^6.0.3"
@@ -15720,9 +15745,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-hello-triangle@workspace:examples/tutorials/hello-triangle"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15733,9 +15759,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-instance-uniforms@workspace:examples/tutorials/hello-instanced-cubes"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"
@@ -15746,9 +15773,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "luma.gl-examples-webgpu-two-cubes@workspace:examples/tutorials/hello-two-cubes"
   dependencies:
-    "@luma.gl/core": "npm:10.0.0"
-    "@luma.gl/engine": "npm:10.0.0"
-    "@luma.gl/shaders": "npm:10.0.0"
+    "@luma.gl/core": "npm:10.0.4"
+    "@luma.gl/engine": "npm:10.0.4"
+    "@luma.gl/graph": "npm:10.0.4"
+    "@luma.gl/shaders": "npm:10.0.4"
     "@math.gl/core": "npm:^5.0.6"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.0.0"

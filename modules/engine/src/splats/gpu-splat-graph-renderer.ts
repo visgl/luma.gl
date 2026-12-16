@@ -14,6 +14,7 @@ import {
 } from '@luma.gl/core/api';
 import {Computation, Model} from '@luma.gl/engine/api';
 import {
+  createGPUCommandGraphExecution,
   DrawCommandBuffer,
   getViewBindingRange,
   getViewElementOffset,
@@ -566,7 +567,8 @@ export class GPUSplatGraphRenderer {
       this.lastEncoding = this.compiledGraph.encode(commandEncoder, options);
       this.hasPresentedContent = true;
     } else {
-      const execution = this.compiledGraph.createExecution(
+      const execution = createGPUCommandGraphExecution(
+        this.compiledGraph,
         {maximumInvocationCount: Number.MAX_SAFE_INTEGER},
         {breakBeforeNode: 'gaussian-splat-indirect-render'}
       );

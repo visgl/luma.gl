@@ -5,12 +5,7 @@
 import {test, expect, describe, beforeEach} from 'vitest';
 import type {Device} from '@luma.gl/core/api';
 import {Computation, Model} from '@luma.gl/engine/api';
-import {
-  cleanEvaluate,
-  interleave,
-  GPUDataEvaluator,
-  Operation
-} from '@luma.gl/graph/gpu-simple-graph';
+import {cleanEvaluate, interleave, GPUDataEvaluator, Operation} from '@luma.gl/graph/gpgpu';
 import {GLSLShaderAssembler, WGSLShaderAssembler} from '@luma.gl/shaders';
 import {
   getRunStats,

@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {RasterDispatchBinding} from './raster-dispatch';
-import {lowerDispatchCommand} from '../gpu-core/gpu-declarative-command';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+import {lowerDispatchCommand} from '../api/graph/commands/gpu-declarative-command';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,
@@ -18,7 +18,7 @@ import {
   validateRasterScalarView,
   validateRasterValidityView
 } from './raster-utils';
-import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {addGPUCommandNodes} from '../api/graph/commands/gpu-command-node';
 import type {GPURasterBufferBand} from './types';
 
 /** Explicit treatment of samples outside the current raster grid. */

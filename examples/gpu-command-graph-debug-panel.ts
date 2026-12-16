@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUCommandGraphInspectorSnapshot} from '@luma.gl/graph/api/diagnostics';
+import type {GPUCommandGraphInspectorSnapshot} from '@luma.gl/graph/api';
 import {makeHtmlCustomPanel} from './example-panels';
 import {
   GPUCommandGraphInspectorPanel,

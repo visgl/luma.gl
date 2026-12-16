@@ -76,7 +76,14 @@ const device = await luma.createDevice({
   optionalFeatures: ['timestamp-query']
 });
 const number = (id: string) => Number(document.querySelector<HTMLInputElement>(`#${id}`)!.value);
+const launch = document.querySelector<HTMLElement>('#launch')!;
+const startButton = document.querySelector<HTMLButtonElement>('#start-benchmark')!;
+const launchStatus = document.querySelector<HTMLOutputElement>('#launch-status')!;
+startButton.disabled = false;
+startButton.onclick = () => button.click();
 button.onclick = async () => {
+  startButton.disabled = true;
+  launchStatus.textContent = 'Running benchmark…';
   button.disabled = true;
   exportButton.disabled = true;
   diagnostics.clear();
@@ -285,7 +292,10 @@ Resident: ${(terrain.residentBytes / 1048576).toFixed(1)} MiB`;
     exportButton.disabled = false;
   } catch (error) {
     status.textContent = String(error);
+    launchStatus.textContent = status.textContent;
   } finally {
+    launch.hidden = !exportButton.disabled;
+    startButton.disabled = false;
     button.disabled = false;
   }
 };

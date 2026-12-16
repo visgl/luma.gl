@@ -19,6 +19,7 @@ import type {
   PresentationContextProps,
   PresentationContext,
   BufferProps,
+  ResourceTableProps,
   SamplerProps,
   ShaderProps,
   TextureProps,
@@ -45,6 +46,7 @@ import {Buffer, Device, DeviceFeatures, isHTMLInCanvasSupported} from '../../api
 import {WebGPUBuffer} from './resources/webgpu-buffer';
 import {WebGPUTexture} from './resources/webgpu-texture';
 import {WebGPUExternalTexture} from './resources/webgpu-external-texture';
+import {WebGPUResourceTable} from './resources/webgpu-resource-table';
 import {WebGPUSampler, type WebGPUSamplerProps} from './resources/webgpu-sampler';
 import {WebGPUShader} from './resources/webgpu-shader';
 import {WebGPURenderPipeline} from './resources/webgpu-render-pipeline';
@@ -251,6 +253,14 @@ export class WebGPUDevice extends Device {
 
   createSampler({owner, ...props}: SamplerProps): WebGPUSampler {
     return new WebGPUSampler(this, props as WebGPUSamplerProps)._initializeOwner(owner);
+  }
+
+  /** Allocate a sampling table on a device with the feature enabled. */
+  override createResourceTable({owner, ...props}: ResourceTableProps): WebGPUResourceTable {
+    if (!this.features.has('sampling-resource-table')) {
+      throw new Error('sampling-resource-table unavailable');
+    }
+    return new WebGPUResourceTable(this, props)._initializeOwner(owner);
   }
 
   getDefaultSampler(): WebGPUSampler {
@@ -629,6 +639,9 @@ export class WebGPUDevice extends Device {
   protected _getFeatures(): DeviceFeatures {
     // Initialize with actual WebGPU Features (note that unknown features may not be in DeviceFeature type)
     const features = new Set<DeviceFeature>(this.handle.features as Set<DeviceFeature>);
+    if (this.handle.features.has('chromium-experimental-sampling-resource-table')) {
+      features.add('sampling-resource-table');
+    }
     // Fixups for pre-standard names: https://github.com/webgpu-native/webgpu-headers/issues/133
     // @ts-expect-error Chrome Canary v99
     if (features.has('depth-clamping')) {
@@ -657,7 +670,6 @@ export class WebGPUDevice extends Device {
       'compilation-status-async-webgl',
       'float32-renderable-webgl',
       'float16-renderable-webgl',
-      'float16-filterable-webgl',
       'norm16-renderable-webgl',
       'texture-filterable-anisotropic-webgl',
       'shader-noperspective-interpolation-webgl'

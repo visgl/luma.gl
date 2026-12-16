@@ -18,7 +18,7 @@ lazy evaluator API and its cached, evaluator-owned results.
 Given an existing `GPUVector` named `vector` and a luma.gl `device`:
 
 ```ts
-import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpu-simple-graph';
+import {GPUDataEvaluator, GPUVectorEvaluator, add, cleanEvaluate} from '@luma.gl/graph/gpgpu';
 
 const offset = GPUDataEvaluator.fromConstant(0.5);
 const adjusted = GPUVectorEvaluator.fromGPUVector(vector).mapGPUData(data =>
@@ -53,7 +53,7 @@ for the broader choice of APIs.
 
 Evaluators borrow source GPU data. Destroying an evaluator does not destroy borrowed input
 chunks or buffers. Automatically allocated operation outputs are owned by their evaluators;
-follow the [evaluator ownership rules](/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator)
+follow the [evaluator ownership rules](/docs/packages/graph/gpgpu#evaluators)
 when retaining outputs or supplying target buffers.
 
 Keep results on the GPU between operations. Read them back only when the CPU needs their values.
@@ -67,6 +67,6 @@ resource planning.
 
 ## Related APIs
 
-- [GPUVectorEvaluator reference](/docs/packages/graph/gpu-simple-graph/gpu-data-evaluator#gpuvectorevaluator)
-- [Operation catalog](/docs/packages/graph/gpu-simple-graph/operations)
-- [cleanEvaluate](/docs/packages/graph/gpu-simple-graph/clean-evaluate)
+- [GPUVectorEvaluator reference](/docs/packages/graph/gpgpu#evaluators)
+- [Operation catalog](/docs/packages/graph/gpgpu#operations)
+- [cleanEvaluate](/docs/packages/graph/gpgpu#cleanup)

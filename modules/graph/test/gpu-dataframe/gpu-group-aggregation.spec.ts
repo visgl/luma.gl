@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUDataFrame,
   column,
@@ -191,27 +191,27 @@ it('GPUDataFrame groups nullable source batches into explicit dense GPU statisti
     device.submit(commandEncoder.finish());
 
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.category),
+      await readUint32VectorChunks(compiled.table.gpuVectors['category']),
       'dense grouped rows publish stable unsigned categorical keys'
     ).toEqual([[0, 1, 2, 3]]);
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.count),
+      await readUint32VectorChunks(compiled.table.gpuVectors['count']),
       'group counts reject null keys but include rows with null metric values'
     ).toEqual([[2, 2, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.totalFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['totalFare']),
       'group sums exclude null keys and values across all source batches'
     ).toEqual([[40, 20, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.minimumFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['minimumFare']),
       'group minimums publish NaN payloads for empty categories'
     ).toEqual([[10, 20, NaN, NaN]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.maximumFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['maximumFare']),
       'group maximums publish NaN payloads for empty categories'
     ).toEqual([[30, 20, NaN, NaN]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.averageFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['averageFare']),
       'group means divide only finite, non-null source values'
     ).toEqual([[20, 20, NaN, NaN]]);
 
@@ -296,12 +296,12 @@ it('GPUDataFrame reuses filtered grouped aggregations with encoder-ordered param
     const commandEncoder = device.createCommandEncoder({id: 'gpu-dataframe-two-group-encodes'});
     compiled.encode(commandEncoder, {minimumFare: 15});
     commandEncoder.copyBufferToBuffer({
-      sourceBuffer: getGPUDataBuffer(compiled.table.gpuVectors.count.data[0]),
+      sourceBuffer: getGPUDataBuffer(compiled.table.gpuVectors['count'].data[0]),
       destinationBuffer: firstCount,
       size: 4 * Uint32Array.BYTES_PER_ELEMENT
     });
     commandEncoder.copyBufferToBuffer({
-      sourceBuffer: getGPUDataBuffer(compiled.table.gpuVectors.totalFare.data[0]),
+      sourceBuffer: getGPUDataBuffer(compiled.table.gpuVectors['totalFare'].data[0]),
       destinationBuffer: firstTotal,
       size: 4 * Float32Array.BYTES_PER_ELEMENT
     });
@@ -317,11 +317,11 @@ it('GPUDataFrame reuses filtered grouped aggregations with encoder-ordered param
       'the first encoding snapshots grouped sums before the parameter changes'
     ).toEqual([30, 20, 0, 0]);
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.count),
+      await readUint32VectorChunks(compiled.table.gpuVectors['count']),
       'the second encoding reuses the graph with a stricter selection threshold'
     ).toEqual([[1, 0, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.totalFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['totalFare']),
       'grouped statistic kernels observe encoder-ordered parameter uploads'
     ).toEqual([[30, 0, 0, 0]]);
 
@@ -372,11 +372,11 @@ it('GPUDataFrame groups chained nullable derived values without materializing hi
       'derived grouping publishes only the key and requested aggregate aliases'
     ).toEqual(['category', 'count', 'totalFare', 'averageFare']);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.totalFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['totalFare']),
       'GPU grouping consumes nullable derived values across preserved source batches'
     ).toEqual([[80, 40, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.averageFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['averageFare']),
       'derived group means retain empty-group payload semantics'
     ).toEqual([[40, 40, NaN, NaN]]);
 
@@ -405,7 +405,7 @@ it('GPUDataFrame excludes nonfinite metric values without changing categorical r
   }
 
   const fixture = createGPUGroupedFixture(device);
-  const fare = fixture.frame.table.gpuVectors.fare;
+  const fare = fixture.frame.table.gpuVectors['fare'];
   getGPUDataBuffer(fare.data[0]).write(Float32Array.from([10, Number.NaN]));
   getGPUDataBuffer(fare.data[2]).write(Float32Array.from([Number.POSITIVE_INFINITY, 99, 50]));
 
@@ -431,19 +431,19 @@ it('GPUDataFrame excludes nonfinite metric values without changing categorical r
     device.submit(commandEncoder.finish());
 
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.count),
+      await readUint32VectorChunks(compiled.table.gpuVectors['count']),
       'categorical count excludes only invalid group keys, not NaN or infinite metric values'
     ).toEqual([[2, 2, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.totalFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['totalFare']),
       'floating-point group sums discard NaN, infinity, and explicit null values'
     ).toEqual([[10, 0, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.minimumFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['minimumFare']),
       'groups with only nonfinite contributions retain invalid minimum payloads'
     ).toEqual([[10, NaN, NaN, NaN]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.averageFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['averageFare']),
       'floating-point means divide only finite and explicitly valid contributions'
     ).toEqual([[10, NaN, NaN, NaN]]);
 
@@ -513,19 +513,19 @@ it('GPUDataFrame initializes dictionary groups when source tables have no record
       'schema-only sources still publish one dense categorical result batch'
     ).toEqual([3]);
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.category),
+      await readUint32VectorChunks(compiled.table.gpuVectors['category']),
       'empty source tables initialize every dictionary group key'
     ).toEqual([[0, 1, 2]]);
     expect(
-      await readUint32VectorChunks(compiled.table.gpuVectors.count),
+      await readUint32VectorChunks(compiled.table.gpuVectors['count']),
       'empty source tables publish deterministic zero group counts'
     ).toEqual([[0, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.totalFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['totalFare']),
       'empty source groups retain zero sum payloads'
     ).toEqual([[0, 0, 0]]);
     expect(
-      await readFloat32VectorChunks(compiled.table.gpuVectors.averageFare),
+      await readFloat32VectorChunks(compiled.table.gpuVectors['averageFare']),
       'empty source groups retain NaN mean payloads'
     ).toEqual([[NaN, NaN, NaN]]);
     for (const name of ['totalFare', 'averageFare'] as const) {
@@ -683,3 +683,52 @@ async function readFloat32VectorChunks(vector: GPUVector): Promise<number[][]> {
     vector.data.map(chunk => readFloat32Buffer(getGPUDataBuffer(chunk), chunk.length))
   );
 }
+
+it('shares a live query mask with grouped predicates across unequal and empty chunks', async ({
+  skip
+}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const {frame, sourceBuffers} = createGPUGroupedFixture(device);
+  const graph = new GPUCommandGraph<GPUDataFrameQueryParameters>(device);
+  try {
+    graph.add(
+      frame.query().filter(column('distance').greaterThan(parameter('minimumDistance', 0))),
+      {id: 'selection'}
+    );
+    const filterMask =
+      graph.getContribution<GPUDataFrameQueryContribution>('selection').selectionMask;
+    const groups = frame
+      .query()
+      .filter(column('fare').greaterThan(literal(10)))
+      .groupBy('category')
+      .aggregate({count: 'count'});
+    // A single batch cannot describe the remaining source chunks.
+    expect(() => graph.add(groups, {id: 'misaligned', filterMask: filterMask.data[0]})).toThrow(
+      /align with the source batches/
+    );
+    graph.add(groups, {id: 'groups', filterMask});
+    const result =
+      graph.getContribution<
+        GPUDataFrameGroupedAggregationContribution<{category: 'uint32'; count: 'uint32'}>
+      >('groups');
+    const compiled = graph.compile();
+    try {
+      for (const minimumDistance of [-3, 0, 10, -3]) {
+        const encoder = device.createCommandEncoder();
+        compiled.encode(encoder, {parameters: {minimumDistance}});
+        device.submit(encoder.finish());
+        expect(await readUint32VectorChunks(result.table.gpuVectors['count'])).toEqual([
+          [Number(minimumDistance < -1), Number(minimumDistance < 3), 0, 0]
+        ]);
+      }
+    } finally {
+      compiled.destroy();
+    }
+    expect(sourceBuffers.every(buffer => !buffer.destroyed)).toBe(true);
+  } finally {
+    graph.destroy();
+    frame.destroy();
+    for (const buffer of sourceBuffers) buffer.destroy();
+  }
+});

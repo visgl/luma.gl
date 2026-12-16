@@ -29,3 +29,11 @@ export type {
   GPUPointCloudOctreeContributionProps,
   GPUPointCloudOctreeResult
 } from './gpu-pointcloud-octree';
+export {
+  gpuPointCloudPick,
+  readPointCloudPick,
+  gpuPointCloudVisibility,
+  type GPUPointCloudPickProps,
+  type GPUPointCloudVisibilityProps,
+  type GPUPointCloudVisibilityResult
+} from './gpu-pointcloud-visibility';

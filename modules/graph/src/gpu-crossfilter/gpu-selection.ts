@@ -5,24 +5,24 @@
 
 import {graphDispose} from '../utils/graph-dispose';
 import {Buffer, type Binding} from '@luma.gl/core/api';
-import {Kernel} from '../execution/compute/kernel';
+import {Kernel} from '../kernels/kernel';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {type GPURowSelectionMask} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPURowSelectionMask} from '../api/graph/utils/graph-data-view-utils';
 import {
   createTransientView,
   getViewBinding,
   getViewElementOffset
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 
 const SELECTION_WORKGROUP_SIZE = 256;
 const SELECTION_STATE_WORD_COUNT = 5;

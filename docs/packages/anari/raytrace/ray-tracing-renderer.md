@@ -87,7 +87,7 @@ textures across separately supplied effects when their lifetimes do not overlap.
 ```ts
 import {GPUGraphFrame} from '@luma.gl/graph/api';
 
-const effects = compiledEffects.prepare({
+const effects = compiledEffects.createInvocation({
   inputs: {rayColor},
   outputTargets: {present: destination}
 });

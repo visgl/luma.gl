@@ -304,7 +304,7 @@ export class ArrowDggsPolygonRenderer extends GPURenderable<[RenderPass, {aspect
         }
       });
       try {
-        const execution = compiled.prepare({inputs: {cells}});
+        const execution = compiled.createInvocation({inputs: {cells}});
         const {projected, counts} = execution.outputs;
         let recorded = false;
         const preparedInput: DggsPreparedInput = {

@@ -3,9 +3,13 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import type {GPUTypeMap} from '../api/data';
-import {gpuCommandGraphContribution} from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {GPUTypeMap} from '../api/tables/gpu-schema';
+import {gpuCommandGraphContribution} from '../api/graph/commands/gpu-command-node';
+import {
+  type GPUCommandGraph,
+  type GPUGraphDataView,
+  type GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import type {GPUDataFrameDictionary} from './gpu-data-frame';
 import type {GPUDataFrameQuery} from './gpu-data-frame-query';
 import {getGPUExpressionResultFormats} from './gpu-expression';
@@ -211,10 +215,11 @@ export class GPUDataFrameGroupedAggregationQuery<
     return this.createPlan().compile(graph);
   }
 
-  /** Adds grouping to a mutable command graph and transfers ownership of its result. */
+  /** Groups rows matching both the optional source-aligned mask and query predicates.
+   * The caller retains the mask. Its chunks must match the source table. */
   [gpuCommandGraphContribution](
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-    options: {id: string}
+    options: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
   ) {
     return this.createPlan()[gpuCommandGraphContribution](graph, options);
   }

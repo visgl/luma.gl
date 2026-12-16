@@ -4,9 +4,9 @@
 
 // Compatibility export; resource conveniences are owned by core/dynamic.
 export {
-  type TextureBindingLayout,
-  type TextureBindingSource,
-  isTextureBindingSource,
-  isTextureBindingLayout,
-  getTextureBindingLayout
-} from '@luma.gl/graph/_internal/dynamic-resources';
+  type _TextureBindingLayout as TextureBindingLayout,
+  type _TextureBindingSource as TextureBindingSource,
+  _isTextureBindingSource as isTextureBindingSource,
+  _isTextureBindingLayout as isTextureBindingLayout,
+  _getTextureBindingLayout as getTextureBindingLayout
+} from '@luma.gl/graph/api';

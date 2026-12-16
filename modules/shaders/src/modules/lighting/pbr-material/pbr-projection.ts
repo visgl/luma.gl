@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import type {Matrix4} from '@math.gl/core/matrix';
 import type {NumberArray3, NumberArray16} from '@math.gl/core/types';
 
 import {ShaderModule} from '../../../api/shader-module/shader-module';
@@ -31,9 +32,9 @@ struct pbrProjectionUniforms {
 `;
 
 export type PBRProjectionProps = {
-  modelViewProjectionMatrix: NumberArray16;
-  modelMatrix: NumberArray16;
-  normalMatrix: NumberArray16;
+  modelViewProjectionMatrix: NumberArray16 | Matrix4;
+  modelMatrix: NumberArray16 | Matrix4;
+  normalMatrix: NumberArray16 | Matrix4;
   camera: NumberArray3;
 };
 

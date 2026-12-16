@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Texture, assert} from '@luma.gl/core/api';
+import type {GPUCommandGraphRenderExecutable, GPURenderInputs} from '@luma.gl/graph/api';
 import type {Geometry} from '@math.gl/geometry/primitives';
 import type {CommandEncoder, Device, Binding, BindingsByGroup, Resource} from '@luma.gl/core/api';
 import {
@@ -15,7 +16,7 @@ import {GPUGeometry, makeGPUGeometry} from '../geometry/gpu-geometry';
 import {Material} from '../../materials/material';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
 import {makeGPUVectorGeometryFromGPUGeometry} from '../geometry/gpu-vector-geometry-adapter';
-import {isTextureBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import {_isTextureBindingSource as isTextureBindingSource} from '@luma.gl/graph/api';
 
 /** Properties for the high-level rendering model. */
 export type ModelProps = Omit<GPUVectorModelProps, 'geometry'> & {
@@ -36,6 +37,39 @@ export class Model extends GPUVectorModel {
     ...GPUVectorModel.defaultProps,
     material: undefined!
   };
+
+  /** Compile a graph-owned model using the render node's dependency and binding plan. */
+  static createRenderExecutable<Parameters = void>(
+    device: Device,
+    inputs: GPURenderInputs,
+    props: ModelProps
+  ): GPUCommandGraphRenderExecutable<Parameters> {
+    // Getter-backed outputs could bypass the node's declared render dependencies.
+    assert(!props.graphOutputs);
+    const model = new Model(device, {
+      ...props,
+      bufferLayout: [...(props.bufferLayout ?? []), ...inputs.bufferLayout]
+    });
+    return {
+      prepare(context) {
+        inputs.apply(model, context);
+        model.predraw(context.commandEncoder);
+      },
+      encode(context) {
+        const command = inputs.indirect;
+        if (command) {
+          // Resolve the physical record at encode time so imported overrides are honored.
+          assert((command.type === 'draw-indexed') === Boolean(model.indexBuffer));
+          model.drawIndirect(
+            context.renderPass,
+            context.getBuffer(command.buffer),
+            command.byteOffset
+          );
+        } else model.draw(context.renderPass);
+      },
+      destroy: () => model.destroy()
+    };
+  }
 
   declare material: Material | null;
   declare _gpuGeometry: GPUGeometry | null;

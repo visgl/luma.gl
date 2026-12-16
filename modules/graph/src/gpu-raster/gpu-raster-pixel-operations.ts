@@ -5,22 +5,20 @@
 import {assert} from '@luma.gl/core/api';
 import {
   gpuCommand,
+  configureRebindableCommand,
   type GPUCommandContext,
   type GPUCommandProps
-} from '../gpu-core/gpu-command-operation';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/operations/gpu-command-operation';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
-import type {GPUGraphOperationContractContext} from '../gpu-core/gpu-operation-contract';
-import type {GPUGraphValueDescriptor} from '../gpu-core/gpu-graph-value';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
+import type {GPUGraphOperationContractContext} from '../api/graph/gpu-operation-contract';
+import type {GPUGraphValueDescriptor} from '../api/graph/gpu-graph-value';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPURasterBandMath, type GPURasterBandMathProps} from './gpu-raster-band-math';
 import {GPURasterHistogram, type GPURasterHistogramProps} from './gpu-raster-histogram';
 import {
@@ -70,13 +68,7 @@ export type GPURasterBandMathResult = {
 /** Produce calibrated values and their mask with the existing buffer-backed raster kernel. */
 export const gpuRasterBandMath = {
   type: 'raster-band-math',
-  [gpuGraphOperationConfiguration]({
-    left,
-    right,
-    output,
-    outputValidity,
-    ...props
-  }: GPURasterBandMathOperationProps) {
+  configure({left, right, output, outputValidity, ...props}: GPURasterBandMathOperationProps) {
     const id = props.id ?? output + '-raster-band-math';
     // Both products must have distinct names before constructing the output map.
     assert(output !== outputValidity);
@@ -155,13 +147,15 @@ export type GPURasterThresholdResult = {
 /** Produce a mask while applying the source band’s validity, nodata and calibration rules. */
 export const gpuRasterThreshold = {
   type: 'raster-threshold',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     output,
     outputValidity,
-    threshold,
+    threshold: suppliedThreshold,
     ...props
   }: GPURasterThresholdOperationProps) {
+    const threshold =
+      typeof suppliedThreshold === 'object' ? ([...suppliedThreshold] as const) : suppliedThreshold;
     const id = props.id ?? output + '-raster-threshold';
     const inputBand = {...input};
     const length = props.width * props.height;
@@ -189,7 +183,8 @@ export const gpuRasterThreshold = {
             typeof threshold === 'string'
               ? resolvePackedView<'float32'>(context, threshold)
               : threshold
-        })
+        }),
+      configureRebindableCommand
     );
   },
   commands: bindThresholdCommands,
@@ -257,7 +252,7 @@ export type GPURasterHistogramResult<Format extends GPURasterScalarFormat = GPUR
 /** Produce histogram bins and optionally publish their validity-aware sample domain. */
 export const gpuRasterHistogram = {
   type: 'raster-histogram',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id: operationId,
     input,
     bins,
@@ -342,12 +337,7 @@ export type GPURasterOtsuThresholdResult = {
 /** Produce a one-row threshold for downstream raster classification. */
 export const gpuRasterOtsuThreshold = {
   type: 'raster-otsu-threshold',
-  [gpuGraphOperationConfiguration]({
-    id: operationId,
-    histogram,
-    domain,
-    output
-  }: GPURasterOtsuThresholdOperationProps) {
+  configure({id: operationId, histogram, domain, output}: GPURasterOtsuThresholdOperationProps) {
     const id = operationId ?? output + '-raster-otsu-threshold';
     const domainBinding = typeof domain === 'string' ? domain : ([...domain] as const);
     // Counts and sample bounds have different formats.
@@ -396,7 +386,8 @@ export function bindRasterOperation(
   bands: readonly GPURasterBandBinding[],
   inputFormats: Readonly<Record<string, RasterPortFormat>>,
   outputs: Readonly<Record<string, {format: RasterPortFormat; length: number}>>,
-  createNodes: GPUCommandProps['createNodes']
+  createNodes: GPUCommandProps['createNodes'],
+  configure: typeof configureRebindableCommand = gpuCommand.configure
 ) {
   const bandValues = bands.map(band => band.values);
   const masks = bands.flatMap(band => (band.validity === undefined ? [] : [band.validity]));
@@ -404,7 +395,7 @@ export function bindRasterOperation(
   const outputNames = Object.keys(outputs);
   // Outputs must produce new values.
   assert(outputNames.every(name => !inputs.has(name)));
-  return gpuCommand[gpuGraphOperationConfiguration]({
+  return configure({
     id,
     ports: Object.fromEntries([...inputs, ...outputNames].map(name => [name, name])),
     contract: {

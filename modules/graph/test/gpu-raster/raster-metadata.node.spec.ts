@@ -8,7 +8,7 @@ import {
   GPUGraphDataView,
   GPUGraphTextureHandle,
   GPUGraphTextureView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPURaster,
   GPURasterBufferToTexture,

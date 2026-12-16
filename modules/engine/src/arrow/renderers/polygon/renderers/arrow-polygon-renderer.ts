@@ -18,7 +18,7 @@ import {
   type PolygonShaderInputs,
   type PolygonStorageModelProps
 } from '@luma.gl/engine/models';
-import {type PolygonBatchProps} from '@luma.gl/graph/gpu-models';
+import {type PolygonBatchProps} from '../../../../models/polygon/polygon-gpu-inputs';
 import {DataType, RecordBatch, Table, Uint8, Vector} from 'apache-arrow';
 import {canConvertColors} from '@luma.gl/graph/arrow';
 import {convertArrowToGPUVector} from '@luma.gl/graph/arrow';

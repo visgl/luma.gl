@@ -10,7 +10,7 @@ import {
   cleanEvaluateSync,
   GPUDataEvaluator,
   GPUVectorEvaluator
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/gpgpu';
 import {getTestDevice} from '@luma.gl/core/test-utils';
 import '../operations/fixtures';
 

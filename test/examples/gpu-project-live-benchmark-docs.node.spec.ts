@@ -111,7 +111,7 @@ describe('GPU projection live benchmark documentation', () => {
       "import {ProjectionBenchmark} from '@site/src/components/docs/projection-benchmark';"
     );
     expect(documentationContent).toContain('<ProjectionBenchmark />');
-    expect(documentationContent).toContain("'@luma.gl/graph/gpu-project/benchmarks'");
+    expect(documentationContent).not.toContain('@luma.gl/graph/gpu-project/benchmarks');
     expect(sidebarContent.match(/"packages\/graph\/gpu-project\/README"/g)).toHaveLength(1);
     expect(experimentalNavigation).toContain("href: '/docs/packages/graph/gpu-project'");
   });

@@ -8,6 +8,7 @@ import type {Device} from '../adapter/device';
 import type {CommandEncoder} from '../adapter/resources/command-encoder';
 import {Resource, type ResourceProps} from '../adapter/resources/resource';
 import {Buffer} from '../adapter/resources/buffer';
+import {arrayEqual} from '../utils/array-equal';
 import {log} from '../utils/log';
 import {
   makeShaderBlockLayout,
@@ -107,18 +108,16 @@ export class UniformStore<
     commandEncoder?: CommandEncoder
   ): void {
     for (const blockName in uniforms) {
-      // Like Object.entries(), skip inherited properties
-      if (Object.hasOwn(uniforms, blockName)) {
-        const shaderBlockWriter = this.shaderBlockWriters.get(blockName);
-        const flattenedUniforms = shaderBlockWriter?.getFlatUniformValues(
-          (uniforms[blockName] || {}) as Record<string, CompositeUniformValue>
-        );
-        this.uniformBlocks.get(blockName)?.setUniforms(flattenedUniforms || {});
-        // We leverage logging in updateUniformBuffers(), even though slightly less efficient
-        // this.updateUniformBuffer(blockName);
+      if (!Object.hasOwn(uniforms, blockName)) continue;
+      const block = this.uniformBlocks.get(blockName);
+      const writer = this.shaderBlockWriters.get(blockName);
+      const values = uniforms[blockName] as Record<string, CompositeUniformValue> | undefined;
+      if (block && writer && values && !matchesUniformBlock(block, writer, values)) {
+        block.setUniforms(writer.getFlatUniformValues(values));
       }
     }
 
+    // A direct block write may still need an upload even if all inputs match.
     this.updateUniformBuffers(commandEncoder);
   }
 
@@ -156,32 +155,27 @@ export class UniformStore<
     if (uniforms) {
       this.setUniforms(uniforms);
     }
-    const byteLength = this.getUniformBufferByteLength(uniformBufferName);
-    const uniformBuffer = this.device.createBuffer({
-      usage: Buffer.UNIFORM | Buffer.COPY_DST,
-      byteLength
-    });
-    // Note that this clears the needs redraw flag
-    const uniformBufferData = this.getUniformBufferData(uniformBufferName);
-    uniformBuffer.write(uniformBufferData);
-    return uniformBuffer;
+    const buffer = this._createBuffer(uniformBufferName);
+    buffer.write(this.getUniformBufferData(uniformBufferName));
+    return buffer;
   }
 
   /** Returns the managed uniform buffer for the named block. */
   getManagedUniformBuffer(uniformBufferName: keyof TPropGroups): Buffer {
-    if (!this.uniformBuffers.get(uniformBufferName)) {
-      const byteLength = this.getUniformBufferByteLength(uniformBufferName);
-      const uniformBuffer = this.device
-        .createBuffer({
-          usage: Buffer.UNIFORM | Buffer.COPY_DST,
-          byteLength
-        })
-        ._initializeOwner(this);
-      this.uniformBuffers.set(uniformBufferName, uniformBuffer);
+    let buffer = this.uniformBuffers.get(uniformBufferName);
+    if (!buffer) {
+      buffer = this._createBuffer(uniformBufferName)._initializeOwner(this);
+      this.uniformBuffers.set(uniformBufferName, buffer);
     }
-    // this.updateUniformBuffers();
-    // @ts-ignore
-    return this.uniformBuffers.get(uniformBufferName);
+    return buffer;
+  }
+
+  /** Allocate storage without clearing the block's redraw flag. */
+  private _createBuffer(name: keyof TPropGroups): Buffer {
+    return this.device.createBuffer({
+      usage: Buffer.UNIFORM | Buffer.COPY_DST,
+      byteLength: this.getUniformBufferByteLength(name)
+    });
   }
 
   /**
@@ -214,37 +208,23 @@ export class UniformStore<
     uniformBufferName: keyof TPropGroups,
     commandEncoder?: CommandEncoder
   ): false | string {
-    const uniformBlock = this.uniformBlocks.get(uniformBufferName);
-    let uniformBuffer = this.uniformBuffers.get(uniformBufferName);
+    const block = this.uniformBlocks.get(uniformBufferName);
+    const buffer = this.uniformBuffers.get(uniformBufferName);
+    if (!buffer || !block?.needsRedraw) {
+      return false;
+    }
 
-    let reason: false | string = false;
-    if (uniformBuffer && uniformBlock?.needsRedraw) {
-      reason ||= uniformBlock.needsRedraw;
-      // This clears the needs redraw flag
-      const uniformBufferData = this.getUniformBufferData(uniformBufferName);
+    // Reading the packed data clears the redraw flag.
+    const reason = block.needsRedraw;
+    const data = this.getUniformBufferData(uniformBufferName);
+    if (commandEncoder) {
+      this.device.writeBufferViaCommandEncoder(commandEncoder, buffer, data);
+    } else {
+      buffer.write(data);
+    }
 
-      uniformBuffer = this.uniformBuffers.get(uniformBufferName);
-      if (uniformBuffer) {
-        if (commandEncoder) {
-          this.device.writeBufferViaCommandEncoder(
-            commandEncoder,
-            uniformBuffer,
-            uniformBufferData
-          );
-        } else {
-          uniformBuffer.write(uniformBufferData);
-        }
-      }
-
-      if (log.level >= 4) {
-        const uniformValues = this.uniformBlocks.get(uniformBufferName)?.getAllUniforms();
-        log.log(
-          4,
-          `Writing to uniform buffer ${String(uniformBufferName)}`,
-          uniformBufferData,
-          uniformValues
-        )();
-      }
+    if (log.level >= 4) {
+      log.log(4, `Writing to uniform buffer ${String(uniformBufferName)}`, data, block.uniforms)();
     }
     return reason;
   }
@@ -255,4 +235,21 @@ export class UniformStore<
  */
 function getDefaultUniformBufferLayout(device: Device): 'std140' | 'wgsl-uniform' | 'wgsl-storage' {
   return device.type === 'webgpu' ? 'wgsl-uniform' : 'std140';
+}
+
+/**
+ * Compare supplied leaves with the block's own copies. Direct writes change this
+ * baseline. Omitted fields retain their values. Always flatten composite inputs.
+ */
+function matchesUniformBlock(
+  block: UniformBlock,
+  writer: ShaderBlockWriter,
+  values: Record<string, CompositeUniformValue>
+): boolean {
+  for (const name in values) {
+    if (!writer.layout.fields[name] || !arrayEqual(block.uniforms[name], values[name])) {
+      return false;
+    }
+  }
+  return true;
 }

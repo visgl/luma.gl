@@ -9,17 +9,14 @@ Aliasing is not one problem with one switch. A jagged triangle edge, a shimmerin
 an alpha-cutout leaf, a noisy shadow boundary, and a depth-aware postprocess halo come from
 different sampling problems and need different fixes.
 
-Start by identifying which artifact is aliasing:
+## Try Common Techniques
 
-| Artifact | First technique to try | Why |
-| --- | --- | --- |
-| Geometry edges on a WebGL canvas | Request `webgl.antialias` | The browser can antialias the default drawing buffer. |
-| Geometry edges in an offscreen pass | MSAA or supersampling | Offscreen color and depth attachments need their own sampling strategy. |
-| A final image with isolated jagged edges | FXAA | A single postprocess pass smooths contrast edges without changing scene rendering. |
-| Motion shimmer or subpixel geometry | TAA | Jitter, history, velocity, and depth accumulate information across frames. |
-| Minified or oblique textures | Mipmaps and anisotropy | Texture filters address texel-frequency aliasing, not polygon coverage. |
-| Alpha-cutout edges | Alpha-to-coverage or analytic coverage | A binary `discard` creates hard coverage edges. |
-| Depth and shadow edges | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color. |
+The comparison below keeps the before side as the single-sample baseline and applies the selected
+technique on the after side. Drag the divider to inspect the transition. It intentionally uses
+techniques available through the portable luma.gl
+API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
+
+<AntialiasingExample embedded showStats={false} />
 
 ## Where Antialiasing Fits
 
@@ -97,15 +94,6 @@ Start by identifying which artifact is aliasing:
 
 The best result is often a combination: correct device-pixel resolution, mipmapped textures,
 coverage antialiasing for geometry, then a postprocess pass only where it adds value.
-
-## Try Common Techniques
-
-The comparison below keeps the before side as the single-sample baseline and applies the selected
-technique on the after side. Drag the divider to inspect the transition. It intentionally uses
-techniques available through the portable luma.gl
-API. Canvas antialiasing, offscreen MSAA, and TAA are explained in later sections.
-
-<AntialiasingExample embedded showStats={false} />
 
 ## Resolution and Supersampling
 
@@ -276,6 +264,18 @@ when transitions between mip levels are visible, and raise anisotropy for obliqu
 See [GPU Textures](/docs/api-guide/gpu/gpu-textures#mipmaps) and
 [`Sampler`](/docs/packages/core/api/resources/sampler) for the concrete luma.gl texture and
 sampler settings.
+
+## Identify the artifact
+
+| Artifact | First technique to try | Why |
+| --- | --- | --- |
+| Geometry edges on a WebGL canvas | Request `webgl.antialias` | The browser can antialias the default drawing buffer. |
+| Geometry edges in an offscreen pass | MSAA or supersampling | Offscreen color and depth attachments need their own sampling strategy. |
+| A final image with isolated jagged edges | FXAA | A single postprocess pass smooths contrast edges without changing scene rendering. |
+| Motion shimmer or subpixel geometry | TAA | Jitter, history, velocity, and depth accumulate information across frames. |
+| Minified or oblique textures | Mipmaps and anisotropy | Texture filters address texel-frequency aliasing, not polygon coverage. |
+| Alpha-cutout edges | Alpha-to-coverage or analytic coverage | A binary `discard` creates hard coverage edges. |
+| Depth and shadow edges | Matching multisampled depth, depth-aware filtering, or PCF | Visibility and shadow maps alias independently from final color. |
 
 ## Practical Recipes
 

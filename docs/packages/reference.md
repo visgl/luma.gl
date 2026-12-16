@@ -11,7 +11,7 @@ luma.gl provides published, composable npm modules with stable and experimental 
 optional Arrow adapters and private deck.gl adapters under active development. Applications can choose the rendering,
 compute, and visualization functionality they need while checking the maturity of each package.
 
-Choose a package in the sidebar to find its guides and exports. For an import such as `@luma.gl/graph/api/diagnostics`, open **@luma.gl/graph**, then **/api**. Its page links to the diagnostics import.
+Choose a package in the sidebar to find its guides and exports. For an import such as `@luma.gl/graph/api`, open **@luma.gl/graph**, then **/api**. Its page links to the diagnostics guide.
 
 If you are looking for `Model`, start with [`@luma.gl/engine`][engine]. The `Model` class lives in the engine module and is one of the main entry points for rendering in luma.gl.
 
@@ -27,7 +27,7 @@ If you are looking for `Model`, start with [`@luma.gl/engine`][engine]. The `Mod
 | [`@luma.gl/shaders/wgsl`][shaders] | Optional | WGSL assembler, assembly helpers and interface scanning. |
 | [`@luma.gl/slang`][slang] | Experimental (v10) | Optional TypeScript transpilation of a documented Slang shader subset to GLSL and WGSL. |
 | [`@luma.gl/engine/effects`][engine/effects] | Optional | Composable post-processing effects, screen-space lighting, and reusable shader-pass pipelines. |
-| [`@luma.gl/graph/gpu-simple-graph`][graph/gpu-simple-graph] | Optional | Portable GPU evaluation. |
+| [`@luma.gl/graph/gpgpu`][graph/gpgpu] | Optional | Portable GPU evaluation. |
 | [`@luma.gl/graph`][graph] | Experimental (v10) | GPU execution graphs, programs, and graph-based processing through explicit subpaths. |
 | [`@luma.gl/graph/arrow`][arrow] | Optional / Experimental | Arrow vector and table conversion, upload, readback, analytics and geospatial preparation. |
 | [`@luma.gl/engine/arrow`][arrow] | Optional / Experimental | Arrow geometry, rendering, text and splat adapters. |
@@ -46,12 +46,12 @@ Select at least one adapter from the core backend subpaths when creating a devic
 - [`@luma.gl/shaders`][shaders] for shader modules and shader assembly.
 - [`@luma.gl/slang`][slang] for experimental Slang shader authoring on WebGL 2 and WebGPU, available from v10.
 - [`@luma.gl/engine/effects`][engine/effects] for reusable image processing, bloom, and supported screen-space effects.
-- [`@luma.gl/graph/gpu-simple-graph`][graph/gpu-simple-graph] for portable GPU evaluation; `@luma.gl/graph/api` for shared GPU data primitives.
+- [`@luma.gl/graph/gpgpu`][graph/gpgpu] for portable GPU evaluation; `@luma.gl/graph/api` for shared GPU data primitives.
 - [`@luma.gl/graph`][graph] for `GPUCommandGraph`, `GPUGraph`, GPU tables, and graph-based processing.
 - [GPGPU data][gpu-data] for primitive `GPUData`/`GPUVector` APIs, and [Experimental GPU Tables][gpu-tables] for `GPURecordBatch`/`GPUTable` APIs.
 - [`@luma.gl/engine/text/2d`][text] for `TextRenderer` and GPU text data; use [`@luma.gl/engine/arrow`][arrow] for Arrow text conversion.
 - [`@luma.gl/engine/splats`][splats] for experimental Gaussian splat rendering and caller-owned prepared GPU data.
-- [`@luma.gl/graph/gpu-models` and `/gpu-simulation`](/docs/packages/experimental) for path/polygon models and flow/fluid simulations.
+- `@luma.gl/engine/models` for path and polygon models and [`@luma.gl/graph/gpu-simulation`](/docs/packages/graph/gpu-simulation) for flow and fluid simulations.
 - [`@luma.gl/engine/gltf`][gltf] for standards-first glTF assets, physical materials, character animation, native extensions, and source-faithful `.gltf`/`.glb` interchange.
 - [`@luma.gl/core/webgl`][webgl] and [`@luma.gl/core/webgpu`][webgpu] for backend adapters used by `@luma.gl/core`.
 - [`@luma.gl/core/webgl-constants`](/docs/packages/core/webgl#webgl-constants) when you need raw numeric WebGL enums.
@@ -63,7 +63,7 @@ Select at least one adapter from the core backend subpaths when creating a devic
 [shaders]: /docs/packages/shaders
 [slang]: /docs/packages/slang
 [engine/effects]: /docs/api-guide/engine/shader-passes
-[graph/gpu-simple-graph]: /docs/packages/graph/gpu-simple-graph/gpu-evaluation
+[graph/gpgpu]: /docs/packages/graph/gpgpu
 [graph]: /docs/packages/graph
 [gpu-data]: /docs/packages/graph/api/gpu-data
 [gpu-tables]: /docs/packages/graph/api/tables

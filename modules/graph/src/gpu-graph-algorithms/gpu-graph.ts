@@ -3,7 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import type {GPUData, GPUVector} from '../api/data';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
 
 const MAXIMUM_VERTEX_COUNT = 0xfffffffe;
 const MAXIMUM_EDGE_COUNT = 0xffffffff;

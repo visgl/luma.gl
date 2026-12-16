@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURigidBodyWorld} from '../../src/gpu-physics';
 
 it('queries exact sphere and rotated box shapes with selection, exclusion and bounded output', async context => {

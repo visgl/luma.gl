@@ -110,7 +110,7 @@ export type {GPUExpressionNumericValue} from './gpu-expression';
 export type {
   GPUVectorWGSLFormat as GPUExpressionNumericFormat,
   GPUVectorWGSLScalarFormat as GPUExpressionScalarFormat
-} from '../api/data';
+} from '../api/data/gpu-vector-wgsl-layout';
 export {
   makeGPUExpressionFromPortableAST,
   makeGPUPredicateFromPortableAST

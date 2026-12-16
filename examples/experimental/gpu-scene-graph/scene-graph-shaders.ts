@@ -75,15 +75,16 @@ export function getSceneGraphPickingShader(capacity: number): string {
   return /* wgsl */ `
 struct PickRequest { point: vec2<f32>, enabled: u32, padding: u32 };
 @group(0) @binding(0) var<storage, read> records: array<vec4<u32>>;
-@group(0) @binding(1) var<storage, read> visibility: array<u32>;
+@group(0) @binding(1) var<storage, read> visibleRows: array<u32>;
+@group(0) @binding(4) var<storage, read> visibleCount: u32;
 @group(0) @binding(2) var<storage, read> request: PickRequest;
 @group(0) @binding(3) var<storage, read_write> result: atomic<u32>;
 
 @compute @workgroup_size(256) fn main(@builtin(global_invocation_id) globalId: vec3u) {
-  let sceneIndex = globalId.x;
-  if (sceneIndex >= ${capacity}u || request.enabled == 0u || visibility[sceneIndex] == 0u) {
+  if (request.enabled == 0u || globalId.x >= min(visibleCount, ${capacity}u)) {
     return;
   }
+  let sceneIndex = visibleRows[globalId.x];
   let base = sceneIndex * 8u;
   let minimum = bitcast<vec4<f32>>(records[base + 2u]);
   let maximum = bitcast<vec4<f32>>(records[base + 3u]);

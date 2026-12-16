@@ -158,6 +158,8 @@ type PassWithTimestamps = {
  * than allocating hidden encoders or submitting work eagerly.
  */
 export abstract class CommandEncoder extends DeviceResource<CommandEncoderProps> {
+  /** @internal Release staging reservations on submission or abandonment, before GPU completion. */
+  onSubmittedOrDiscarded?(release: () => void): void;
   override get [Symbol.toStringTag](): string {
     return 'CommandEncoder';
   }

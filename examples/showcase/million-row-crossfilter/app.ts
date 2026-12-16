@@ -249,7 +249,7 @@ export default class MillionRowCrossfilterAnimationLoopTemplate extends Animatio
       return;
     }
 
-    if (this.redrawRequested && !this.refreshInFlight) {
+    if (this.redrawRequested) {
       const mapViewport = this.interface.getMapBounds();
       const scatterViewport = this.interface.getScatterBounds();
       if (
@@ -477,13 +477,15 @@ export default class MillionRowCrossfilterAnimationLoopTemplate extends Animatio
     try {
       while (this.refreshRequested && !this.finalized) {
         this.refreshRequested = false;
-        const summary = await engine.update();
+        // The GPU update is submitted synchronously. Draw while the UI summary maps.
+        const pendingSummary = engine.update();
+        this.redrawRequested = true;
+        const summary = await pendingSummary;
         if (this.finalized) {
           return;
         }
 
         this.latestSummary = summary;
-        this.redrawRequested = true;
         this.updateSummary(summary);
         for (const dimension of Object.keys(
           CROSS_FILTER_DOMAINS

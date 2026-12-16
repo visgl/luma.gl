@@ -45,7 +45,7 @@ test.each([
   },
   {
     eventName: 'pull_request',
-    changedPath: 'modules/graph/src/gpu-core/gpu-command-graph.ts',
+    changedPath: 'modules/graph/src/api/graph/commands/gpu-command-graph.ts',
     physics: true
   },
   {
@@ -56,6 +56,11 @@ test.each([
   {
     eventName: 'pull_request',
     changedPath: 'examples/experimental/gpu-rigid-body-world/robot-arm.ts',
+    physics: true
+  },
+  {
+    eventName: 'pull_request',
+    changedPath: '.github/workflows/physics-endurance.yml',
     physics: true
   },
   {eventName: 'pull_request', changedPath: 'yarn.lock', physics: true},
@@ -75,16 +80,16 @@ test.each([
   expect(job.needs).toBe('browser_plan');
   expect(job.strategy.matrix).toBe('${{ fromJSON(needs.browser_plan.outputs.matrix) }}');
   const plan = getBrowserCoverageMatrix(eventName, [changedPath]);
-  expect(plan.physics).toBe(physics);
   const entries = plan.matrix.include;
   const expectedGroups = BROWSER_TEST_GROUPS.filter(group => physics || group !== 'physics');
   expect([...new Set(entries.map(entry => entry.group))]).toEqual(expectedGroups);
   for (const group of expectedGroups) {
     const shards = entries.filter(entry => entry.group === group).map(entry => entry.shard);
-    const count = group === 'general' ? 3 : 2;
+    const count = {general: 3, compute: 2, physics: 1}[group];
     expect(shards).toEqual(Array.from({length: count}, (_, index) => `${index + 1}/${count}`));
   }
-  expect(entries.filter(entry => entry.runner === 'macos-15')).toHaveLength(physics ? 2 : 0);
+  expect(entries.every(entry => entry.runner === 'ubuntu-22.04')).toBe(true);
+  expect(workflow.concurrency['cancel-in-progress']).toBe("${{ github.event_name != 'push' }}");
   expect(workflow.on.merge_group.types).toEqual(['checks_requested']);
   expect(workflow.jobs.test.needs).toContain('browser_coverage');
 });
@@ -96,8 +101,13 @@ test('browser coverage and fast browser testing use the same shard selection', (
   const steps = workflow.jobs.browser_coverage.steps as {name: string; if?: string; run?: string}[];
   const coverage = steps.find(step => step.name === 'Run headless tests and generate coverage');
   const fast = steps.find(step => step.name === 'Run headless tests without coverage');
-  expect(coverage?.if).toBe("needs.browser_plan.outputs.physics == 'true'");
-  expect(fast?.if).toBe("needs.browser_plan.outputs.physics == 'false'");
+  const software = steps.find(step => step.name === 'Run physics regressions on software WebGPU');
+  expect(software?.if).toBe("matrix.group == 'physics'");
+  expect(software?.run).toContain('yarn test-headless --no-coverage');
+  expect(software?.run).toContain('<skipped');
+  expect(software?.run).toContain('yarn test-coverage --coverage.reporter=lcovonly');
+  expect(coverage?.if).toBe("github.event_name == 'push' && matrix.group != 'physics'");
+  expect(fast?.if).toBe("github.event_name != 'push' && matrix.group != 'physics'");
   expect(coverage?.run).toContain('--shard=${{ matrix.shard }}');
   expect(fast?.run).toContain('--shard=${{ matrix.shard }} --no-coverage');
 });
@@ -111,7 +121,11 @@ test('browser group selection fails closed on unknown values', () => {
 });
 
 test('release selection keeps simulation qualification in the endurance suite', () => {
-  expect(getReleaseQualificationExcludes('release')).toEqual(PHYSICS_ENDURANCE_TEST_PATTERNS);
+  const highFrequency = 'modules/graph/test/gpu-physics/rigid-body-stack-high-frequency.spec.ts';
+  expect(PHYSICS_ENDURANCE_TEST_PATTERNS).toContain(highFrequency);
+  expect(getReleaseQualificationExcludes('release')).toEqual(
+    PHYSICS_ENDURANCE_TEST_PATTERNS.filter(path => path !== highFrequency)
+  );
   expect(getReleaseQualificationExcludes('release')).toContain(
     'modules/graph/test/gpu-physics/domino-spiral.spec.ts'
   );
@@ -156,7 +170,10 @@ test('full material conformance remains scheduled and cannot silently omit a cas
       'vitest.config.ts',
       'test/utils/**',
       'modules/anari/src/**',
+      'modules/anari/test/engine/ray-gltf-unlit-tangents.spec.ts',
+      'modules/anari/test/engine/ray-shadow-visibility.spec.ts',
       'modules/anari/test/engine/ray-material*',
+      'modules/anari/test/engine/ray-secondary-emitter-*',
       'modules/shaders/src/**',
       'modules/core/src/**'
     ])
@@ -185,14 +202,21 @@ test('full material conformance remains scheduled and cannot silently omit a cas
     (step: {name: string}) => step.name === 'Verify the entire matrix executed'
   ).run;
   expect(verification).toContain(
-    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 18},`
+    `assert.equal(totalTests, ${RENDER_CONFORMANCE_TEST_PATTERNS.length + 24},`
   );
   expect(verification).toContain('<skipped');
   for (const path of RENDER_CONFORMANCE_TEST_PATTERNS) {
     const source = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-    if (path.endsWith('ray-secondary-emitter-mis.spec.ts')) {
-      expect(source).toContain("const TRANSPORT_MODES = ['diffuse', 'pbr']");
-      expect(source.match(/^it\.each\(\s*TRANSPORT_MODES\s*\)/gm), path).toHaveLength(3);
+    if (path.endsWith('ray-secondary-emitter-unfiltered.spec.ts')) {
+      expect(source).toContain('it.for(');
+    } else if (path.includes('/ray-secondary-emitter-')) {
+      const transportMode = path.endsWith('-diffuse.spec.ts') ? 'diffuse' : 'pbr';
+      expect(source).toContain(`registerEmitterTests('${transportMode}')`);
+    } else if (path.endsWith('ray-gltf-unlit-tangents.spec.ts')) {
+      expect(source.match(/^it\.each\(/gm), path).toHaveLength(1);
+      expect(source.match(/^it\(/gm), path).toHaveLength(2);
+    } else if (path.endsWith('ray-shadow-visibility.spec.ts')) {
+      expect(source.match(/^it\(/gm), path).toHaveLength(4);
     } else if (path.endsWith('ray-environment-lighting.spec.ts')) {
       expect(source.match(/^it\.each\(/gm), path).toHaveLength(1);
       expect(source.match(/^it\(/gm), path).toHaveLength(1);
