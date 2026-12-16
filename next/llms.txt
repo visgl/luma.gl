@@ -336,7 +336,7 @@ Create portable GPU resources, pipelines, passes, commands, and presentation con
 - [Abstract Class: TextureView](https://luma.gl/next/docs/packages/core/generated/classes/TextureView.md): Defined in31
 - [Abstract Class: TransformFeedback](https://luma.gl/next/docs/packages/core/generated/classes/TransformFeedback.md): Defined in27
 - [Class: UniformBlock<TUniforms>](https://luma.gl/next/docs/packages/core/generated/classes/UniformBlock.md): Defined in18
-- [Class: UniformStore<TPropGroups>](https://luma.gl/next/docs/packages/core/generated/classes/UniformStore.md): Defined in53
+- [Class: UniformStore<TPropGroups>](https://luma.gl/next/docs/packages/core/generated/classes/UniformStore.md): Defined in54
 - [Abstract Class: VertexArray](https://luma.gl/next/docs/packages/core/generated/classes/VertexArray.md): Defined in28
 - [Function: assert()](https://luma.gl/next/docs/packages/core/generated/functions/assert.md): assert(condition, message?): asserts condition
 - [Function: assertDefined()](https://luma.gl/next/docs/packages/core/generated/functions/assertDefined.md): assertDefined\(value, message?): T

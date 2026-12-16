@@ -1,6 +1,6 @@
 # Class: UniformStore\<TPropGroups>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:53](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L53)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:54](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L54)
 
 A uniform store holds a uniform values for one or more uniform blocks,
 
@@ -25,7 +25,7 @@ A uniform store holds a uniform values for one or more uniform blocks,
 
 > **new UniformStore**<`TPropGroups`>(`device`, `blocks`, `props?`): `UniformStore`<`TPropGroups`>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:73](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L73)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:74](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L74)
 
 Creates a new UniformStore for the supplied device and block definitions.
 
@@ -57,7 +57,7 @@ Creates a new UniformStore for the supplied device and block definitions.
 
 > `readonly` **device**: [`Device`](https://luma.gl/next/docs/packages/core/generated/classes/Device.md)
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:60](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L60)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:61](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L61)
 
 Device used to infer layout and allocate buffers.
 
@@ -67,7 +67,7 @@ Device used to infer layout and allocate buffers.
 
 > **shaderBlockLayouts**: `Map`\<keyof `TPropGroups`, [`ShaderBlockLayout`](https://luma.gl/next/docs/packages/core/generated/type-aliases/ShaderBlockLayout.md)>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:64](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L64)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:65](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L65)
 
 Flattened layout metadata for each block.
 
@@ -77,7 +77,7 @@ Flattened layout metadata for each block.
 
 > **shaderBlockWriters**: `Map`\<keyof `TPropGroups`, [`ShaderBlockWriter`](https://luma.gl/next/docs/packages/core/generated/classes/ShaderBlockWriter.md)>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:66](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L66)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:67](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L67)
 
 Serializers for block-backed uniform data.
 
@@ -87,7 +87,7 @@ Serializers for block-backed uniform data.
 
 > **uniformBlocks**: `Map`\<keyof `TPropGroups`, [`UniformBlock`](https://luma.gl/next/docs/packages/core/generated/classes/UniformBlock.md)<`Record`<`string`, [`UniformValue`](https://luma.gl/next/docs/packages/core/generated/type-aliases/UniformValue.md)>>>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:62](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L62)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:63](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L63)
 
 Stores the uniform values for each uniform block
 
@@ -97,7 +97,7 @@ Stores the uniform values for each uniform block
 
 > **uniformBuffers**: `Map`\<keyof `TPropGroups`, [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)>
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:68](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L68)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:69](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L69)
 
 Actual buffer for the blocks
 
@@ -215,7 +215,7 @@ Adopt a live child with an undefined owner. Caller-managed and already-owned chi
 
 > **createUniformBuffer**(`uniformBufferName`, `uniforms?`): [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:149](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L149)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:150](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L150)
 
 Creates an unmanaged uniform buffer initialized with the current or supplied values.
 
@@ -257,7 +257,7 @@ Destroy children before this resource. Subclasses implement hooks instead of ove
 
 > **getManagedUniformBuffer**(`uniformBufferName`): [`Buffer`](https://luma.gl/next/docs/packages/core/generated/classes/Buffer.md)
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:168](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L168)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:163](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L163)
 
 Returns the managed uniform buffer for the named block.
 
@@ -277,7 +277,7 @@ keyof `TPropGroups`
 
 > **getUniformBufferByteLength**(`uniformBufferName`): `number`
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:129](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L129)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:130](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L130)
 
 Returns the allocation size for the named uniform buffer.
 
@@ -299,7 +299,7 @@ keyof `TPropGroups`
 
 > **getUniformBufferData**(`uniformBufferName`): `Uint8Array`
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:140](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L140)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:141](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L141)
 
 Returns packed binary data that can be uploaded to the named uniform buffer.
 
@@ -351,7 +351,7 @@ Return a direct child to caller-managed lifetime.
 
 > **setUniforms**(`uniforms`, `commandEncoder?`): `void`
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:105](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L105)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:106](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L106)
 
 Set uniforms
 
@@ -433,7 +433,7 @@ Transfer exclusive ownership, use null for caller management, or undefined to al
 
 > **updateUniformBuffer**(`uniformBufferName`, `commandEncoder?`): `string` | `false`
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:210](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L210)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:206](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L206)
 
 Updates one managed uniform buffer if its corresponding block is dirty.
 
@@ -461,7 +461,7 @@ The redraw reason for the update, or `false` if no write occurred.
 
 > **updateUniformBuffers**(`commandEncoder?`): `string` | `false`
 
-Defined in: [modules/core/src/api/portable/uniform-store.ts:191](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L191)
+Defined in: [modules/core/src/api/portable/uniform-store.ts:187](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/portable/uniform-store.ts#L187)
 
 Updates every managed uniform buffer whose source uniforms have changed.
 
