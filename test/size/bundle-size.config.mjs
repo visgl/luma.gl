@@ -141,7 +141,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
     // Canonical render-pipeline keys add 604 B gzip while avoiding per-lookup object copies.
-    // With the shader uniform write optimization (#3421): 107,272 B minified, 30,809 B gzip, 27,040 B Brotli.
+    // With the shader uniform write optimization (#3421): 105,499 B minified, 30,751 B gzip, 26,959 B Brotli.
     maximum: {minified: 107_300, gzip: 30_850, brotli: 27_075},
     targetGzip: 24_000
   },
@@ -174,7 +174,7 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    // With the shader uniform write optimization (#3421): 221,740 B minified, 64,948 B gzip, 56,851 B Brotli.
+    // With the shader uniform write optimization (#3421): 219,868 B minified, 64,903 B gzip, 56,774 B Brotli.
     maximum: {minified: 221_875, gzip: 65_000, brotli: 56_900},
     targetGzip: 54_000
   },
