@@ -24,20 +24,12 @@ export function getWGSLInjectionTargetNames(
   source = ''
 ): Map<string, Record<Stage, string>> {
   const names = new Map<string, Record<Stage, string>>();
-  const declarations = Object.values(targets).flatMap(stage =>
-    Object.entries(stage).map(
-      ([key, target]) =>
-        `${key.slice(3)}\n${target.signature}\n${target.header || ''}\n${target.footer || ''}`
-    )
-  );
-  const usedNames = new Set(
-    maskWGSLComments(`${source}\n${declarations.join('\n')}`).match(
-      /[_\p{XID_Start}][\p{XID_Continue}]*/gu
-    )
-  );
+  let usedNames: Set<string> | undefined;
   for (const key of Object.keys(targets.vertex)) {
     const name = key.slice(3);
     if (targets.fragment[`fs:${name}`]) {
+      // Only targets shared across stages need private, collision-free names.
+      usedNames ??= collectUsedNames(targets, source);
       names.set(name, {
         vertex: allocateName(`_luma_vertex_target_${name}`, usedNames),
         fragment: allocateName(`_luma_fragment_target_${name}`, usedNames)
@@ -45,6 +37,20 @@ export function getWGSLInjectionTargetNames(
     }
   }
   return names;
+}
+
+function collectUsedNames(targets: ShaderInjectionTargetRegistry, source: string): Set<string> {
+  const declarations = Object.values(targets).flatMap(stage =>
+    Object.entries(stage).map(
+      ([key, target]) =>
+        `${key.slice(3)}\n${target.signature}\n${target.header || ''}\n${target.footer || ''}`
+    )
+  );
+  return new Set(
+    maskWGSLComments(`${source}\n${declarations.join('\n')}`).match(
+      /[_\p{XID_Start}][\p{XID_Continue}]*/gu
+    )
+  );
 }
 
 /** Resolve public target calls by stage, specializing helpers shared by both entry points. */
