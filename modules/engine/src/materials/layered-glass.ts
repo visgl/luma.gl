@@ -31,6 +31,9 @@ export type LayeredGlassProps<Layer> = {
  *
  * This packages the ordered raster-glass sequence used by MRC Packet Spraying.
  * The caller owns all textures, material bindings, depth tests, and submission.
+ * Each backface pass clears color to transparent black and depth to 0. Use
+ * `greater` or `greater-equal` for the backface pipeline depth comparison
+ * so the farthest backface wins.
  * Ordering is between groups. Surfaces within a group read the same snapshot.
  */
 export function encodeLayeredGlass<Layer>(
