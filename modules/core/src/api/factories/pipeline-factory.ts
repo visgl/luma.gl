@@ -150,7 +150,17 @@ export class PipelineFactory {
       this._renderPipelineCache,
       this._pendingRenderPipelineCache,
       hash,
-      () => this.device.createRenderPipelineAsync(this._getCachedRenderPipelineProps(props))
+      async () => {
+        const cachedProps = this._getCachedRenderPipelineProps(props);
+        try {
+          return await this.device.createRenderPipelineAsync(cachedProps);
+        } catch (error) {
+          if (cachedProps._sharedRenderPipeline) {
+            this._releaseSharedProgram(cachedProps._sharedRenderPipeline);
+          }
+          throw error;
+        }
+      }
     );
   }
 
@@ -253,7 +263,11 @@ export class PipelineFactory {
       return;
     }
 
-    const sharedPipelineHash = this._hashSharedRenderPipeline(pipeline.sharedRenderPipeline.props);
+    this._releaseSharedProgram(pipeline.sharedRenderPipeline);
+  }
+
+  private _releaseSharedProgram(program: SharedRenderPipeline): void {
+    const sharedPipelineHash = this._hashSharedRenderPipeline(program.props);
     const sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
     if (!sharedCacheItem) {
       return;

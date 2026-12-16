@@ -65,10 +65,15 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     return 'WEBGLRenderPipeline';
   }
 
-  constructor(device: WebGLDevice, props: RenderPipelineProps) {
+  constructor(
+    device: WebGLDevice,
+    props: RenderPipelineProps,
+    linkedProgram?: WEBGLSharedRenderPipeline
+  ) {
     super(device, props);
     this.device = device;
     const webglSharedRenderPipeline =
+      linkedProgram ||
       (this.sharedRenderPipeline as WEBGLSharedRenderPipeline | null) ||
       (this.device._createSharedRenderPipelineWebGL(props) as WEBGLSharedRenderPipeline);
 
@@ -76,7 +81,15 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     this.handle = webglSharedRenderPipeline.handle;
     this.vs = webglSharedRenderPipeline.vs;
     this.fs = webglSharedRenderPipeline.fs;
+    const error = webglSharedRenderPipeline.finishLink();
     this.linkStatus = webglSharedRenderPipeline.linkStatus;
+    if (error) {
+      this.introspectedLayout = {attributes: [], bindings: []};
+      this.shaderLayout = props.shaderLayout || this.introspectedLayout;
+      device.reportError(error, webglSharedRenderPipeline)();
+      device.debug();
+      return;
+    }
     // Uniform-block metadata is wrapper-specific and intentionally excluded from the shared
     // WebGLProgram cache. Resolve it only after the shared program has been selected.
     this.introspectedLayout = getShaderLayoutFromGLSL(this.device.gl, this.handle, {

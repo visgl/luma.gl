@@ -51,14 +51,16 @@ export class WEBGLShader extends Shader {
 
   get asyncCompilationStatus(): Promise<'pending' | 'success' | 'error'> {
     return this._waitForCompilationComplete().then(() => {
-      this._getCompilationStatus();
+      if (this.compilationStatus === 'pending') {
+        this._getCompilationStatus();
+      }
       return this.compilationStatus;
     });
   }
 
   override async getCompilationInfo(): Promise<readonly CompilerMessage[]> {
-    await this._waitForCompilationComplete();
-    return this.getCompilationInfoSync();
+    await this.asyncCompilationStatus;
+    return this.destroyed || this.device.isLost ? [] : this.getCompilationInfoSync();
   }
 
   override getCompilationInfoSync(): readonly CompilerMessage[] {
@@ -101,33 +103,24 @@ export class WEBGLShader extends Shader {
 
     // async case
     log.once(1, 'Shader compilation is asynchronous')();
-    return this._waitForCompilationComplete().then(() => {
-      log.info(2, `Shader ${this.id} - async compilation complete: ${this.compilationStatus}`)();
-      this._getCompilationStatus();
-
-      // The `Shader` base class will determine if debug window should be opened based on this.compilationStatus
-      this.debugShader();
+    return this.asyncCompilationStatus.then(() => {
+      if (!this.destroyed && !this.device.isLost) {
+        this.debugShader();
+      }
     });
   }
 
-  /** Use KHR_parallel_shader_compile extension if available */
+  /** Linking may settle the status while an explicit shader query is waiting. */
   protected async _waitForCompilationComplete(): Promise<void> {
-    const waitMs = async (ms: number) => await new Promise(resolve => setTimeout(resolve, ms));
-    const DELAY_MS = 10; // Shader compilation is typically quite fast (with some exceptions)
-
-    // If status polling is not available, we can't wait for completion. Just wait a little to minimize blocking
-    if (!this.device.features.has('compilation-status-async-webgl')) {
-      await waitMs(DELAY_MS);
-      return;
-    }
-
     const {gl} = this.device;
-    for (;;) {
-      const complete = gl.getShaderParameter(this.handle, GL.COMPLETION_STATUS_KHR);
-      if (complete) {
-        return;
-      }
-      await waitMs(DELAY_MS);
+    while (
+      this.compilationStatus === 'pending' &&
+      !this.destroyed &&
+      !this.device.isLost &&
+      this.device.features.has('compilation-status-async-webgl') &&
+      !gl.getShaderParameter(this.handle, GL.COMPLETION_STATUS_KHR)
+    ) {
+      await new Promise(resolve => setTimeout(resolve, 10));
     }
   }
 
@@ -137,6 +130,10 @@ export class WEBGLShader extends Shader {
    * https://gamedev.stackexchange.com/questions/30429/how-to-detect-glsl-warnings
    */
   protected _getCompilationStatus() {
+    if (this.destroyed || this.device.isLost) {
+      this.compilationStatus = 'error';
+      return;
+    }
     this.compilationStatus = this.device.gl.getShaderParameter(this.handle, GL.COMPILE_STATUS)
       ? 'success'
       : 'error';
