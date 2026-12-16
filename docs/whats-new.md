@@ -11,6 +11,10 @@
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
 
+- WebGPU: the experimental `_asyncRenderPipelines` [device prop](./packages/core/api/device.md)
+  makes `Model` compile render pipelines with `createRenderPipelineAsync()`. A model skips its
+  draws until its pipeline is ready, and the queue no longer waits for pipeline compilation.
+
 ## Version 10.0
 
 - **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.

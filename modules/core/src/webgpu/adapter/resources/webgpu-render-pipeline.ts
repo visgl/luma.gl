@@ -46,6 +46,43 @@ export class WebGPURenderPipeline extends RenderPipeline {
     return pipeline;
   }
 
+  /**
+   * Returns a pipeline at once and compiles the native pipeline with
+   * `createRenderPipelineAsync()`. The handle is set when `_compilation` settles.
+   */
+  static createDeferred(device: WebGPUDevice, props: RenderPipelineProps): WebGPURenderPipeline {
+    if (props.handle) {
+      return new WebGPURenderPipeline(device, props);
+    }
+    const pipeline = new WebGPURenderPipeline(device, props, true);
+    // The deferred constructor always creates the descriptor.
+    const descriptor = pipeline.descriptor!;
+    pipeline._compilation = device.handle.createRenderPipelineAsync(descriptor).then(
+      handle => {
+        pipeline._compilation = null;
+        if (pipeline.destroyed) {
+          return;
+        }
+        handle.label = pipeline.props.id;
+        pipeline.handle = handle;
+        pipeline.linkStatus = 'success';
+        device.props._onRenderPipelineReady?.(pipeline);
+      },
+      (error: Error) => {
+        pipeline._compilation = null;
+        pipeline.linkStatus = 'error';
+        if (!pipeline.destroyed) {
+          device.reportError(
+            new Error(`${pipeline} creation failed:\n"${error.message}"`),
+            pipeline
+          )();
+          device.debug();
+        }
+      }
+    );
+    return pipeline;
+  }
+
   readonly device: WebGPUDevice;
   handle!: GPURenderPipeline;
   readonly descriptor: GPURenderPipelineDescriptor | null;

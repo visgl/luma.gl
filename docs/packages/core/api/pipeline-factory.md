@@ -48,6 +48,19 @@ Creates a factory for one device.
 
 Returns a render pipeline. If caching is enabled and an equivalent cached wrapper was already requested, the cached instance is reused and its internal reference count is incremented.
 
+### `createDeferredRenderPipeline(props: RenderPipelineProps): RenderPipeline`
+
+<DocumentationBadges>
+  <DocumentationBadge tone="webgpu">WebGPU supported</DocumentationBadge>
+  <DocumentationBadge tone="neutral">WebGL 2 returns `createRenderPipeline()`</DocumentationBadge>
+</DocumentationBadges>
+
+Returns a render pipeline at once. On WebGPU the native pipeline compiles with
+`GPUDevice.createRenderPipelineAsync()`, so the queue does not wait for the compilation. Until
+`pipeline._compilation` settles, the pipeline has no native handle: do not draw with it. Deferred
+pipelines have their own cache entries, so `createRenderPipeline()` never returns a pipeline that
+is still compiling. `Model` uses this method when `device.props._asyncRenderPipelines` is `true`.
+
 ### `createComputePipeline(props: ComputePipelineProps): ComputePipeline`
 
 <DocumentationBadges>

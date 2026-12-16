@@ -110,29 +110,31 @@ export class PipelineFactory {
     if (!this.device.props._cachePipelines) {
       return this.device.createRenderPipeline(props);
     }
+    return this._createCachedRenderPipeline(props, this._hashRenderPipeline(props), cachedProps =>
+      this.device.createRenderPipeline(cachedProps)
+    );
+  }
 
-    const cache = this._renderPipelineCache;
-    const hash = this._hashRenderPipeline(props);
-
-    let pipeline: RenderPipeline = cache[hash]?.resource;
-    if (!pipeline) {
-      pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
-      pipeline.hash = hash;
-      cache[hash] = {resource: pipeline, useCount: 1};
-      if (this.device.props.debugFactories) {
-        log.log(3, `${this}: ${pipeline} created, count=${cache[hash].useCount}`)();
-      }
-    } else {
-      cache[hash].useCount++;
-      if (this.device.props.debugFactories) {
-        log.log(
-          3,
-          `${this}: ${cache[hash].resource} reused, count=${cache[hash].useCount}, (id=${props.id})`
-        )();
-      }
+  /**
+   * Returns a render pipeline at once, without waiting for the backend compilation.
+   *
+   * On WebGPU, the pipeline compiles with `createRenderPipelineAsync()`. Until
+   * `pipeline._compilation` settles, the pipeline has no native handle and draws must skip it.
+   * Deferred pipelines use their own cache entries, so synchronous callers never receive a
+   * pipeline that is still compiling. Other backends return `createRenderPipeline()`.
+   */
+  createDeferredRenderPipeline(props: RenderPipelineProps): RenderPipeline {
+    if (this.device.type !== 'webgpu') {
+      return this.createRenderPipeline(props);
     }
-
-    return pipeline;
+    if (!this.device.props._cachePipelines) {
+      return this.device._createRenderPipelineDeferred(props);
+    }
+    return this._createCachedRenderPipeline(
+      props,
+      `deferred/${this._hashRenderPipeline(props)}`,
+      cachedProps => this.device._createRenderPipelineDeferred(cachedProps)
+    );
   }
 
   /**
@@ -267,6 +269,32 @@ export class PipelineFactory {
   }
 
   // PRIVATE
+
+  private _createCachedRenderPipeline(
+    props: RenderPipelineProps,
+    hash: string,
+    create: (cachedProps: RenderPipelineProps) => RenderPipeline
+  ): RenderPipeline {
+    const cache = this._renderPipelineCache;
+    let pipeline: RenderPipeline = cache[hash]?.resource;
+    if (!pipeline) {
+      pipeline = create(this._getCachedRenderPipelineProps(props));
+      pipeline.hash = hash;
+      cache[hash] = {resource: pipeline, useCount: 1};
+      if (this.device.props.debugFactories) {
+        log.log(3, `${this}: ${pipeline} created, count=${cache[hash].useCount}`)();
+      }
+    } else {
+      cache[hash].useCount++;
+      if (this.device.props.debugFactories) {
+        log.log(
+          3,
+          `${this}: ${cache[hash].resource} reused, count=${cache[hash].useCount}, (id=${props.id})`
+        )();
+      }
+    }
+    return pipeline;
+  }
 
   private async _createPipelineAsync<ResourceT extends RenderPipeline | ComputePipeline>(
     cache: Record<string, CacheItem<ResourceT>>,

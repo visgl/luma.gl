@@ -280,6 +280,10 @@ export class WebGPUDevice extends Device {
     return await WebGPURenderPipeline.createAsync(this, props);
   }
 
+  override _createRenderPipelineDeferred(props: RenderPipelineProps): WebGPURenderPipeline {
+    return WebGPURenderPipeline.createDeferred(this, props);
+  }
+
   createFramebuffer({owner, ...props}: FramebufferProps): WebGPUFramebuffer {
     return new WebGPUFramebuffer(this, props)._initializeOwner(owner);
   }
