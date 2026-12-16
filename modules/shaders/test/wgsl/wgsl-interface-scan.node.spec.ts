@@ -290,3 +290,22 @@ fn computeMain() {
   });
   void 0;
 });
+
+it('scans declarations after nested function bodies and rejects unbalanced braces', () => {
+  const helper = `fn helper() {
+    if (true) { /* } */ loop { break; } }
+    // {
+  }`;
+  const source = `
+    struct Inputs { @location(2) position: vec3f }
+    @group(0) @binding(1) var imageSampler: sampler;
+    @vertex fn main(input: Inputs) -> @builtin(position) vec4f {
+      helper();
+      return vec4f(input.position, 1.0);
+    }`;
+  const layout = scanWGSLInterface(helper + source);
+  expect(layout?.attributes).toEqual([{name: 'position', location: 2, type: 'vec3<f32>'}]);
+  expect(layout?.bindings.map(binding => binding.name)).toEqual(['imageSampler']);
+  expect(scanWGSLInterface(helper.slice(0, -1) + source)).toBeNull();
+  expect(scanWGSLInterface(helper + '}' + source)).toBeNull();
+});
