@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Shader, ShaderProps, CompilerMessage, log} from '../../../api/index';
+import {Shader, ShaderProps, CompilerMessage} from '../../../api/index';
 import {GL} from '../../../webgl-constants/index';
 import {parseShaderCompilerLog} from '../helpers/parse-shader-compiler-log';
 import {WebGLDevice} from '../webgl-device';
@@ -34,13 +34,9 @@ export class WEBGLShader extends Shader {
     // default framebuffer handle is null, so we can't set spector metadata...
     device._setWebGLDebugMetadata(this.handle, this, {spector: this.props});
 
-    const compilationStatus = this._compile(this.source);
-    if (compilationStatus && typeof compilationStatus.catch === 'function') {
-      compilationStatus.catch(() => {
-        // Ensure any async compile status errors are consumed.
-        this.compilationStatus = 'error';
-      });
-    }
+    this._compile(this.source)?.catch(() => {
+      this.compilationStatus = 'error';
+    });
   }
 
   protected override destroyHandle(): void {
@@ -50,12 +46,7 @@ export class WEBGLShader extends Shader {
   }
 
   get asyncCompilationStatus(): Promise<'pending' | 'success' | 'error'> {
-    return this._waitForCompilationComplete().then(() => {
-      if (this.compilationStatus === 'pending') {
-        this._getCompilationStatus();
-      }
-      return this.compilationStatus;
-    });
+    return this._waitForCompilationComplete();
   }
 
   override async getCompilationInfo(): Promise<readonly CompilerMessage[]> {
@@ -102,7 +93,6 @@ export class WEBGLShader extends Shader {
     }
 
     // async case
-    log.once(1, 'Shader compilation is asynchronous')();
     return this.asyncCompilationStatus.then(() => {
       if (!this.destroyed && !this.device.isLost) {
         this.debugShader();
@@ -111,7 +101,7 @@ export class WEBGLShader extends Shader {
   }
 
   /** Linking may settle the status while an explicit shader query is waiting. */
-  protected async _waitForCompilationComplete(): Promise<void> {
+  protected async _waitForCompilationComplete(): Promise<'success' | 'error' | 'pending'> {
     const {gl} = this.device;
     while (
       this.compilationStatus === 'pending' &&
@@ -122,6 +112,10 @@ export class WEBGLShader extends Shader {
     ) {
       await new Promise(resolve => setTimeout(resolve, 10));
     }
+    if (this.compilationStatus === 'pending') {
+      this._getCompilationStatus();
+    }
+    return this.compilationStatus;
   }
 
   /**

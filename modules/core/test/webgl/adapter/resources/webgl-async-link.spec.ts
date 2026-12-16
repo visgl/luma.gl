@@ -256,3 +256,14 @@ it('rejects incompatible stages even though both shaders compiled', async () => 
     shader.destroy();
   }
 });
+
+it('rejects a stale release after a pipeline is reacquired under the same key', async () => {
+  const original = await factory.createRenderPipelineAsync(getProps());
+  factory.release(original);
+  const replacement = await factory.createRenderPipelineAsync(getProps());
+  expect(replacement).not.toBe(original);
+  expect(() => factory.release(original)).toThrow('matched incorrect entry');
+  expect(replacement.destroyed).toBe(false);
+  factory.release(replacement);
+  expect(replacement.sharedRenderPipeline?.destroyed).toBe(true);
+});

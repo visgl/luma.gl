@@ -250,7 +250,6 @@ export class WEBGLRenderPass extends RenderPass {
       throw new Error('RenderPass.setBindings() must be called after setPipeline() before draw()');
     }
 
-    pipeline._syncLinkStatus();
     const {
       parameters = pipeline.props.parameters,
       topology = pipeline.props.topology,

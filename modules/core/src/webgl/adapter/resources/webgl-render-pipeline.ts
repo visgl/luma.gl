@@ -75,7 +75,7 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     const webglSharedRenderPipeline =
       linkedProgram ||
       (this.sharedRenderPipeline as WEBGLSharedRenderPipeline | null) ||
-      (this.device._createSharedRenderPipelineWebGL(props) as WEBGLSharedRenderPipeline);
+      this.device._createSharedRenderPipelineWebGL(props);
 
     this.sharedRenderPipeline = webglSharedRenderPipeline;
     this.handle = webglSharedRenderPipeline.handle;
@@ -232,9 +232,6 @@ export class WEBGLRenderPipeline extends RenderPipeline {
 
   /** Apply any bindings (before each draw call) */
   _applyBindings(bindings: Bindings, _options?: {disableWarnings?: boolean}) {
-    this._syncLinkStatus();
-
-    // If we are using async linking, we need to wait until linking completes
     if (this.linkStatus !== 'success') {
       return;
     }
@@ -338,10 +335,6 @@ export class WEBGLRenderPipeline extends RenderPipeline {
         setUniform(this.device.gl, location, type, value);
       }
     }
-  }
-
-  _syncLinkStatus(): void {
-    this.linkStatus = (this.sharedRenderPipeline as WEBGLSharedRenderPipeline).linkStatus;
   }
 }
 
