@@ -48,7 +48,9 @@ export class WGSLAssemblyCache {
 
   /** Store a successful miss if it fits in the budget. */
   put(key: string, output: AssemblyOutput): void {
-    const bytes = 2 * (key.length + JSON.stringify(output).length);
+    // The cached source is a raw string. Only estimate the metadata with JSON.
+    const bytes =
+      2 * (key.length + output.source.length + JSON.stringify({...output, source: ''}).length);
     if (bytes > this.byteLimit || this.entries.has(key)) return;
     this.entries.set(key, {output: structuredClone(output), bytes});
     this.bytes += bytes;
