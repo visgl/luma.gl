@@ -235,7 +235,7 @@ export class PickingManager {
     const yInvert = this.device.type !== 'webgpu';
     const devicePixels = this.device
       .getDefaultCanvasContext()
-      .cssToDevicePixels(mousePosition, yInvert);
+      .cssToDevicePixels(mousePosition, yInvert, this.framebuffer ?? undefined);
     const pickX = devicePixels.x + Math.floor(devicePixels.width / 2);
     const pickY = devicePixels.y + Math.floor(devicePixels.height / 2);
     return [pickX, pickY];

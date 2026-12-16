@@ -851,6 +851,7 @@ export class CompressedTexture extends React.PureComponent<
     const framebuffer = presentationContext.getCurrentFramebuffer({
       depthStencilFormat: false
     });
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({framebuffer});
 
     model.setBindings({uTexture: texture});

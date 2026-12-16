@@ -4,8 +4,8 @@
 import {SignedDataType, Device} from '@luma.gl/core/api';
 import {TypedArray} from '@math.gl/core/types';
 import {equals} from '@math.gl/core/matrix';
-import {GPUDataEvaluator, backendRegistry} from '@luma.gl/graph/gpu-simple-graph';
-import * as cpuBackend from '@luma.gl/graph/gpu-simple-graph/cpu';
+import {GPUDataEvaluator, backendRegistry} from '@luma.gl/graph/gpgpu';
+import * as cpuBackend from '@luma.gl/graph/gpgpu/cpu';
 import {Stat} from 'probe.gl/stats';
 import {getTestDevice as _getTestDevice} from '@luma.gl/core/test-utils';
 

@@ -27,17 +27,16 @@ These are the imports used for each task in this guide.
 
 | Task | Import | Start with |
 | --- | --- | --- |
-| Author and execute a reusable WebGPU program | `/api` | `GPUGraph`, `gpuExpression`. Both `run()` and caller-owned encoding use this entry. |
+| Author a reusable program with [WebGPU or limited WebGL 2 support](./api/README.md#backend-support) | `/api` | `GPUGraph`, `gpuExpression`. Both `run()` and caller-owned encoding use this entry. |
 | Implement a lowering or encode concrete passes | [`/api`](api/README.md) | `GPUGraphCompiler`, `GPUCommandGraph`, resource handles and execution plans |
-| Inspect, capture, or tune graph execution | `/api/diagnostics` | `GPUCommandGraphInspector`, `GPUBufferCapture`, `GPUCommandGraphAutotuner`, `GPUCommandGraphSubmissionPacer` |
+| Inspect, capture, or tune graph execution | `/api` | `GPUCommandGraphInspector`, `GPUBufferCapture`, `GPUCommandGraphAutotuner`, `GPUCommandGraphSubmissionPacer` |
 | Dispatch a standalone compute or render kernel | [`/api`](api/kernels.md) | `Kernel`, `RenderKernel` |
 | Use a built-in numerical primitive | `/gpu-primitives` | `GPUMatVec` and `GPUMatMul` |
 | Supply storage or convert Arrow data | [`/api`](api/README.md), [`/arrow`](arrow/README.mdx) | `GPUData` and `GPUVector` hold chunks. Describe input formats with plain objects. |
-| Run portable operations or build a lazy evaluator recipe | [`/gpu-simple-graph`](gpu-simple-graph/README.md#choose-an-authoring-mode) | Choose an authoring mode first. The CPU, WebGL and WebGPU backend entries are for explicit backend setup. |
+| Evaluate lazy data or vector operations | [`/gpgpu`](gpgpu/README.md) | Load a backend on demand. |
 | Analyze vertices and edges | `/gpu-graph-algorithms` | Graph topology and analytics. Other domain entries are listed below. |
 
-Benchmark drivers use the owning library’s `/benchmarks` entry. Import flow and fluid simulations from `/gpu-simulation` and path or polygon preparation from `/gpu-models`.
-The `/_internal/*` paths support implementation sharing within the repository.
+Import flow and fluid simulations from `/gpu-simulation` and path or polygon models from `@luma.gl/engine/models`.
 
 ## Learn in this order
 
@@ -55,16 +54,10 @@ Read [CPU and GPU data flow](api/data-flow.md) for residency, transfer diagrams,
 
 | Interface | Use it for | Execution |
 | --- | --- | --- |
-| `GPUGraph` | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `prepare(bindings)` and caller-owned encoding |
-| `GPUSimpleGraph` reusable operations | Shared numeric operations; texture copies and shader passes on WebGPU | `compile(device)`, then `run({inputs, outputTargets})`; texture-only programs also support `prepare()` |
-| `GPUSimpleGraph` evaluator recipes | Lazy uploads and evaluator operations beyond the shared expression subset | `new GPUSimpleGraph(device)`, then `compile()` and `run()` |
+| `GPUGraph` | Named inputs/state and operation-defined results, including custom WebGPU operations | `compile(device)`, then `run(bindings)` or `createInvocation(bindings)` and caller-owned encoding |
 | `GPUCommandGraph` | Explicit compute, render, and copy passes, textures, and advanced scheduling | Compile fixed resource descriptors, encode into a caller-owned encoder, submit explicitly |
 
-These are related layers, not interchangeable APIs. Full `GPUGraph` execution currently requires
-WebGPU. SimpleGraph supports prepared texture-copy/shader-pass programs on WebGPU; numeric
-evaluator programs use asynchronous `run()`. It does not support full-graph custom lowerings or
-mutable state. Its evaluator recipes also have different result ownership; see its
-[mode comparison](gpu-simple-graph/README.md#choose-an-authoring-mode).
+See the [backend matrix](api/README.md#backend-support) for operation support on WebGPU and WebGL 2.
 
 ## How the layers fit
 
@@ -91,17 +84,16 @@ the graph package does not imply every algorithm accepts the reusable expression
 
 | Subpath | Capability |
 | --- | --- |
-| [`gpu-simple-graph`](/docs/packages/graph/gpu-simple-graph) | Portable evaluator-backed composition, upload/copy, scoped runs, and output storage |
 |  `gpu-primitives` | Standalone buffer algorithms, including scan, sort, and reduction |
 | `gpu-graph-algorithms` | Graph topology, analytics, and layouts |
 | `gpu-parse` | Encoded columnar page decoding |
 | [`gpu-sfm`](./gpu-sfm/README.md) | Calibrated two-view structure from motion |
 | `gpu-vector-search` | Similarity search and clustering |
-| `gpu-dggs`, `gpu-h3`, `gpu-a5`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
+| `gpu-dggs`, `gpu-spatial-index`, `gpu-geospatial`, `gpu-project` | Spatial indexing and coordinate processing |
 | `gpu-physics`, `gpu-geometry`, `gpu-pointcloud`, `gpu-timeseries` | Physics and domain computations |
 | `@luma.gl/graph/api`, `gpu-dataframe`, `gpu-sql`, `gpu-crossfilter` | Tables, queries, and selection |
 | `gpu-raster`, `gpu-volume` | Raster and volume processing |
-| `gpu-simulation`, `gpu-effects` | Graph-based ocean/fire simulations and FFT bloom |
+| `gpu-simulation`, `gpu-effects` | Particle, flow, fluid, ocean and fire simulations, and FFT bloom |
 | `gpu-trace` | Trace analytics |
 
 For image processing, see [texture values and execution bindings](api/gpu-graph-textures.md).

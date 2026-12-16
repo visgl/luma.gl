@@ -28,6 +28,8 @@ export type PreprocessorOptions = {
  * @returns Shader source with inactive branches removed.
  */
 export function preprocess(source: string, options?: PreprocessorOptions): string {
+  if (!source.includes('#')) return source;
+
   const lines = source.split('\n');
   const output: string[] = [];
 
@@ -39,6 +41,11 @@ export function preprocess(source: string, options?: PreprocessorOptions): strin
   let conditional = true;
 
   for (const line of lines) {
+    if (!line.includes('#')) {
+      if (conditional) output.push(line);
+      continue;
+    }
+
     const matchIfExpression = line.match(IF_REGEXP);
     const matchIf = line.match(IFDEF_WITH_COMMENT_REGEXP) || line.match(IFDEF_REGEXP);
     const matchIfNot = line.match(IFNDEF_REGEXP);

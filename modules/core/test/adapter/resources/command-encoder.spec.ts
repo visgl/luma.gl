@@ -213,6 +213,8 @@ it('Transient command resources release core stats', async () => {
     'webgpu ComputePass.end restores ComputePasss Active'
   ).toBe(beforeStats.computePasssActive);
 
+  // Canvas depth is now lazy. Establish the shared sampler before measuring reuse.
+  webgpuDevice.getDefaultSampler();
   const beforeCanvasStats = getResourceStats(webgpuDevice);
   const firstDefaultFramebufferRenderPass = webgpuDevice.beginRenderPass({
     clearColor: [0, 0, 0, 1]
@@ -248,6 +250,7 @@ it('Transient command resources release core stats', async () => {
     clearColor: [0, 0, 0, 1]
   });
   const duringSecondCanvasStats = getResourceStats(webgpuDevice);
+  expect(duringSecondCanvasStats.samplersActive).toBe(afterFirstCanvasStats.samplersActive);
   expect(
     duringSecondCanvasStats.framebuffersActive,
     'webgpu second default render pass reuses cached framebuffer wrapper'

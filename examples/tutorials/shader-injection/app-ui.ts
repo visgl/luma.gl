@@ -4,5 +4,5 @@
 
 /** Presentation for the example shell. */
 export const ShaderInjectionInfoHtml = `
-Modifying shader behavior with injection targets
+Both triangles share a WebGL2 vertex shader. Each plugin injects a different horizontal offset at OFFSET_POSITION before rasterization.
 `;

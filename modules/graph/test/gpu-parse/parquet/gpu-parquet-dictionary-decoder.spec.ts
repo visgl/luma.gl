@@ -8,7 +8,7 @@ import {
   GPUParquetRleDictionaryDecoder,
   parseParquetRleBitPackedRunPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUParquetRleDictionaryDecoder expands composed fixed-width dictionary values', async () => {

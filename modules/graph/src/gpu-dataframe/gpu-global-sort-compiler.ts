@@ -4,18 +4,19 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
 import {assert} from '@luma.gl/core/api';
-import {type GPUVector, type GPUTypeMap} from '../api/data';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {createTransientVectorView} from '../gpu-core/graph-data-view-utils';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUTypeMap} from '../api/tables/gpu-schema';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {createTransientVectorView} from '../api/graph/utils/graph-data-view-utils';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
-import {GPUSort} from '../gpu-core/gpu-sort';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

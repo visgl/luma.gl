@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- SPDX-FileCopyrightText: Copyright (c) vis.gl contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Particle orbits · GPU Graph Studio</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#060b16;color:#ecf4ff;font:15px/1.5 system-ui}
+main{max-width:1080px;margin:3vh auto;padding:0 16px}
+h1{font-size:24px;margin:0 auto 0 0}
+header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+p{color:#afc0d5;margin:8px 0 14px}
+canvas{display:block;width:100%;border-radius:12px;background:#080f20}
+button,a,input{accent-color:#62edce;color:#62edce;font:inherit;vertical-align:middle}
+button{background:#132b33;border:1px solid #3a827d;padding:6px 14px;border-radius:6px;cursor:pointer}
+footer{padding:12px 0;justify-content:space-between;font-variant-numeric:tabular-nums}
+strong{color:#62edce}
+</style>
+</head>
+<body><main>
+<header><h1>Particle orbits</h1><label>Speed <input type="range" min="-2" max="2" step=".05" value="1"></label><button disabled>Pause</button></header>
+<p>Each dot carries an angle in GPU memory. A graph advances 32,768 angles, then a draw reads the same buffer. Drag Speed through zero to reverse the spiral.</p>
+<canvas width="1440" height="810" aria-label="Particles orbiting a common center"></canvas>
+<footer><output>Connecting to WebGPU…</output><a href="./">Graph Studio</a></footer>
+</main><script type="module" src="./src/orbits.ts"></script></body></html>

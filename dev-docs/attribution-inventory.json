@@ -165,14 +165,14 @@
     },
     {
       "files": [
-        "modules/graph/src/experimental/simulation/scientific-flow-rk45-shaders.ts"
+        "modules/graph/src/gpu-simulation/scientific-flow-rk45-shaders.ts"
       ],
       "markers": [
         "Parcels team",
         "8584c09a4189ed29a49aa980b9830a2379e42c65"
       ],
       "notices": [
-        "modules/graph/src/experimental/simulation/PARCELS-LICENSE.txt"
+        "modules/graph/src/gpu-simulation/PARCELS-LICENSE.txt"
       ]
     },
     {

@@ -25,12 +25,12 @@ the same JavaScript binding object.
 
 ## Updating uniforms
 
-The model-view-projection matrix changes every frame as the cube rotates. `UniformStore`
-maintains the typed CPU values and the corresponding managed GPU uniform buffer. The
+The model-view-projection matrix changes every frame as the cube rotates. `ShaderInputs`
+groups typed values by shader module. The model owns and updates the GPU uniform buffer. The
 frame performs three steps:
 
-1. Recalculate the matrix for the current aspect ratio and animation tick.
-2. Call `setUniforms` with the new value.
+1. Recalculate the matrix for the current aspect ratio and animation time.
+2. Call `shaderInputs.setProps` with the new value.
 3. Draw the model in a pass with color and depth attachments.
 
 Depth writes and `less-equal` comparison ensure the cube's hidden faces do not overwrite

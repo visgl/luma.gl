@@ -11,6 +11,12 @@
   <a href="https://coveralls.io/github/visgl/luma.gl?branch=master">
     <img src="https://img.shields.io/coveralls/visgl/luma.gl.svg?style=flat-square&label=coverage" alt="coverage" />
   </a>
+  <a href="https://github.com/visgl/luma.gl/actions/workflows/physics-endurance.yml?query=event%3Aschedule">
+    <img src="https://github.com/visgl/luma.gl/actions/workflows/physics-endurance.yml/badge.svg?event=schedule" alt="Nightly physics endurance" />
+  </a>
+  <a href="https://github.com/visgl/luma.gl/actions/workflows/render-conformance.yml?query=event%3Aschedule">
+    <img src="https://github.com/visgl/luma.gl/actions/workflows/render-conformance.yml/badge.svg?event=schedule" alt="Nightly render conformance" />
+  </a>
   <a href="https://github.com/visgl/luma.gl/stargazers">
     <img src="https://img.shields.io/github/stars/visgl/luma.gl.svg?style=flat-square&label=stars" alt="GitHub stars" />
   </a>

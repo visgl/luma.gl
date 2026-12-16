@@ -12,3 +12,9 @@ sidebar_custom_props:
 import {ArrowTemporalStarfieldExample} from '@site/src/examples';
 
 <ArrowTemporalStarfieldExample />
+
+### Follow one batch
+
+Watch the batch counter while the starfield loads. The renderer subtracts a timestamp origin before converting the event times to Float32. This keeps the small differences between nearby events visible.
+
+In [the renderer](https://github.com/visgl/luma.gl/blob/master/examples/arrow/arrow-temporal-starfield/arrow-temporal-starfield-renderer.ts), compare WebGPU storage bindings with the attribute path. The storage path binds each record batch’s own buffers and draws exactly `batch.numRows` instances. Adding a batch leaves the earlier buffers in place.

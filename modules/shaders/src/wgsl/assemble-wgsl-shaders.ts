@@ -229,19 +229,13 @@ export function assembleShaderWGSL(
   const usedBindingsByGroup = getUsedBindingsByGroupFromApplicationWGSL(
     applicationRelocation.source
   );
-  const reservedBindingKeysByGroup = reserveModuleBindings(
-    modulesToInject,
-    options._bindingRegistry,
-    usedBindingsByGroup
-  );
+  reserveExplicitModuleBindings(modulesToInject, usedBindingsByGroup);
   const bindingAssignments: WGSLBindingAssignment[] = [];
 
   // Resolve all bindings before emitting source, preserving module and declaration order.
   const relocatedModules = modulesToInject.map(({module, source: moduleSource}) => {
     const relocation = relocateWGSLModuleBindings(moduleSource, module, {
-      usedBindingsByGroup,
-      bindingRegistry: options._bindingRegistry,
-      reservedBindingKeysByGroup
+      usedBindingsByGroup
     });
     bindingAssignments.push(...relocation.bindingAssignments);
     return {module, source: relocation.source};
@@ -507,53 +501,26 @@ export function relocateWGSLModuleBindingMatch(
   const group = Number(groupToken);
 
   if (bindingToken === 'auto') {
-    const registryKey = getBindingRegistryKey(group, module.name, name);
-    const registryLocation = context.bindingRegistry?.get(registryKey);
-    const location =
-      registryLocation !== undefined
-        ? registryLocation
-        : allocateAutoBindingLocation(
-            group,
-            context.usedBindingsByGroup,
-            module.name,
-            relocationState.nextHintedBindingLocation ?? undefined,
-            context.bindingRegistry
-          );
+    const location = allocateAutoBindingLocation(
+      group,
+      context.usedBindingsByGroup,
+      relocationState.nextHintedBindingLocation ?? undefined
+    );
     validateModuleWGSLBinding(module.name, group, location, name);
-    if (
-      registryLocation !== undefined &&
-      claimReservedBindingLocation(context.reservedBindingKeysByGroup, group, location, registryKey)
-    ) {
-      bindingAssignments.push({moduleName: module.name, name, group, location});
-      return match.replace(/@binding\(\s*auto\s*\)/, `@binding(${location})`);
-    }
     registerUsedBindingLocation(
       context.usedBindingsByGroup,
       group,
       location,
       `module "${module.name}" binding "${name}"`
     );
-    context.bindingRegistry?.set(registryKey, location);
     bindingAssignments.push({moduleName: module.name, name, group, location});
-    if (relocationState.nextHintedBindingLocation !== null && registryLocation === undefined) {
+    if (relocationState.nextHintedBindingLocation !== null) {
       relocationState.nextHintedBindingLocation = location + 1;
     }
     return match.replace(/@binding\(\s*auto\s*\)/, `@binding(${location})`);
   }
 
   const location = Number(bindingToken);
-  validateModuleWGSLBinding(module.name, group, location, name);
-  const registryKey = getBindingRegistryKey(group, module.name, name);
-  if (
-    !claimReservedBindingLocation(context.reservedBindingKeysByGroup, group, location, registryKey)
-  ) {
-    registerUsedBindingLocation(
-      context.usedBindingsByGroup,
-      group,
-      location,
-      `module "${module.name}" binding "${name}"`
-    );
-  }
   bindingAssignments.push({moduleName: module.name, name, group, location});
   return match;
 }
@@ -582,27 +549,11 @@ export function relocateWGSLApplicationBindingMatch(
   return match;
 }
 
-/** Reserve declared locations before reusing registry assignments or allocating new bindings. */
-export function reserveModuleBindings(
+/** Reserve all active explicit slots before allocating automatic bindings in declaration order. */
+function reserveExplicitModuleBindings(
   modules: {module: ShaderModule; source: string}[],
-  bindingRegistry: Map<string, number> | undefined,
   usedBindingsByGroup: Map<number, Set<number>>
-): Map<number, Map<number, string>> {
-  const reservedBindingKeysByGroup = new Map<number, Map<number, string>>();
-  const autoBindings: {module: ShaderModule; name: string; group: number}[] = [];
-
-  function reserveBinding(
-    group: number,
-    location: number,
-    registryKey: string,
-    label: string
-  ): void {
-    registerUsedBindingLocation(usedBindingsByGroup, group, location, label);
-    const reservedBindingKeys = reservedBindingKeysByGroup.get(group) || new Map<number, string>();
-    reservedBindingKeys.set(location, registryKey);
-    reservedBindingKeysByGroup.set(group, reservedBindingKeys);
-  }
-
+): void {
   for (const {module, source} of modules) {
     for (const binding of getWGSLBindingDeclarationMatches(
       source,
@@ -610,55 +561,18 @@ export function reserveModuleBindings(
     )) {
       const group = Number(binding.groupToken);
       if (binding.bindingToken === 'auto') {
-        autoBindings.push({module, name: binding.name, group});
         continue;
       }
       const location = Number(binding.bindingToken);
       validateModuleWGSLBinding(module.name, group, location, binding.name);
-      reserveBinding(
+      registerUsedBindingLocation(
+        usedBindingsByGroup,
         group,
         location,
-        getBindingRegistryKey(group, module.name, binding.name),
         `module "${module.name}" binding "${binding.name}"`
       );
     }
   }
-
-  // Only auto declarations reuse registry entries. Explicit declarations already own their slots.
-  // Conflicting active assignments remain errors so previously assembled shaders keep their layout.
-  for (const {module, name, group} of autoBindings) {
-    const registryKey = getBindingRegistryKey(group, module.name, name);
-    const location = bindingRegistry?.get(registryKey);
-    if (location !== undefined) {
-      reserveBinding(group, location, registryKey, `registered module binding "${registryKey}"`);
-    }
-  }
-
-  return reservedBindingKeysByGroup;
-}
-
-export function claimReservedBindingLocation(
-  reservedBindingKeysByGroup: Map<number, Map<number, string>>,
-  group: number,
-  location: number,
-  registryKey: string
-): boolean {
-  const reservedBindingKeys = reservedBindingKeysByGroup.get(group);
-  if (!reservedBindingKeys) {
-    return false;
-  }
-
-  const reservedKey = reservedBindingKeys.get(location);
-  if (!reservedKey) {
-    return false;
-  }
-  if (reservedKey !== registryKey) {
-    throw new Error(
-      `Registered module binding "${registryKey}" collided with "${reservedKey}": group ${group}, binding ${location}.`
-    );
-  }
-  reservedBindingKeys.delete(location);
-  return true;
 }
 
 export function validateApplicationWGSLBinding(
@@ -707,19 +621,9 @@ export function registerUsedBindingLocation(
 export function allocateAutoBindingLocation(
   group: number,
   usedBindingsByGroup: Map<number, Set<number>>,
-  moduleName: string,
-  preferredBindingLocation?: number,
-  bindingRegistry?: Map<string, number>
+  preferredBindingLocation?: number
 ): number {
   const usedBindings = usedBindingsByGroup.get(group) || new Set<number>();
-  const registeredBindingLocations = new Set<number>();
-  const registryGroupPrefix = `${group}:`;
-  const registryModulePrefix = `${registryGroupPrefix}${moduleName}:`;
-  for (const [registryKey, location] of bindingRegistry || []) {
-    if (registryKey.startsWith(registryModulePrefix)) {
-      registeredBindingLocations.add(location);
-    }
-  }
   let nextBinding =
     preferredBindingLocation ??
     (group === 0
@@ -728,15 +632,8 @@ export function allocateAutoBindingLocation(
         ? Math.max(...usedBindings) + 1
         : 0);
 
-  while (usedBindings.has(nextBinding) || registeredBindingLocations.has(nextBinding)) {
+  while (usedBindings.has(nextBinding)) {
     nextBinding++;
-  }
-
-  // Active modules were reserved above; only stale, inactive modules can own this free slot.
-  for (const [registryKey, location] of bindingRegistry || []) {
-    if (location === nextBinding && registryKey.startsWith(registryGroupPrefix)) {
-      bindingRegistry?.delete(registryKey);
-    }
   }
 
   return nextBinding;
@@ -796,14 +693,6 @@ export function formatWGSLBindingAssignmentComments(
   }
   source += '\n';
   return source;
-}
-
-export function getBindingRegistryKey(
-  group: number,
-  moduleName: string,
-  bindingName: string
-): string {
-  return `${group}:${moduleName}:${bindingName}`;
 }
 
 export function getWGSLModuleNameAtIndex(source: string, index: number): string | undefined {

@@ -3,16 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {GPUVector, type GPUField, type GPUTypeMap} from '../api/data';
+import {GPUVector} from '../api/data/gpu-vector';
+import {type GPUField, type GPUTypeMap} from '../api/tables/gpu-schema';
 import {
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView,
   type GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
-import {GPUReduction} from '../gpu-core/gpu-reduction';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-command-graph';
+import {GPUReduction} from '../gpu-primitives/gpu-reduction';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
   LU_ANALYTICS_WORKGROUP_SIZE,
   addGPUAnalyticsComputePass,

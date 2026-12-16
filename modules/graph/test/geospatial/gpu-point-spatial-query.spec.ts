@@ -7,12 +7,12 @@ import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,
   type GPUGridIndexSize
-} from '../../src/gpu-core/gpu-grid-index';
+} from '../../src/gpu-geospatial/gpu-grid-index';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {expect, it} from 'vitest';
 import {GPUPointSpatialQuery, type GPUPointSpatialQueryKind} from '../../src/gpu-geospatial';

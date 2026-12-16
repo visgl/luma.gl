@@ -90,6 +90,7 @@ export class GaussianSplatGlassPane {
   ): void {
     const {device, splats} = this;
     const framebuffer = device.getCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const {width, height} = framebuffer.colorAttachments[0]!.texture;
     if (this.depthTexture?.width !== width || this.depthTexture?.height !== height) {
       this.depthFramebuffer?.destroy();

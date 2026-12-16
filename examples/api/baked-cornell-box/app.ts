@@ -115,6 +115,7 @@ export default class BakedCornellBox extends AnimationLoopTemplate {
     this.controls.update(time);
     if (!this.model) return;
     const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
     const eye = this.controls.getEyePosition();
     const view = new Matrix4().lookAt({eye, center: [0, 1, 0]});
     const projection = new Matrix4().perspective({

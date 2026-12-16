@@ -155,7 +155,7 @@ is exact for a canonical parent forest; multi-parent DAG preparation and CPM sla
 separate extension rather than being hidden behind parent selection.
 
 Critical-path passes publish static invocation bounds, and `maximumRowsPerPass` can opt into finer
-graph nodes. A compiled analysis can therefore run through `createExecution()` over several
+graph nodes. A compiled analysis can therefore run through `createGPUCommandGraphExecution()` over several
 submissions while preserving dependency order and exposing progress between frames.
 
 ### GPU peer anomaly scoring

@@ -68,7 +68,6 @@ match the input capacity and partition; compaction does not resize caller-owned 
 
 ## Current scope
 
-This operation supports `uint32` values on `GPUGraph` with WebGPU. It does not add compaction
-to SimpleGraph, general variable-sized vector metadata, automatic count-aware expression
+This operation supports `uint32` values on `GPUGraph` with WebGPU. It does not add general variable-sized vector metadata, automatic count-aware expression
 execution, or CPU-sized allocation from a GPU count. Other row formats and higher-level counted
 result abstractions can build on this explicit capacity/count contract.

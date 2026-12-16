@@ -96,7 +96,7 @@ describe('GPU module documentation contract', () => {
     expect(recipes).toContain('## Choose a recipe');
     expect(recipes).toContain('## Package a reusable operation');
     expect(recipes).toContain("source: 'cpu'");
-    expect(recipes).toContain('compiledGraph.getExecutionPlan(budget');
+    expect(recipes).toContain('getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget');
     expect(recipes).toMatch(
       /class VisibleItems[\s\S]*getCommandNodes\(\)[\s\S]*graph\.add\(new VisibleItems/
     );
@@ -239,22 +239,18 @@ describe('GPU module documentation contract', () => {
 
   test('mentions every exported GPU module operation in its documentation family', () => {
     const contracts = [
-      {
-        source: 'modules/graph/src/gpu-core/index.ts',
+      ...[
+        'api',
+        'gpu-primitives',
+        'gpu-spatial-index',
+        'gpu-geospatial',
+        'gpu-trace',
+        'gpu-dataframe',
+        'gpu-graph-algorithms'
+      ].map(moduleName => ({
+        source: `modules/graph/src/${moduleName}/index.ts`,
         documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-trace/index.ts',
-        documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-dataframe/index.ts',
-        documentation: 'docs/packages/graph'
-      },
-      {
-        source: 'modules/graph/src/gpu-graph-algorithms/index.ts',
-        documentation: 'docs/packages/graph'
-      },
+      })),
       {
         source: 'modules/graph/src/gpu-raster/index.ts',
         documentation: 'docs/packages/graph/gpu-raster'

@@ -5,22 +5,22 @@
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
-import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {DrawCommandBuffer} from '../../src/api/graph/commands/draw-command-buffer';
 import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../src/gpu-core/gpu-command-graph';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
-import {gpuGroupAggregate} from '../../src/gpu-core/gpu-semantic-aggregation-operation';
-import {gpuScalarLiteral} from '../../src/gpu-core/gpu-semantic-state-operation';
-import {GPUSceneDrawGeneration} from '../../src/gpu-core/gpu-scene-draw-generation';
-import {GPUSceneResourceGroups} from '../../src/gpu-core/gpu-scene-resource-groups';
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {GPUGraph} from '../../src/api/graph/gpu-graph';
+import {gpuExpression} from '../../src/api/graph/expressions/gpu-expression-operation';
+import {gpuGroupAggregate} from '../../src/api/graph/operations/gpu-semantic-aggregation-operation';
+import {gpuScalarLiteral} from '../../src/api/graph/operations/gpu-semantic-state-operation';
+import {GPUSceneDrawGeneration} from '../../src/api/scene/gpu-scene-draw-generation';
+import {GPUSceneResourceGroups} from '../../src/api/scene/gpu-scene-resource-groups';
 import {
   GPU_SCENE_INVALID_REFERENCE,
   GPU_SCENE_RECORD_BYTE_LENGTH
-} from '../../src/gpu-core/gpu-scene';
+} from '../../src/api/scene/gpu-scene';
 import {
   GPUTraceAggregation,
   gpuTraceAnomalyScoring,
@@ -43,7 +43,7 @@ import {
   gpuTraceTimeWindow,
   type GPUTraceTimeWindowResult
 } from '@luma.gl/graph/gpu-trace';
-import {GPUData, GPUVector} from '@luma.gl/graph/api';
+import {createGPUCommandGraphExecution, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -999,7 +999,7 @@ it('GPUTraceCriticalPath resolves, ranks, and masks canonical parent paths', asy
     maximumCriticalPathLength: 7
   });
   const compiled = graph.compile();
-  const execution = compiled.createExecution({maximumInvocationCount: 2});
+  const execution = createGPUCommandGraphExecution(compiled, {maximumInvocationCount: 2});
   let executionStepCount = 0;
   while (!execution.completed) {
     const stepEncoder = device.createCommandEncoder();
@@ -1398,7 +1398,7 @@ it('GPUTraceAnomalyScoring matches an explicit peer-policy CPU oracle', async ()
     }
   });
   const compiled = graph.compile();
-  const execution = compiled.createExecution({maximumInvocationCount: 2});
+  const execution = createGPUCommandGraphExecution(compiled, {maximumInvocationCount: 2});
   let executionStepCount = 0;
   while (!execution.completed) {
     const stepEncoder = device.createCommandEncoder();
@@ -1875,6 +1875,8 @@ it('shares a trace window across time buckets, grouped durations, and an envelop
     sampleRange: makeInput(device, 'sample-range', 'uint32x2', [[0, 6]])
   };
   const missing = 0xffffffff;
+  const executable = compiled.instantiate({inputs});
+  const replacement = makeInput(device, 'window', 'float32', [[0, 0]]);
   try {
     for (const {window, counts, utilization, durations, coverage, envelope, sampleIds} of [
       {
@@ -1905,21 +1907,29 @@ it('shares a trace window across time buckets, grouped durations, and an envelop
         sampleIds: Array<number>(8).fill(missing)
       }
     ]) {
-      (inputs.window.data[0].buffer as Buffer).write(Float32Array.from(window));
-      const outputs = await compiled.run({inputs});
+      // Alternate physical window bindings while the previous buffer contains stale data.
+      const active = window[0] === 8 ? replacement : inputs.window;
+      (active.data[0].buffer as Buffer).write(Float32Array.from(window));
+      executable.rebind({inputs: {window: active}});
+      executable.execute();
+      const outputs = await compiled.run({inputs: {...inputs, window: active}});
       try {
-        const buffer = (vector: GPUVector) => vector.data[0].buffer as Buffer;
-        expect(await readUint32(buffer(outputs.counts))).toEqual(counts);
-        expect(roundValues(await readFloat32(buffer(outputs.utilization)))).toEqual(utilization);
-        expect(await readFloat32(buffer(outputs.groupDurations))).toEqual(durations);
-        expect(await readUint32(buffer(outputs.coverage))).toEqual(coverage);
-        expect(await readFloat32(buffer(outputs.envelope))).toEqual(envelope);
-        expect(await readUint32(buffer(outputs.sampleIds))).toEqual(sampleIds);
+        for (const result of [outputs, executable.outputs]) {
+          const buffer = (vector: GPUVector) => vector.data[0].buffer as Buffer;
+          expect(await readUint32(buffer(result.counts))).toEqual(counts);
+          expect(roundValues(await readFloat32(buffer(result.utilization)))).toEqual(utilization);
+          expect(await readFloat32(buffer(result.groupDurations))).toEqual(durations);
+          expect(await readUint32(buffer(result.coverage))).toEqual(coverage);
+          expect(await readFloat32(buffer(result.envelope))).toEqual(envelope);
+          expect(await readUint32(buffer(result.sampleIds))).toEqual(sampleIds);
+        }
       } finally {
         for (const vector of Object.values(outputs)) vector.destroy();
       }
     }
   } finally {
+    executable.destroy();
+    replacement.destroy();
     compiled.destroy();
     for (const vector of Object.values(inputs)) vector.destroy();
   }

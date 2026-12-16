@@ -5,18 +5,39 @@
 import {Buffer, Texture} from '@luma.gl/core/api';
 import {prepareWebGPUVertexUpload} from '@luma.gl/core/webgpu/vertex-upload';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {Model} from '@luma.gl/engine/api';
+import {Geometry, makeInterleavedGeometry, Model} from '@luma.gl/engine/api';
 import {expect, test} from 'vitest';
 
-test('WebGPU renders widened normalized RGB attributes with opaque alpha', async context => {
+test.for([
+  'standalone attribute',
+  'interleaved geometry'
+] as const)('WebGPU renders widened normalized RGB from %s with opaque alpha', async (uploadType, context) => {
   const device = await getWebGPUTestDevice();
   if (!device) return context.skip('WebGPU unavailable');
 
-  const {data, layout} = prepareWebGPUVertexUpload(
-    new Uint8Array([255, 0, 0, 255, 0, 0, 255, 0, 0]),
-    {format: 'unorm8x3-webgl', byteStride: 3, byteOffset: 0}
-  );
-  using colorBuffer = device.createBuffer({data, usage: Buffer.VERTEX});
+  const color = new Uint8Array([255, 0, 0, 255, 0, 0, 255, 0, 0]);
+  const upload =
+    uploadType === 'standalone attribute'
+      ? prepareWebGPUVertexUpload(color, {format: 'unorm8x3-webgl', byteStride: 3, byteOffset: 0})
+      : undefined;
+  using colorBuffer = upload && device.createBuffer({data: upload.data, usage: Buffer.VERTEX});
+  const vertexInput = upload
+    ? {
+        attributes: {color: colorBuffer!},
+        bufferLayout: [
+          {name: 'color', byteStride: upload.layout.byteStride, format: upload.layout.format}
+        ]
+      }
+    : {
+        geometry: makeInterleavedGeometry(
+          new Geometry({
+            topology: 'triangle-list',
+            vertexCount: 3,
+            attributes: {color: {value: color, size: 3, normalized: true}}
+          }),
+          {padThreeComponentVertexFormats: true}
+        )
+      };
   using target = device.createTexture({
     width: 1,
     height: 1,
@@ -31,8 +52,7 @@ test('WebGPU renders widened normalized RGB attributes with opaque alpha', async
     fragmentEntryPoint: 'fragmentMain',
     colorAttachmentFormats: ['rgba8unorm'],
     parameters: {depthWriteEnabled: false},
-    attributes: {color: colorBuffer},
-    bufferLayout: [{name: 'color', byteStride: layout.byteStride, format: layout.format}],
+    ...vertexInput,
     source: `
 struct VertexOutput {
   @builtin(position) position: vec4f,

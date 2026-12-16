@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test} from 'vitest';
-import {getWebGPUDispatchLayout} from '../../src/gpu-simple-graph/operations/webgpu/common/dispatch';
+import {getWebGPUDispatchLayout} from '../../src/gpgpu/operations/webgpu/common/dispatch';
 
 test('getWebGPUDispatchLayout expands into y when workgroups exceed x capacity', () => {
   expect(getWebGPUDispatchLayout(5, 4)).toEqual({x: 4, y: 2, z: 1});

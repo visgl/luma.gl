@@ -17,7 +17,7 @@ import {
   POLYGON_GPU_INPUT_SCHEMA,
   type PolygonBatchProps,
   type PolygonGPUVectors
-} from '@luma.gl/graph/gpu-models';
+} from './polygon-gpu-inputs';
 import {
   POLYGON_ATTRIBUTE_SHADER_LAYOUT,
   POLYGON_ATTRIBUTE_VS_GLSL,

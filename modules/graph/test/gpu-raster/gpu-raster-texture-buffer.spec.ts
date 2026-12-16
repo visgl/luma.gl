@@ -8,9 +8,9 @@ import {
   GPUCommandGraph,
   type GPUGraphDataView,
   type GPUGraphTextureView
-} from '../../src/gpu-core/gpu-command-graph';
-import {GPUHistogram} from '../../src/gpu-core/gpu-histogram';
-import {GPUReduction} from '../../src/gpu-core/gpu-reduction';
+} from '../../src/api/graph/commands/gpu-command-graph';
+import {GPUHistogram} from '../../src/gpu-primitives/gpu-histogram';
+import {GPUReduction} from '../../src/gpu-primitives/gpu-reduction';
 import {
   GPURasterBufferToTexture,
   GPURasterTextureToBuffer,

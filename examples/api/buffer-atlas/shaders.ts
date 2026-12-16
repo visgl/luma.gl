@@ -87,25 +87,33 @@ void main() {
   gl_FragDepth=clamp((80.-8./z)/79.9,0.,1.);
 }`;
 
-/** Reconstructs and rotates a point per visible depth sample. */
+/** Reconstruct the same discontinuity-aware triangle grid as the WebGPU vertex stage. */
 export const relief = `#version 300 es
 precision highp float;
-uniform sampler2D capturedDepth;
-uniform float angle;
+uniform highp sampler2D capturedDepth;
+uniform mat4 viewProjection;
 out vec2 uv;
-void main(){
-  ivec2 pixel=ivec2(gl_VertexID%640,gl_VertexID/640);
-  uv=(vec2(pixel)+.5)/vec2(640,400);
-  float d=texelFetch(capturedDepth,pixel,0).r;
-  float z=8./(80.-79.9*d);
-  vec2 s=(uv*2.-1.)*vec2(1.6,1.);
-  vec3 p=vec3(s.x*z/1.55,(s.y-.22)*z/1.55,z);
-  p.z-=12.;
-  p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
-  p.z+=12.;
-  gl_Position=vec4(p.x*1.55/1.6,p.y*1.55+.22*p.z,(80.1*p.z-16.)/79.9,p.z);
-  if(d>=1.) gl_Position=vec4(3,3,3,1);
-  gl_PointSize=1.8;
+
+float distanceAt(ivec2 pixel) {
+  return 8.0 / (80.0 - 79.9 * texelFetch(capturedDepth, pixel, 0).r);
+}
+
+void main() {
+  int cell = gl_VertexID / 6;
+  ivec2 base = ivec2(cell % 639, cell / 639);
+  bool upper = gl_VertexID % 6 >= 3;
+  ivec2 origin = base + ivec2(upper ? 1 : 0);
+  int stride = upper ? -1 : 1;
+  ivec2 corners[3] = ivec2[3](origin, origin + ivec2(stride, 0), origin + ivec2(0, stride));
+  vec3 distances = vec3(distanceAt(corners[0]), distanceAt(corners[1]), distanceAt(corners[2]));
+  float nearest = min(min(distances.x, distances.y), distances.z);
+  float farthest = max(max(distances.x, distances.y), distances.z);
+  int corner = gl_VertexID % 3;
+  uv = (vec2(corners[corner]) + 0.5) / vec2(640, 400);
+  vec2 screen = (uv * 2.0 - 1.0) * vec2(1.6, 1);
+  vec3 direction = vec3(screen.x, screen.y - 0.22, -1.55) / 1.55;
+  gl_Position = viewProjection * vec4(direction * distances[corner], 1);
+  if (farthest > 79.0 || farthest > nearest * 1.08) gl_Position = vec4(3, 3, 3, 1);
 }`;
 
 /** Looks up the cached color for the original sample. */

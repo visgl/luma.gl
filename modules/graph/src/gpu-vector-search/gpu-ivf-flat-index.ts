@@ -10,14 +10,14 @@ import {
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUGraphVectorView,
   type GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
-import {GPUScan} from '../gpu-core/gpu-scan';
+} from '../api/graph/commands/gpu-command-graph';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   GPU_CLUSTERING_WORKGROUP_SIZE,
   addGPUClusteringComputationPass,
@@ -30,7 +30,7 @@ import {
   validateGPUClusteringRowViews,
   type GPUClusteringMatrixTile
 } from './gpu-clustering-utils';
-import {GPUData} from '../api/data';
+import {GPUData} from '../api/data/gpu-data';
 import {GPUKMeans, type GPUKMeansLabels} from './gpu-k-means';
 import type {GPUEmbeddingFilterMask, GPUEmbeddingMetric, GraphEmbeddingMatrix} from './types';
 

@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 import {luma} from '@luma.gl/core/api';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
+import {_resolveLoadFileUrl} from '@luma.gl/engine/api';
 import {PanelManager} from '@deck.gl-community/panels';
 import {InfoBoxPanelContainer} from '../../example-info-box';
 import {makeExampleTabbedPanel, makeHtmlCustomPanel} from '../../example-panels';
@@ -10,8 +11,7 @@ import {GPUGraphDiagnostics} from '../../gpu-graph-diagnostics';
 import {GFS_DURATION, GFS_FIXTURE} from './gfs-data';
 import {GFS_SWEEP, runGfsTrajectories, type GfsRun} from './gfs-run';
 import {GfsView} from './gfs-view';
-import earthUrl from '../../showcase/globe/earth.jpg';
-import mapboxLicense from '../../../modules/graph/test/experimental/simulation/fixtures/MAPBOX-LICENSE.txt?raw';
+import mapboxLicense from '../../../modules/graph/test/gpu-simulation/fixtures/MAPBOX-LICENSE.txt?raw';
 import runSource from './gfs-run.ts?raw';
 import './style.css';
 import './gfs-style.css';
@@ -55,7 +55,7 @@ try {
   const speed = element<HTMLSelectElement>('gfs-speed');
   const exportCsv = element<HTMLButtonElement>('gfs-export');
   const image = new Image();
-  image.src = earthUrl;
+  image.src = _resolveLoadFileUrl('earth.jpg');
   await image.decode();
   const view = new GfsView(element<HTMLCanvasElement>('flow'), image);
   /** Render benchmark results as a real table with explicit measurement boundaries. */

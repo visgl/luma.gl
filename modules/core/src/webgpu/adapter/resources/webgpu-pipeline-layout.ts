@@ -29,6 +29,7 @@ export class WebGPUPipelineLayout extends PipelineLayout {
     const bindGroupEntriesByGroup = this.mapShaderLayoutToBindGroupEntriesByGroup();
 
     this.handle = this.device.handle.createPipelineLayout({
+      ...(props.shaderLayout.usesResourceTable && {usesResourceTable: true}),
       label: props?.id ?? 'unnamed-pipeline-layout',
       bindGroupLayouts: bindGroupEntriesByGroup.map((entries, group) =>
         this.device.handle.createBindGroupLayout({

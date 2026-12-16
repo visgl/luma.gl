@@ -3,12 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, NativeFloat16ArrayConstructor, type Device} from '@luma.gl/core/api';
-import {
-  getGPUDataEvaluator,
-  GPUDataEvaluator,
-  GPUVectorEvaluator,
-  add
-} from '@luma.gl/graph/gpu-simple-graph';
+import {getGPUDataEvaluator, GPUDataEvaluator, GPUVectorEvaluator, add} from '@luma.gl/graph/gpgpu';
 import {GPUData, GPUVector, type GPUVectorFormat} from '@luma.gl/graph/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, test, vi} from 'vitest';

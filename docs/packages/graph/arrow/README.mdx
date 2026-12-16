@@ -114,6 +114,8 @@ adapters append independent batches; packing or merging remains an explicit call
 Readback remains asynchronous and explicit. `GPUVector.format` describes stored GPU bytes;
 Arrow type metadata supports conversion and readback rather than replacing the GPU format.
 
-## Related imports
+## Adapter helpers
 
-- [`@luma.gl/graph/arrow/adapters`](./adapters/README.md) Low-level integration helpers expose Arrow field lookup, validity buffers, and polygon tessellation to adapter authors. Applications can upload and read vectors through the parent [Arrow entry](/docs/packages/graph/arrow).
+Import low-level helpers from `@luma.gl/graph/arrow` alongside the conversion APIs.
+Use `getArrowFieldByPath` for field lookup, `getArrowFixedSizeListRowValidity`
+for row validity, and `tessellateArrowPolygons` for polygon tessellation.

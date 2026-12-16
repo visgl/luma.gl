@@ -40,6 +40,22 @@ and minimum, maximum, and mean payloads are NaN.
 Cross-batch grouping accumulates contributions from every original source batch without repacking
 the source table. `CompiledGPUDataFrameGroupedAggregation.groupCount` exposes the dense domain.
 
+## Share a selection with grouping
+
+Pass the source selection from an earlier query on the same graph to reuse it across consumers.
+For example, group only visible rides that also meet the fare threshold above.
+
+```ts
+graph.add(dataframe.query().filter(column('distance').greaterThan(literal(0))), {id: 'visible'});
+const visible = graph.getContribution<GPUDataFrameQueryContribution>('visible');
+graph.add(grouped, {id: 'visible-groups', filterMask: visible.selectionMask});
+```
+
+The borrowed `uint32` mask must follow the source row order and batch boundaries, including
+empty batches. A nonzero flag selects a row. The group's own predicates and null rules still
+apply. Keep input storage alive through execution. The group result has one row per category,
+so its rows belong to a different domain from this mask.
+
 ## Compute global reductions and explicit histograms
 
 Global reductions support packed `float32`, `sint32`, and `uint32` metric columns:

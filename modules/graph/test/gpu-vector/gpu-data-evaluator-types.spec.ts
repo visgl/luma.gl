@@ -14,7 +14,7 @@ import {
   interleave,
   sequence,
   sqrt
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/gpgpu';
 import type {GPUVector, GPUVectorFormat} from '@luma.gl/graph/api';
 import {test} from 'vitest';
 

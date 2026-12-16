@@ -64,6 +64,12 @@ export class MixedObjectRenderer {
   }
   render(scene: Scene, camera: Camera, framebuffer?: Framebuffer): void {
     if (this.disposed) throw new Error('MixedObjectRenderer is disposed');
+    const target =
+      framebuffer ??
+      this.device
+        .getDefaultCanvasContext()
+        .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!target) return;
     const mesh = scene.getObjectByName('adaptedMesh');
     const nativeMesh = scene.getObjectByName('nativeMesh');
     if (
@@ -132,11 +138,7 @@ export class MixedObjectRenderer {
     const background = scene.background instanceof Color ? scene.background.clone() : new Color();
     if (this.outputColorSpace === 'srgb') background.convertLinearToSRGB();
     const pass = this.device.beginRenderPass({
-      framebuffer:
-        framebuffer ||
-        this.device
-          .getDefaultCanvasContext()
-          .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'}),
+      framebuffer: target,
       clearColor: [background.r, background.g, background.b, 1],
       clearDepth: 1
     });

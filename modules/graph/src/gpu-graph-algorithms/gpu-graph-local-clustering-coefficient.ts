@@ -4,9 +4,10 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import type {Buffer} from '@luma.gl/core/api';
-import {DynamicBuffer} from '../api/dynamic-resources/index';
-import type {GPUData, GPUVector} from '../api/data';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import {DynamicBuffer} from '../api/dynamic-resources/dynamic-buffer';
+import type {GPUData} from '../api/data/gpu-data';
+import type {GPUVector} from '../api/data/gpu-vector';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import {addGPUGraphAlgorithmsLocalClusteringCoefficientToGraphWithDispatchLimit} from './gpu-graph-local-clustering-coefficient-internals';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';
 

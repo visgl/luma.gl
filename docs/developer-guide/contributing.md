@@ -66,13 +66,16 @@ Use Vitest for new coverage, and remove temporary `test.only` calls before commi
 The `test` workflow runs on `merge_group: checks_requested` so GitHub can validate
 queued changes against the current `master` and earlier queue entries. Its concurrency
 key uses the queue ref, keeping independent merge groups separate from PR runs.
+New commits cancel superseded runs on a PR. On master, the active run finishes
+and only the latest pending push waits for it.
 
 Queue runs include three general browser shards, two compute shards, Node tests,
-package builds, GPU presentation, lint, examples, and the website build. Native
-physics runs on PRs that change its inputs and on every master push. The nightly
-physics workflow also runs the two native shards and the full endurance matrix.
-Runs without physics execute the scheduled tests without coverage instrumentation.
-Coveralls receives the complete reports from runs that include physics.
+package builds, GPU presentation, lint, examples, and the website build.
+Master pushes and PRs that touch physics or its dependencies run
+selected physics regressions on Ubuntu using SwiftShader. PRs and merge groups
+run without coverage instrumentation. Master publishes combined browser and Node
+coverage to Coveralls, including the selected physics regressions. The nightly
+and manual physics workflow runs the full regular and endurance suites on one Mac.
 
 After merging the workflow preparation, a repository administrator can enable the queue
 for `master` in Settings → Branches (the existing protection rule), or in a branch ruleset:
@@ -243,7 +246,11 @@ diagnostic. On Linux, an X display is required; use
 without coverage instrumentation. The standard local headless suite includes the
 full-duration specs; release CI uses a separate group that excludes the endurance
 qualification. Scheduled and manually dispatched physics workflows run both the
-regular native physics shards and the full endurance matrix.
+regular native physics suite and the full endurance matrix on the same Mac.
+Master retains 120 Hz coverage for all three stack scenarios and 240 Hz coverage
+for the eight-box stack. Six short 240 Hz heavy-load and offset-stack cases run
+in the nightly and manual endurance group and remain in release and local suites.
+To qualify a branch before merging, dispatch **Physics endurance** on that branch.
 
 #### Benchmarks and visual checks
 
@@ -461,8 +468,8 @@ publishes through OIDC. Monitor the whole workflow through completion.
 The release suite uses `LUMA_TEST_BROWSER_GROUP=release`. It keeps rendering, data processing,
 and ordinary physics correctness checks, while application-scale domino and endurance
 qualification stays in physics CI. Their assertions and thresholds are unchanged. Default local
-tests and PR physics coverage still exercise the domino scenario; the full endurance matrix also
-runs through the scheduled/manual physics workflow. The qualification list lives in
+tests and the scheduled/manual endurance suite exercise the domino scenario.
+The qualification list lives in
 `test/utils/browser-test-groups.ts`.
 
 ### 4. Verify the published release

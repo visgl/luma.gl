@@ -54,9 +54,14 @@ describe('optional CRS planner', () => {
       platform: 'browser',
       external: ['@luma.gl/*']
     });
-    expect(Object.keys(result.metafile!.inputs).some(path => /@math.gl|proj4/.test(path))).toBe(
-      false
-    );
+    // The entry also exposes GPUGraph, whose expression parser imports math.gl SQL.
+    // Planning alone must shed the graph runtime and all math.gl code.
+    const emitted = Object.keys(Object.values(result.metafile!.outputs)[0].inputs);
+    expect(emitted.filter(path => /@math\.gl|proj4|api\/graph\//.test(path))).toEqual([]);
+    const dependencies = Object.keys(result.metafile!.inputs);
+    expect(
+      dependencies.filter(path => /@math\.gl\/geospatial|proj4|simple-graph|\/gpgpu\//.test(path))
+    ).toEqual([]);
     const packageJson = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
     );

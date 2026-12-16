@@ -67,8 +67,8 @@ are illustrative. The field is sampled at evolving 0.25-second intervals. Both p
 to zero at the exact poles. Periodic longitude sampling and wrapped particle
 states preserve trajectories across the antimeridian in all three integrators.
 Trail segments crossing the atlas boundary are drawn on both edges, and the globe
-uses wrapped bilinear sampling to avoid a visible texture seam. Earth imagery reuses
-`examples/showcase/globe/earth.jpg`; no remote data service is required.
+uses wrapped bilinear sampling to avoid a visible texture seam. The Earth texture in
+`public/earth.jpg` is a local copy of the Globe example’s map. It works offline.
 
 Scientific capabilities and remaining qualification work are tracked in the
 [advection roadmap](../../../dev-docs/roadmaps/advection-roadmap.md).
@@ -109,7 +109,7 @@ change the sampled field and are not pure integrator comparisons.
 Reproduce the same sweep without the UI:
 
 ```bash
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-gfs-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-gfs-benchmark.spec.ts
 ```
 
 A local Apple/Metal run found 0.64 m maximum hourly error at the baseline settings,

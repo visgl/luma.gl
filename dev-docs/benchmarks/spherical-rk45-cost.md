@@ -28,5 +28,5 @@ completed horizon respectively); particle, previous and diagnostic buffers total
 196,608 bytes. The tracer uses dense scheduling and one dispatch per call.
 
 ```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false --testNamePattern='adaptive spherical tracing' modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false --testNamePattern='adaptive spherical tracing' modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```

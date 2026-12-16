@@ -11,6 +11,37 @@ precision, native projection operations, and inline shader composition.
 For SQL and analytical queries, see the [GPU DataFrame roadmap](gpu-dataframe-roadmap.md).
 
 
+## GPU Graph API execution plan
+
+This sequence covers the public GPU Graph API. The GPU Core phases below track lower-level
+services and have separate numbering. Keep the existing declarations, named operations and
+expression syntax. Tranche 13 (a functional authoring DSL) is deferred. No active item depends
+on it. Reconsider it only after measuring whether a minimal application can omit unused
+operations and compiler features. Track a single-expression browser bundle alongside run time.
+
+| Tranche | Work | Evidence for completion |
+| --- | --- | --- |
+| 12 | Persistent GPU executables | Stable outputs, atomic rebinding, independent parameter snapshots and measured warm execution |
+| 14 | Type inference | Infer formats, shapes where statically known, inputs, state and outputs through the existing builder. Reject invalid bindings in type tests |
+| 15 | Compiler explanations | Trace logical operations to commands, show transfer causes and explain rejected optimizations |
+| 16 | Whole-graph optimization | Eliminate dead work, fold constants and reuse equivalent pure expressions while preserving side effects |
+| 17 | Advanced fusion | Fuse compatible branches, multiple results and reductions within device limits, with numerical comparisons |
+| 18 | Memory planning | Reuse compatible storage across disjoint lifetimes, report peak bytes and validate ownership |
+| 19 | GPU-resident control flow | Extend conditional execution, iteration and indirect dispatch without host reads |
+| 20 | Compute and rendering | Feed computed resources and draw counts into render passes in one submission |
+| 21 | Graph composition | Compose typed subgraphs, specialize layouts and batch work using named operations |
+| 22 | Incremental execution | Skip unaffected pure nodes using explicit invalidation, keeping state changes observable |
+| 23 | Profiling | Attribute timing, dispatches, allocations and transfers to source operations with opt-in instrumentation |
+| 24 | Streaming | Bound memory across chunked inputs, support backpressure and verify batch boundaries |
+| 25 | Automatic differentiation research | Evaluate feasibility on a small set of existing operations and compare with numerical derivatives before proposing an API |
+| 26 | Comparative benchmarks | Start with tranche 12 and extend across workloads, browsers and devices. Separate CPU latency, GPU time, memory and bundle size |
+
+Start with 12 and the first measurements from 26. Follow with 14 and 15 to make subsequent
+compiler changes testable and explainable. Group 16–18 around compiler optimization, then
+19–20 around GPU-driven rendering. Composition and incremental execution (21–22) can use
+the same operation contracts. Extend profiling and streaming (23–24) as workloads grow.
+Keep 25 exploratory. Repeat 26 throughout development.
+
 ## Node resource declarations and callback access
 
 Named resources already enter the reusable graph through `GPUGraph`. Renderers can use
@@ -113,8 +144,8 @@ consumers.
 | T.2 — Interactive GPU trace policies | Implemented: time windows, process/thread expansion, linked-span focus, ancestor retention, and stable indirect draws | Tranche T.1 plus hierarchy, mask, traversal, and visibility workflows | Policy-only updates reuse one graph with GPU-tested stable masks, row IDs, hierarchy offsets, ancestry, and indirect draws | High | Large |
 | T.3 — Scene-backed trace showcase | Implemented: a bounded live trace explorer combines canonical trace scenes, GPU interactions, picking, resource groups, stable indirect drawing, and command-graph inspection | Tranche T.2 plus existing picking and graph-inspection contracts | Representative traces pan, filter, collapse, focus, and pick without CPU draw selection or graph recompilation | High | Large |
 | 7.1 — Dependency audit and API freeze | Freeze names, ownership, failures, capacities, submission, and package graph | Phase 6 exits and two consumers per graduation candidate | Acyclic dependency report and owner for every public resource boundary | High | Medium |
-| 7.2 — Scheduling-core extraction | Extract an engine-independent compute runtime beneath engine in `@luma.gl/graph/gpu-simple-graph` | Tranche 7.1 | Graph scheduling no longer imports engine; all repository imports use the final owner | High | Large |
-| 7.3 — Adapter and algorithm migration | Keep primitive data and algorithms in `@luma.gl/graph/gpu-simple-graph`; layer engine and table/model adapters above it | Tranche 7.2 | Package tests enforce dependency direction and examples use final owners | High | Large |
+| 7.2 — Scheduling-core extraction | Extract an engine-independent compute runtime beneath engine in `@luma.gl/graph/api` | Tranche 7.1 | Graph scheduling no longer imports engine; all repository imports use the final owner | High | Large |
+| 7.3 — Adapter and algorithm migration | Keep primitive data and algorithms in `@luma.gl/graph/api`; layer engine and table/model adapters above it | Tranche 7.2 | Package tests enforce dependency direction and examples use final owners | High | Large |
 | 7.4 — Documentation and graduation | Stable docs, release notes, and experimental-removal criteria | Tranche 7.3 | API reports and links pass; obsolete experimental exports are absent | High | Medium |
 
 ### Recommended execution order
@@ -604,7 +635,7 @@ consumers use the same storage contract.
 **Entry dependencies:** Phases 1–6 have stable failure, ownership, extension, and package-boundary
 contracts, and every candidate abstraction has at least two independent consumers.
 
-Extract the table-independent scheduling core beneath engine in `@luma.gl/graph/gpu-simple-graph`, keep primitive
+Extract the table-independent scheduling core beneath engine in `@luma.gl/graph/api`, keep primitive
 GPU data, graph structures, algorithms, and reusable workflows there, and layer engine resource
 adapters plus private table/model integrations above it. Keep Arrow conversion and readback adapters
 in `@luma.gl/graph/arrow`. Audit `DrawCommandBuffer` and split its core from rendering integration if that
@@ -625,7 +656,7 @@ submission boundary.
 
 #### Tranche 7.2 — Scheduling-core extraction
 
-Extract the table-independent command-graph runtime beneath engine in `@luma.gl/graph/gpu-simple-graph`, limited to
+Extract the table-independent command-graph runtime beneath engine in `@luma.gl/graph/api`, limited to
 buffers, textures, passes, generic graph views, scheduling, hazards, and allocation. Move engine
 resource and model adapters above that runtime, and remove direct engine imports from graph
 scheduling.
@@ -637,7 +668,7 @@ compatibility export preserves the former path.
 #### Tranche 7.3 — Adapter and algorithm migration
 
 Keep primitive GPU data, graph structures, optional algorithms, and reusable workflow builders in
-`@luma.gl/graph/gpu-simple-graph`; keep higher-level tables and rendering models in private experimental subpaths;
+`@luma.gl/graph/api`; keep higher-level tables and rendering models in private experimental subpaths;
 and retain Arrow conversion, upload, and readback helpers in `@luma.gl/graph/arrow`. Split
 `DrawCommandBuffer` rendering integration if necessary to preserve that direction.
 

@@ -188,6 +188,27 @@ it('OrbitControls consumes wheel gestures and keeps zoom inside configured bound
   void 0;
 });
 
+it('OrbitControls can leave ordinary scrolling to the page while accepting Command and Ctrl zoom', () => {
+  const canvas = makeTestCanvas();
+  let preventedWheelCount = 0;
+  const controls = new OrbitControls(canvas, {distance: 10, wheelZoomRequiresModifier: true});
+  const wheelEvent = {deltaY: 100, preventDefault: () => preventedWheelCount++};
+
+  canvas.dispatchTestEvent('wheel', wheelEvent);
+  expect(controls.distance).toBe(10);
+  expect(preventedWheelCount).toBe(0);
+
+  canvas.dispatchTestEvent('wheel', {...wheelEvent, metaKey: true});
+  const distanceAfterCommand = controls.distance;
+  expect(distanceAfterCommand).toBeGreaterThan(10);
+
+  canvas.dispatchTestEvent('wheel', {...wheelEvent, ctrlKey: true});
+  expect(controls.distance).toBeGreaterThan(distanceAfterCommand);
+  expect(preventedWheelCount).toBe(2);
+
+  controls.destroy();
+});
+
 it('OrbitControls optionally pans its target while shift-dragging', () => {
   const canvas = makeTestCanvas();
   const controls = new OrbitControls(canvas, {

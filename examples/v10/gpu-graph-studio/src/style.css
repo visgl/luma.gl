@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: MIT */
+/* SPDX-FileCopyrightText: Copyright (c) vis.gl contributors */
+.graph-studio{
+ --line:#293448;--mint:#58e6c1;--dim:#9daec5;
+ container-type:inline-size;max-width:1240px;margin:auto;background:#101724;color:#edf4ff;
+ font:14px/1.45 system-ui,sans-serif;
+ & *{box-sizing:border-box}
+ & fieldset{min-width:0;padding:0;border:0;margin:0}
+ & .toolbar,& [data-path],& [data-tabs],& .options{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ & .toolbar{padding:14px 20px;border-bottom:1px solid var(--line)}
+ & b{font-size:20px;margin-right:auto;letter-spacing:-.6px}
+ & i{color:var(--mint);font:26px system-ui;vertical-align:middle;margin-right:5px}
+ & button,& input,& select{font:inherit;color:inherit;background:#192337;border:1px solid #34435d;border-radius:6px;padding:7px 11px;min-width:0;accent-color:var(--mint)}
+ & button,& select{cursor:pointer}
+ & button:hover,& button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#153034}
+ & button.primary{background:var(--mint);color:#091925;font-weight:bold;padding-inline:18px}
+ & :disabled{opacity:.55}
+ & [role=status]{padding:7px 20px;background:#10232b;color:var(--mint);font:12px/1.6 monospace;overflow-wrap:anywhere}
+ & .error{color:#ffba99;background:#391e21}
+ & .work{display:grid;grid-template-columns:36% 64%}
+ & .editor{border-right:1px solid var(--line);padding:18px 20px}
+ & .caption{font:bold 12px/1.5 monospace;letter-spacing:1.4px;color:var(--dim)}
+ & [data-source]{color:var(--mint);font:14px/1.6 monospace}
+ & small{display:block;white-space:pre-line;color:var(--dim);margin-top:9px;font-size:12px}
+ & [data-source] label{display:block;margin-top:10px}
+ & [data-source] input{display:block;width:100%;color:#e2e7ff;background:#090f1b;margin-top:4px;padding:8px}
+ & .parameters{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-block:16px}
+ & .parameters label{display:flex;align-items:center;justify-content:space-between;color:var(--dim)}
+ & .parameters :is(input,select){width:58%;padding:5px;color:white}
+ & .options{font-size:12px;color:#c0ccde}
+ & .display{min-width:0;display:flex;flex-direction:column;justify-content:space-between;background:#070d16}
+ & .display .caption{padding:18px 20px 0}
+ & [data-label]{float:right;color:var(--mint);letter-spacing:0}
+ & canvas{width:100%;display:block;max-height:420px;object-fit:contain}
+ & [data-path]{justify-content:center;padding:10px 4px 16px;color:#8395b3;font:14px monospace}
+ & [data-path] button{padding:7px 16px;color:#e4edff}
+ & [data-stats]{display:grid;grid-template-columns:repeat(6,1fr);border-block:1px solid var(--line);color:var(--dim);font-size:12px}
+ & [data-stats] div{padding:12px 18px;border-right:1px solid var(--line)}
+ & [data-stats] strong{display:block;color:white;font:18px/1.5 monospace}
+ & [data-stats] div:last-child strong{color:var(--mint)}
+ & [data-tabs]{padding:14px 18px 8px}
+ & [data-panel]{max-height:340px;overflow:auto;padding:0 20px 16px}
+ & .record{display:grid;grid-template-columns:minmax(120px,19%) 1fr;gap:12px;border-bottom:1px solid var(--line);font:13px/1.6 monospace;padding:8px;color:#bccce3;overflow-wrap:anywhere}
+ & .selected{color:var(--mint);background:#112a31}
+ & pre,& output{white-space:pre-wrap;font:13px/1.65 monospace;color:#bccce3;background:#070d16;padding:14px}
+ & meter{width:100%}
+ & [data-sample]{padding:0 20px 16px}
+ & output{display:block;margin-top:8px}
+ & output:empty{display:none}
+}
+@container (max-width:900px){
+ .graph-studio .work{grid-template-columns:43% 57%}
+ .graph-studio [data-stats] div{padding:8px}
+ .graph-studio [data-path] button{padding:6px}
+ .graph-studio .editor{padding:12px}
+}
+@container (max-width:700px){
+ .graph-studio .work{display:flex;flex-direction:column-reverse}
+ .graph-studio [data-stats]{grid-template-columns:repeat(3,1fr)}
+ .graph-studio .toolbar b{width:100%}
+ .graph-studio .record{grid-template-columns:1fr;gap:3px}
+ .graph-studio [data-label]{display:block;float:none}
+}
+.graph-studio .distribution {display:flex;gap:3px;align-items:end;height:48px;margin:14px 0 4px}
+.graph-studio .distribution span{flex:1;background:var(--mint)}
+
+.graph-studio .lifetimes>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,2fr) minmax(0,1fr);gap:10px;align-items:center;padding:5px 8px;font:12px/1.4 monospace;overflow-wrap:anywhere}
+.graph-studio .lifetimes>div>div{background:#202e43;border-radius:3px}
+.graph-studio .lifetimes>div>div>span{display:block;height:10px;border-radius:3px}
+.graph-studio .lifetimes .scratch{background:var(--mint)}
+.graph-studio .lifetimes .imported{background:#889bff}

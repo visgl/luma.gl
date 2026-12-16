@@ -20,6 +20,8 @@ export type OrbitControlsProps = {
   enabled?: boolean;
   enableRotate?: boolean;
   enableZoom?: boolean;
+  /** Require Command or Ctrl for wheel zoom. Two-finger touch zoom still works. */
+  wheelZoomRequiresModifier?: boolean;
   enablePan?: boolean;
   /** Modifier for mouse panning when enablePan is true. Meta is Command on macOS. */
   panModifier?: 'shift' | 'meta' | 'ctrl' | 'alt';
@@ -49,6 +51,7 @@ const DEFAULT_PROPS: ResolvedOrbitControlsProps = {
   enabled: true,
   enableRotate: false,
   enableZoom: true,
+  wheelZoomRequiresModifier: false,
   enablePan: false,
   panModifier: 'shift',
   panSpeed: 0.0018,
@@ -341,7 +344,11 @@ export class OrbitControls {
   }
 
   private readonly handleWheel = (event: WheelEvent): void => {
-    if (!this.props.enabled || !this.props.enableZoom) {
+    if (
+      !this.props.enabled ||
+      !this.props.enableZoom ||
+      (this.props.wheelZoomRequiresModifier && !event.metaKey && !event.ctrlKey)
+    ) {
       return;
     }
     event.preventDefault();

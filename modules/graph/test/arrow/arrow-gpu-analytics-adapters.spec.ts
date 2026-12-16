@@ -5,7 +5,7 @@
 import {compileDataFrameQueryForTest} from '../gpu-dataframe/compile-dataframe-test-query';
 import {makeGPUAnalyticsTableFromArrowTable} from '@luma.gl/graph/arrow';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {type GPUVector} from '@luma.gl/graph/api';
 import {
   GPUDataFrame,

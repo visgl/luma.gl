@@ -28,6 +28,8 @@ import type {CompositeShaderType, VariableShaderType, AttributeShaderType} from 
  * ```
  */
 export type ShaderLayout = {
+  /** Experimental WebGPU render pipelines that access the pass sampling table. */
+  usesResourceTable?: boolean;
   /** All attributes, their locations, and basic type information. Also an auto-deduced step mode */
   attributes: AttributeDeclaration[];
   /** All binding points (textures, samplers, uniform buffers) with their locations and type */

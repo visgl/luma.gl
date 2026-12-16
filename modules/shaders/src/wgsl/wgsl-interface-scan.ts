@@ -24,7 +24,6 @@ export type ScanWGSLInterfaceOptions = {
 
 type WGSLToken = {
   value: string;
-  index: number;
 };
 
 type WGSLFunction = {
@@ -79,10 +78,30 @@ function tokenizeWGSL(source: string): WGSLToken[] {
   const maskedSource = maskWGSLComments(source);
   const tokenPattern = /[A-Za-z_][A-Za-z0-9_]*|(?:0[xX][0-9A-Fa-f]+|\d+)|[@(){}<>\[\]:,;=]/g;
   const tokens: WGSLToken[] = [];
-  let match = tokenPattern.exec(maskedSource);
-  while (match) {
-    tokens.push({value: match[0], index: match.index});
-    match = tokenPattern.exec(maskedSource);
+  const braces = /[{}]/g;
+  let inFunctionSignature = false;
+  for (
+    let match = tokenPattern.exec(maskedSource);
+    match;
+    match = tokenPattern.exec(maskedSource)
+  ) {
+    tokens.push({value: match[0]});
+    if (match[0] === 'fn') {
+      inFunctionSignature = true;
+    } else if (inFunctionSignature && match[0] === '{') {
+      // Keep the signature and the outer braces. The interface never reads statements.
+      inFunctionSignature = false;
+      braces.lastIndex = tokenPattern.lastIndex;
+      let depth = 1;
+      while (depth) {
+        const brace = braces.exec(maskedSource);
+        // Leave the unmatched opening brace for getBraceDepths to reject.
+        if (!brace) return tokens;
+        depth += brace[0] === '{' ? 1 : -1;
+      }
+      tokens.push({value: '}'});
+      tokenPattern.lastIndex = braces.lastIndex;
+    }
   }
   return tokens;
 }

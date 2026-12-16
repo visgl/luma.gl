@@ -174,6 +174,6 @@ on how many rows share a group.
 
 ## Semantic graph operation
 
-Use [`GPUGraphGroupAggregation`](../api/gpu-graph-cookbook.md#grouped-aggregation-and-scalar-reduction)
+Use [`gpuGroupAggregate`](../api/gpu-graph-cookbook.md#grouped-aggregation-and-scalar-reduction)
 for named logical inputs and operation-defined results in `GPUGraph`. It lowers to
 this primitive and preserves its statistics, masks, chunking, and numerical behavior.

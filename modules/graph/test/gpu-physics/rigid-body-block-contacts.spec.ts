@@ -1,21 +1,14 @@
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
-import {registerStackQualification} from './rigid-body-stack-qualification';
-import {STACK_QUALIFICATION_SCENARIOS} from './rigid-body-stack-scenarios';
 
-for (const scenario of Object.values(STACK_QUALIFICATION_SCENARIOS)) {
-  registerStackQualification(scenario, {
-    durationSeconds: 2,
-    contactSolver: 'block',
-    iterations: 24
-  });
-}
-
+import {registerStackRegressions} from './rigid-body-stack-qualification';
 import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPURigidBodyWorld} from '../../src/gpu-physics';
+
+registerStackRegressions('block', 'regular');
 
 it.for([true, false])(
   'retains compound static friction with block contacts, compact=%s',

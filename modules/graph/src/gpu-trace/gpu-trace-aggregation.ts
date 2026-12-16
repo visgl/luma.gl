@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {GPUCommandGraph, GPUGraphDataView, GPUGraphVectorView} from '../gpu-core/gpu-command-graph';
+import {
+  GPUCommandGraph,
+  GPUGraphDataView,
+  GPUGraphVectorView
+} from '../api/graph/commands/gpu-command-graph';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
-} from '../gpu-core/gpu-group-aggregation';
+} from '../gpu-primitives/gpu-group-aggregation';
 
 /** One packed canonical column or ordered chunks preserving canonical row order. */
 export type GPUTraceAggregationColumn<T extends 'uint32' | 'float32'> =

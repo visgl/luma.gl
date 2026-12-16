@@ -90,7 +90,7 @@ aggregation. A UI can sample only the four-word summary.
 
 Scoring, summary reduction, and stable maximum selection publish invocation bounds to the command
 graph. `maximumRowsPerPass` optionally turns each source chunk and full-output reduction into
-smaller resumable nodes. Applications can combine that with `compiledGraph.createExecution(...)`,
+smaller resumable nodes. Applications can combine that with `createGPUCommandGraphExecution(compiledGraph, ...)`,
 submit one bounded step at a time, and cancel between steps without exposing partial results as a
 completed analysis.
 

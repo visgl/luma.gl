@@ -174,6 +174,18 @@ application WGSL, inactive conditional branches are removed, and
 `@binding(auto)` declarations are assigned concrete binding numbers before WebGPU
 reflection.
 
+Each assembly assigns slots independently. Identical inputs produce the same
+assignments regardless of earlier calls. After preprocessing, the assembler
+reserves application bindings and all active explicit module bindings. It then
+allocates automatic module bindings in resolved dependency and declaration
+order, skipping occupied slots. A module's `firstBindingSlot` is a starting
+hint. Group 0 reserves slots 0 through 99 for the application.
+
+Changing module order or enabling a conditional texture can move another
+resource to a different slot. Bind resources by name or read the returned
+`bindingAssignments` for that shader. Use explicit numeric bindings when a
+layout requires fixed locations.
+
 ## Injection Targets And Injections
 
 Callable injection targets are deliberate extension points called by application shader code. The

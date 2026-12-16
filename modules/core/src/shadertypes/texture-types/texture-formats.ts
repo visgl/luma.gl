@@ -146,8 +146,7 @@ export type TextureFeature =
   | 'norm16-webgl'
   | 'norm16-renderable-webgl'
   | 'snorm16-renderable-webgl'
-  | 'float32-filterable'
-  | 'float16-filterable-webgl';
+  | 'float32-filterable';
 
 /** Chrome-specific extensions. Expected to eventually become standard features. */
 export type ChromeExperimentalTextureFeature =

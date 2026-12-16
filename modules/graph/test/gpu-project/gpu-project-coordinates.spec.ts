@@ -4,8 +4,8 @@
 
 import {Buffer} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph} from '../../src/gpu-core/gpu-graph';
-import {gpuExpression} from '../../src/gpu-core/gpu-expression-operation';
+import {GPUGraph} from '../../src/api/graph/gpu-graph';
+import {gpuExpression} from '../../src/api/graph/expressions/gpu-expression-operation';
 import {GPUData, GPUVector} from '@luma.gl/graph/api';
 import {compileProjectionProgram, gpuProjectCoordinates} from '@luma.gl/graph/gpu-project';
 import {expect, it, vi} from 'vitest';
@@ -66,7 +66,7 @@ it.for([
   const readback = device.createBuffer({byteLength: 24, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   try {
     expect(compiled.supportsCallerOwnedEncoding).toBe(true);
-    const execution = compiled.prepare({inputs: {positions: input}});
+    const execution = compiled.createInvocation({inputs: {positions: input}});
     try {
       expect(execution.outputs.x.data.map(chunk => chunk.length)).toEqual([2, 1]);
       expect(execution.outputs.validity.data.map(chunk => chunk.length)).toEqual([2, 1]);

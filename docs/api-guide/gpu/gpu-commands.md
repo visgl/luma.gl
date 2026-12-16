@@ -1,3 +1,4 @@
+import {PassInlineExample} from '@site/src/components/docs/pass-inline-example';
 import {DocumentationBadge, DocumentationBadges} from '@site/src/components/docs/documentation-badges';
 import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 
@@ -6,6 +7,10 @@ import {CoreDocsTabs} from '@site/src/components/docs/core-docs-tabs';
 <CoreDocsTabs group="commands" active="command-encoding" />
 
 A command encoder records ordered GPU work. Draw inside a render pass, dispatch inside a compute pass, and record transfers outside either pass. End each pass before using its results in the next one.
+
+The first pass draws a circle in front of the second pass’s diamond. Turn off **Keep color** while keeping depth. The invisible circle still blocks part of the diamond. Clear depth as well to reveal the whole diamond.
+
+<PassInlineExample />
 
 ## Draw to a canvas
 
@@ -151,17 +156,14 @@ Use `device.createPresentationContext()` when one device must present to several
 const leftPresentationContext = device.createPresentationContext({canvas: leftCanvas});
 const rightPresentationContext = device.createPresentationContext({canvas: rightCanvas});
 
-const leftFramebuffer = leftPresentationContext.getCurrentFramebuffer();
-const leftRenderPass = device.beginRenderPass({framebuffer: leftFramebuffer});
-// draw left view
-leftRenderPass.end();
-leftPresentationContext.present();
-
-const rightFramebuffer = rightPresentationContext.getCurrentFramebuffer();
-const rightRenderPass = device.beginRenderPass({framebuffer: rightFramebuffer});
-// draw right view
-rightRenderPass.end();
-rightPresentationContext.present();
+for (const context of [leftPresentationContext, rightPresentationContext]) {
+  const framebuffer = context.getCurrentFramebuffer();
+  if (!framebuffer) continue;
+  const pass = device.beginRenderPass({framebuffer});
+  // Draw this view.
+  pass.end();
+  context.present();
+}
 ```
 
 ## High-dynamic-range presentation

@@ -12,3 +12,9 @@ sidebar_custom_props:
 import {PacketSprayingExample} from '@site/src/examples';
 
 <PacketSprayingExample />
+
+### Follow one packet
+
+In [the application](https://github.com/visgl/luma.gl/blob/master/examples/showcase/packet-spraying/app.ts), start at `onRender`. Follow the packet positions through the instance buffers and the scene color pass. Then trace how bloom spreads the brightest colors into nearby pixels.
+
+[The shaders](https://github.com/visgl/luma.gl/blob/master/examples/showcase/packet-spraying/shaders.ts) share a common WGSL prelude. Compare `EMISSIVE_WGSL_SHADER` with `GLASS_WGSL_SHADER` to see how the light source and the glass use the same camera.

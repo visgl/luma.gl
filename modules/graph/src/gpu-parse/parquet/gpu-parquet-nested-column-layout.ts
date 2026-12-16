@@ -7,19 +7,19 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../../gpu-core/gpu-command-graph';
-import {GPUFlagOffsets} from '../../gpu-core/gpu-flag-offsets';
-import {GPUSegmentOffsets} from '../../gpu-core/gpu-segment-offsets';
+} from '../../api/graph/commands/gpu-command-graph';
+import {GPUFlagOffsets} from '../../gpu-primitives/gpu-flag-offsets';
+import {GPUSegmentOffsets} from '../../gpu-primitives/gpu-segment-offsets';
 import {
   createTransientView as createGraphTransientView,
   getViewElementOffset,
   validateMatchingVectorTopology,
   validatePackedUint32View
-} from '../../gpu-core/graph-data-view-utils';
+} from '../../api/graph/utils/graph-data-view-utils';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../../gpu-core/gpu-dispatch-utils';
+} from '../../api/graph/commands/gpu-dispatch-utils';
 
 const WORKGROUP_SIZE = 256;
 

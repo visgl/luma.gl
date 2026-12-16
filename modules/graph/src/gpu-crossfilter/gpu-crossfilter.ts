@@ -8,24 +8,25 @@ import {
   GPUCommandGraph,
   GPUGraphVectorView,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   GPUGroupAggregation,
   type GPUGroupAggregationOperation
-} from '../gpu-core/gpu-group-aggregation';
+} from '../gpu-primitives/gpu-group-aggregation';
 import {
   GPUHistogram,
   type GPUHistogramDomain,
   type GPUHistogramEdges
-} from '../gpu-core/gpu-histogram';
-import {GPUMask} from '../gpu-core/gpu-mask';
-import {GPUVisibilityWorkflow} from '../gpu-core/gpu-visibility-workflow';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+} from '../gpu-primitives/gpu-histogram';
+import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPURowSelection} from '../api/scene/gpu-row-selection';
+import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   GPUCrossfilterSelection,
   type GPUCrossfilterDimension,
@@ -408,9 +409,22 @@ export class GPUCrossfilter<Parameters = void> {
   ): void {
     const selectionMask = mask ?? this.createAllRowsMask(view.id);
     this.viewMasks.set(view.id, selectionMask);
+    const id = `${this.id}/view/${view.id.length}:${view.id}`;
+    // Wider count views retain the visibility workflow's first-word write contract.
+    if (
+      view.count.length === 1 &&
+      !view.sourceIds &&
+      view.firstSourceIndex === undefined &&
+      !view.outputMask
+    ) {
+      this.graph.add(
+        new GPURowSelection({id, mask: selectionMask, indices: view.output, count: view.count})
+      );
+      return;
+    }
     this.graph.add(
       new GPUVisibilityWorkflow({
-        id: `${this.id}/view/${view.id.length}:${view.id}`,
+        id,
         predicates: [{kind: 'selection', mask: selectionMask}],
         output: view.output,
         count: view.count,

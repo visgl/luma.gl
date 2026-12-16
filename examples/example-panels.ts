@@ -59,6 +59,12 @@ const EXAMPLE_PANEL_STYLE = `
   color: var(--luma-example-text, rgb(226, 232, 240));
   color-scheme: dark;
 }
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] {
+  min-width: 0 !important;
+}
+[${EXAMPLE_PANEL_HOST_ATTRIBUTE}] [data-setting-row-for] input[type='range'] + input[type='number'] {
+  width: 60px !important;
+}
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] > label,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] button,
 [${EXAMPLE_SETTINGS_PANEL_ATTRIBUTE}] [data-setting-row-for] input[type='number'],
@@ -127,7 +133,14 @@ export function renderExamplePanel(hostElement: HTMLElement, panel: Panel | null
       }
     });
     if (!mounted) {
-      const container = new BoxPanelContainer({title, panel: content, collapsible: true});
+      // Leave the scene visible on narrow screens until the user opens its controls.
+      const container = new BoxPanelContainer({
+        title,
+        panel: content,
+        collapsible: true,
+        defaultOpen:
+          !hostElement.hasAttribute('data-collapse-on-small-screens') || window.innerWidth >= 1024
+      });
       const resize = () => container.onViewportChange();
       mounted = {container, resize};
       standalonePanelContainers.set(hostElement, mounted);
@@ -241,14 +254,21 @@ function ExampleSourcePanelContent({
   }, []);
 
   useEffect(() => {
-    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths();
+    // Presets can share an implementation even when their gallery URLs differ.
+    const sourceRoot = sourcePanelRef.current
+      ?.closest('[data-example-source-root]')
+      ?.getAttribute('data-example-source-root');
+    const sourcePaths = explicitSourcePaths ?? getCurrentExampleSourcePaths(sourceRoot);
     if (sourcePaths.length === 0) {
       setSourceResult({error: 'Unable to determine source code path.'});
       return;
     }
 
     const abortController = new AbortController();
-    void fetchCurrentExampleSource(sourcePaths, abortController.signal)
+    const configuredBasePath = sourcePanelRef.current
+      ?.closest('[data-example-source-base-url]')
+      ?.getAttribute('data-example-source-base-url');
+    void fetchCurrentExampleSource(sourcePaths, abortController.signal, configuredBasePath)
       .then(file => setSourceResult(file))
       .catch(error => {
         if (!abortController.signal.aborted) {
@@ -341,7 +361,13 @@ function isWebsiteExample(): boolean {
   return typeof window !== 'undefined' && Boolean((window as Window & {website?: boolean}).website);
 }
 
-function getCurrentExampleSourcePaths(): string[] {
+function getCurrentExampleSourcePaths(sourceRoot?: string | null): string[] {
+  if (sourceRoot) {
+    return /\.[cm]?[jt]sx?$/.test(sourceRoot)
+      ? [sourceRoot]
+      : [`${sourceRoot}/app.ts`, `${sourceRoot}/app.tsx`];
+  }
+
   if (typeof window === 'undefined') {
     return [];
   }
@@ -363,10 +389,13 @@ function getCurrentExampleSourcePaths(): string[] {
 
 async function fetchCurrentExampleSource(
   sourcePaths: readonly string[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  configuredBasePath?: string | null
 ): Promise<{path: string; source: string}> {
   const examplesPathIndex = window.location.pathname.indexOf(EXAMPLES_PATH_PREFIX);
-  const websiteBasePath = window.location.pathname.slice(0, examplesPathIndex + 1);
+  const websiteBasePath =
+    configuredBasePath ??
+    (examplesPathIndex < 0 ? '/' : window.location.pathname.slice(0, examplesPathIndex + 1));
 
   for (const sourcePath of sourcePaths) {
     const response = await fetch(`${websiteBasePath}example-assets/${sourcePath}`, {signal});

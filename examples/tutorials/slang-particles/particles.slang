@@ -55,7 +55,7 @@ VertexOutput vertexMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID
   output.coordinates = corner;
   float phase = particle.position.w*6.283 + length(particle.velocity.xyz)*2.0;
   output.color = 0.55 + 0.45*cos(float3(phase,phase+2.1,phase+4.2));
-  output.color *= 0.18 + particle.velocity.w*0.12;
+  output.color *= 0.42 + particle.velocity.w*0.32;
   return output;
 }
 [shader("fragment")]

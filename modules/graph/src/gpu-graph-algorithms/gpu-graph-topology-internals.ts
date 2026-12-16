@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
-import {addGPUCommandNodes} from '../gpu-core/gpu-command-node';
+import {addGPUCommandNodes} from '../api/graph/commands/gpu-command-node';
 import {
   getGraphAlgorithmDispatch,
   type GraphAlgorithmBinding
@@ -12,14 +12,14 @@ import type {
   GPUCommandGraph,
   GPUGraphDataView,
   GPUGraphVectorView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   type GPUBoundedDispatchLayout,
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource
-} from '../gpu-core/gpu-dispatch-utils';
-import {getGPUScanCommandNodesWithDispatchLimit, GPUScan} from '../gpu-core/gpu-scan';
-import {createTransientView, getViewElementOffset} from '../gpu-core/graph-data-view-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
+import {getGPUScanCommandNodesWithDispatchLimit, GPUScan} from '../gpu-primitives/gpu-scan';
+import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import type {GPUGraphAlgorithmsAdjacency, GPUGraphAlgorithmsTopology} from './gpu-graph-topology';
 
 const TOPOLOGY_WORKGROUP_SIZE = 256;

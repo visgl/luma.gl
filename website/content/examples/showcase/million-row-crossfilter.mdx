@@ -33,7 +33,7 @@ GPUCommandGraph ---- reusable execution
       +---- categorical cohorts
 ```
 
-Each crossfilter dimension evaluates its current range or rectangular bounds into a source-aligned GPU mask. `GPUCrossfilter` combines those masks, updates linked histograms and grouped summaries, and publishes compacted stable source-row identifiers on one reusable `GPUCommandGraph`. The map and scatterplot draw directly from the shared source buffers and selection mask, preserving dimmed context around matching rows.
+Each crossfilter dimension evaluates its current range or rectangular bounds into a source-aligned GPU mask. `GPUCrossfilter` combines those masks, updates linked histograms and grouped summaries, and publishes compacted stable source-row identifiers on one reusable `GPUCommandGraph`. The map uses the mask to dim excluded rows. The scatterplot draws only matching rows. It fetches the original columns through compacted row indices and reads the instance count directly from the GPU-written indirect command. The dashboard samples the same count for display.
 
 Histogram and categorical views exclude their own selection when presenting an available distribution. This preserves familiar crossfilter interaction: dragging a histogram brush keeps the surrounding population visible while the map, scatterplot, and unrelated distributions update immediately.
 

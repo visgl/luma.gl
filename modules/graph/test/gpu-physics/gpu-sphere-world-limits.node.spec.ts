@@ -5,7 +5,7 @@
 import {expect, test, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUSphereWorld} from '../../src/gpu-physics';
 
 test('GPUSphereWorld rejects oversized storage before adding graph resources', () => {

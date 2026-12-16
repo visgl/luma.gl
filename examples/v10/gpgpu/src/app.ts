@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {luma, type Device} from '@luma.gl/core/api';
-import {cleanEvaluate, GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {cleanEvaluate, GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {makeShowcaseData} from './arrow-data';
@@ -34,8 +34,8 @@ export type GPGPUShowcaseHandle = {
 export type GPGPUShowcaseProps = {
   /** Reuse a caller-owned device, such as the device selected by the website DeviceTabs. */
   device?: Device;
-  /** Route expression evaluation through GPUSimpleGraph. */
-  useSimpleGraph?: boolean;
+  /** Route expression evaluation through GPUGraph. */
+  useCompiledGraph?: boolean;
 };
 
 export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUShowcaseHandle {
@@ -47,7 +47,8 @@ export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUSh
   const ownsEvaluationDevice = !props.device;
   const elements = getRenderedTableElements();
   const expressionElements = getExpressionElements();
-  const requestedExpression = getRequestedExpression();
+  const requestedExpression =
+    getRequestedExpression() ?? (props.useCompiledGraph ? 'length(fround(coordinates))' : null);
   let animationFrameId: number | null = null;
   let isDestroyed = false;
   let renderer: VirtualGPUTableRenderer | null = null;
@@ -101,7 +102,7 @@ export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUSh
       return;
     }
 
-    const rowCount = getRequestedRowCount(props.useSimpleGraph ? 100_000 : DEFAULT_ROW_COUNT);
+    const rowCount = getRequestedRowCount(props.useCompiledGraph ? 100_000 : DEFAULT_ROW_COUNT);
     const startedAt = performance.now();
     const data = makeShowcaseData(rowCount);
     updateMetadata({
@@ -127,7 +128,7 @@ export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUSh
         sourceColumns: data.columns,
         expressionInputs: data.expressionInputs,
         evaluationDevicePromise,
-        useSimpleGraph: props.useSimpleGraph ?? false,
+        useCompiledGraph: props.useCompiledGraph ?? false,
         persistExpression: true
       });
     };
@@ -141,7 +142,7 @@ export function initializeGPGPUShowcase(props: GPGPUShowcaseProps = {}): GPGPUSh
         sourceColumns: data.columns,
         expressionInputs: data.expressionInputs,
         evaluationDevicePromise,
-        useSimpleGraph: props.useSimpleGraph ?? false,
+        useCompiledGraph: props.useCompiledGraph ?? false,
         persistExpression: false
       });
     }
@@ -167,7 +168,7 @@ async function runExpression({
   sourceColumns,
   expressionInputs,
   evaluationDevicePromise,
-  useSimpleGraph,
+  useCompiledGraph,
   persistExpression
 }: {
   expression: string;
@@ -176,7 +177,7 @@ async function runExpression({
   sourceColumns: Parameters<VirtualGPUTableRenderer['setColumns']>[0];
   expressionInputs: Parameters<typeof evaluateExpression>[1];
   evaluationDevicePromise: Promise<Device>;
-  useSimpleGraph: boolean;
+  useCompiledGraph: boolean;
   persistExpression: boolean;
 }): Promise<void> {
   let evaluationStartedAt: number | null = null;
@@ -192,8 +193,8 @@ async function runExpression({
     evaluationStartedAt = performance.now();
     messageElement.textContent = 'Evaluating expression...';
     const device = await evaluationDevicePromise;
-    const graphResult = useSimpleGraph
-      ? await (await import('./simple-graph-expression')).evaluateSimpleGraphExpression(
+    const graphResult = useCompiledGraph
+      ? await (await import('./graph-expression')).evaluateGraphExpression(
           device,
           trimmedExpression,
           expressionInputs
@@ -201,7 +202,7 @@ async function runExpression({
       : null;
     const output = graphResult?.output ?? evaluateExpression(trimmedExpression, expressionInputs);
     const graphNodeCount = graphResult?.nodeCount ?? null;
-    if (!useSimpleGraph) {
+    if (!useCompiledGraph) {
       await cleanEvaluate(device, {...expressionInputs, output});
     }
 

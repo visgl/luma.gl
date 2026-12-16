@@ -1,4 +1,5 @@
-import {cpSync, mkdirSync, readdirSync, rmSync, statSync} from 'node:fs';
+import {cpSync, writeFileSync, mkdirSync, readdirSync, rmSync, statSync} from 'node:fs';
+import {getExampleProject} from './example-project.mjs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -42,6 +43,11 @@ const SKIPPED_EXAMPLE_DIRECTORIES = new Set([
   path.join('showcase', 'scene')
 ]);
 const EXAMPLE_SOURCE_FILE_NAMES = new Set(['app.ts', 'app.tsx', 'index.html', 'package.json']);
+const ADDITIONAL_EXAMPLE_SOURCE_PATHS = new Set([
+  path.join('experimental', 'shadow-map', 'shadow-scene.ts'),
+  path.join('experimental', 'shadow-map', 'shadow-glsl.ts'),
+  path.join('experimental', 'shadow-map', 'contact-refinement.ts')
+]);
 
 function syncExampleAssets() {
   mkdirSync(outputDirectory, {recursive: true});
@@ -50,6 +56,22 @@ function syncExampleAssets() {
   let unchangedAssetCount = 0;
   let removedAssetCount = 0;
   const assetPaths = new Set();
+
+  const projectFiles = new Set();
+  for (const group of readdirSync(examplesDirectory, {withFileTypes: true})) {
+    if (!group.isDirectory() || SKIPPED_DIRECTORY_NAMES.has(group.name)) continue;
+    for (const entry of readdirSync(path.join(examplesDirectory, group.name), {withFileTypes: true})) {
+      const directory = path.join(group.name, entry.name);
+      if (!entry.isDirectory() || SKIPPED_EXAMPLE_DIRECTORIES.has(directory)) continue;
+      if (!['app.ts', 'app.tsx', 'index.html'].some(name => statSync(path.join(examplesDirectory, directory, name), {throwIfNoEntry: false})?.isFile())) continue;
+      const project = getExampleProject(examplesDirectory, directory);
+      for (const filename of project.files) projectFiles.add(path.join(directory, filename));
+      const manifest = path.join(directory, 'source-manifest.json');
+      assetPaths.add(manifest);
+      mkdirSync(path.join(outputDirectory, directory), {recursive: true});
+      writeFileSync(path.join(outputDirectory, manifest), JSON.stringify(project));
+    }
+  }
 
   const walkDirectory = currentDirectory => {
     for (const entry of readdirSync(currentDirectory, {withFileTypes: true})) {
@@ -67,11 +89,17 @@ function syncExampleAssets() {
       }
 
       const extension = path.extname(entry.name).toLowerCase();
-      if (!ASSET_EXTENSIONS.has(extension) && !EXAMPLE_SOURCE_FILE_NAMES.has(entry.name)) {
+      const sourcePath = path.relative(examplesDirectory, entryPath);
+      if (
+        !ASSET_EXTENSIONS.has(extension) &&
+        !EXAMPLE_SOURCE_FILE_NAMES.has(entry.name) &&
+        !projectFiles.has(sourcePath) &&
+        !ADDITIONAL_EXAMPLE_SOURCE_PATHS.has(sourcePath)
+      ) {
         continue;
       }
 
-      const relativePath = getWebsiteAssetPath(path.relative(examplesDirectory, entryPath));
+      const relativePath = getWebsiteAssetPath(sourcePath);
       const destinationPath = path.join(outputDirectory, relativePath);
       assetPaths.add(relativePath);
 

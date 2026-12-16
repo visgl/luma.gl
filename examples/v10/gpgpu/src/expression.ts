@@ -27,7 +27,7 @@ import {
   subtract,
   tan,
   swizzle
-} from '@luma.gl/graph/gpu-simple-graph';
+} from '@luma.gl/graph/gpgpu';
 import {
   parseExpressionAt,
   type ArrayExpression,

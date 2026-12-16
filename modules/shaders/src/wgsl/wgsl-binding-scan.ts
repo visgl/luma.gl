@@ -68,90 +68,46 @@ export type WGSLBindingDeclarationMatch = {
   name: string;
 };
 
+/** Replace comments with spaces while preserving UTF-16 offsets and line endings. */
 export function maskWGSLComments(source: string): string {
-  const maskedCharacters = source.split('');
-  let index = 0;
-  let blockCommentDepth = 0;
-  let inLineComment = false;
-  let inString = false;
-  let isEscaped = false;
-
-  while (index < source.length) {
-    const character = source[index];
-    const nextCharacter = source[index + 1];
-
-    if (inString) {
-      if (isEscaped) {
-        isEscaped = false;
-      } else if (character === '\\') {
-        isEscaped = true;
-      } else if (character === '"') {
-        inString = false;
+  const tokens = /\/\/[^\r\n]*|\/\*|"/g;
+  let maskedSource = '';
+  let copyFrom = 0;
+  for (let token = tokens.exec(source); token; token = tokens.exec(source)) {
+    if (token[0] === '"') {
+      // Skip escaped characters, including escaped quotes and backslashes.
+      while (tokens.lastIndex < source.length) {
+        const character = source[tokens.lastIndex++];
+        if (character === '"') break;
+        if (character === '\\') tokens.lastIndex++;
       }
-      index++;
       continue;
     }
 
-    if (inLineComment) {
-      if (character === '\n' || character === '\r') {
-        inLineComment = false;
-      } else {
-        maskedCharacters[index] = ' ';
-      }
-      index++;
-      continue;
+    maskedSource += source.slice(copyFrom, token.index);
+    if (token[0] === '/*') {
+      tokens.lastIndex = findBlockCommentEnd(source, tokens.lastIndex);
+      maskedSource += source
+        .slice(token.index, tokens.lastIndex)
+        .replace(/[^\r\n]+/g, line => ' '.repeat(line.length));
+    } else {
+      maskedSource += ' '.repeat(token[0].length);
     }
-
-    if (blockCommentDepth > 0) {
-      if (character === '/' && nextCharacter === '*') {
-        maskedCharacters[index] = ' ';
-        maskedCharacters[index + 1] = ' ';
-        blockCommentDepth++;
-        index += 2;
-        continue;
-      }
-
-      if (character === '*' && nextCharacter === '/') {
-        maskedCharacters[index] = ' ';
-        maskedCharacters[index + 1] = ' ';
-        blockCommentDepth--;
-        index += 2;
-        continue;
-      }
-
-      if (character !== '\n' && character !== '\r') {
-        maskedCharacters[index] = ' ';
-      }
-      index++;
-      continue;
-    }
-
-    if (character === '"') {
-      inString = true;
-      index++;
-      continue;
-    }
-
-    if (character === '/' && nextCharacter === '/') {
-      maskedCharacters[index] = ' ';
-      maskedCharacters[index + 1] = ' ';
-      inLineComment = true;
-      index += 2;
-      continue;
-    }
-
-    if (character === '/' && nextCharacter === '*') {
-      maskedCharacters[index] = ' ';
-      maskedCharacters[index + 1] = ' ';
-      blockCommentDepth = 1;
-      index += 2;
-      continue;
-    }
-
-    index++;
+    copyFrom = tokens.lastIndex;
   }
+  return copyFrom ? maskedSource + source.slice(copyFrom) : source;
+}
 
-  return maskedCharacters.join('');
+/** Inside a block comment only nested delimiters matter. An unclosed block runs to EOF. */
+function findBlockCommentEnd(source: string, start: number): number {
+  const delimiters = /\/\*|\*\//g;
+  delimiters.lastIndex = start;
+  let depth = 1;
+  for (let delimiter = delimiters.exec(source); delimiter; delimiter = delimiters.exec(source)) {
+    depth += delimiter[0] === '/*' ? 1 : -1;
+    if (depth === 0) return delimiters.lastIndex;
+  }
+  return source.length;
 }
 
 export function getWGSLBindingDeclarationMatches(

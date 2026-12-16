@@ -108,3 +108,12 @@ it('PickingManager#decodeColorPickInfo', () => {
   ).toEqual({objectIndex: 17, batchIndex: 3});
   void 0;
 });
+
+it('PickingManager maps against its offscreen framebuffer', async () => {
+  const device = await getNullTestDevice();
+  const picker = new PickingManager(device, {});
+  const [width, height] = device.getDefaultCanvasContext().getCSSSize();
+  picker.getFramebuffer().resize([width * 2, height * 3]);
+  expect(picker.getPickPosition([0, 0])).toEqual([1, height * 3 - 2]);
+  picker.destroy();
+});

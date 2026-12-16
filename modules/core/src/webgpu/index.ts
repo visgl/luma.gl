@@ -11,6 +11,7 @@ export {WebGPUDevice} from './adapter/webgpu-device';
 export {WebGPUBuffer} from './adapter/resources/webgpu-buffer';
 export {WebGPUTexture} from './adapter/resources/webgpu-texture';
 export {WebGPUSampler} from './adapter/resources/webgpu-sampler';
+export {WebGPUResourceTable} from './adapter/resources/webgpu-resource-table';
 export {WebGPUShader} from './adapter/resources/webgpu-shader';
 export {
   WebGPURenderBundle,

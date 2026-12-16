@@ -3,22 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   gpuCommand,
+  configureRebindableCommand,
   type GPUCommandContext,
   type GPUCommandProps
-} from '../gpu-core/gpu-command-operation';
+} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {GPUVolumeThreshold, type GPUVolumeThresholdProps} from './gpu-volume-threshold';
 import {
   GPUVolumeClosing,
@@ -83,7 +81,7 @@ export type GPUVolumeThresholdResult = {
 /** Produce a classification mask and optionally preserve observation validity. */
 export const gpuVolumeThreshold = {
   type: 'volume-threshold',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     output,
     outputValidity,
@@ -116,7 +114,8 @@ export const gpuVolumeThreshold = {
             outputValidity === undefined
               ? undefined
               : resolveView<'uint32'>(context, outputValidity)
-        })
+        }),
+      configureRebindableCommand
     );
   },
   commands: bindVolumeThresholdCommands,
@@ -189,7 +188,7 @@ const MORPHOLOGY = {
 /** Apply binary or grayscale morphology and publish separate observation flags. */
 export const gpuVolumeMorphology = {
   type: 'volume-morphology',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     output,
     outputValidity,
@@ -311,7 +310,7 @@ export type GPUVolumeConnectedComponentsResult = {
 /** Label connected voxels with sparse one-based roots and fail-closed validity. */
 export const gpuVolumeConnectedComponents = {
   type: 'volume-connected-components',
-  [gpuGraphOperationConfiguration]({
+  configure({
     input,
     output,
     outputValidity,
@@ -412,7 +411,7 @@ export type GPUVolumeRegionMeasurementsResult = {
 /** Produce populations, bounds, and capacity overflow without reading labels back. */
 export const gpuVolumeRegionMeasurements = {
   type: 'volume-region-measurements',
-  [gpuGraphOperationConfiguration]({
+  configure({
     labels,
     labelValidity,
     capacity,
@@ -487,7 +486,8 @@ function bindVolumeOperation(
     format: VolumeVectorFormat,
     length: number
   ])[],
-  createNodes: GPUCommandProps['createNodes']
+  createNodes: GPUCommandProps['createNodes'],
+  configure: typeof configureRebindableCommand = gpuCommand.configure
 ) {
   const reads = inputs.flatMap(([name, format]) =>
     name === undefined ? [] : [[name, format] as const]
@@ -501,7 +501,7 @@ function bindVolumeOperation(
   assert(
     outputNames.size === writes.length && [...outputNames].every(name => !inputNames.has(name))
   );
-  return gpuCommand[gpuGraphOperationConfiguration]({
+  return configure({
     id,
     ports: Object.fromEntries([...inputNames, ...outputNames].map(name => [name, name])),
     contract: {

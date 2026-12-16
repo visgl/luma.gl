@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+/** Explains how the persistence effect creates electron trails. */
 export const PERSISTENCE_INFO_HTML = `
-<p>Electron trails renderings persist across multiple frames.</p>
+<p>The moving electrons leave trails that fade over time.</p>
 <p>
-  Uses multiple luma.gl <code>Framebuffer</code>s to hold previously rendered data between frames.
+  <code>EffectRenderer</code> applies the <code>persistence</code> effect to each frame.
+  The effect blends the current frame with the accumulated image from previous frames.
 </p>
 `;

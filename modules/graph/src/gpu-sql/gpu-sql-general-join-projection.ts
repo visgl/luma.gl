@@ -2,14 +2,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {
-  type GPUVector,
-  type GPUVectorWGSLFormat,
-  type GPUField,
-  getGPUVectorWGSLLayout
-} from '../api/data';
-import {getViewElementOffset} from '../gpu-core/graph-data-view-utils';
-import {type GPUCommandGraph, type GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import {type GPUVector} from '../api/data/gpu-vector';
+import {type GPUVectorWGSLFormat, getGPUVectorWGSLLayout} from '../api/data/gpu-vector-wgsl-layout';
+import {type GPUField} from '../api/tables/gpu-schema';
+import {getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
+import {type GPUCommandGraph, type GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   addGPUAnalyticsWordPass,
   createGPUAnalyticsResultTable,

@@ -14,10 +14,8 @@ import {
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
-  GPUVisibilityWorkflow,
-  INDEX_PICKING_READBACK_BYTE_LENGTH
-} from '@luma.gl/graph/gpu-scene';
-import {
+  GPURowSelection,
+  INDEX_PICKING_READBACK_BYTE_LENGTH,
   DrawCommandBuffer,
   GPUReadbackRing,
   type GPUReadbackTicket,
@@ -237,6 +235,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     const frame = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!frame) return;
     resources.compiled.encode(device.commandEncoder, {
       parameters: viewports,
       frameTextures: {
@@ -396,14 +395,8 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       },
       this.overviewUniformBuffer
     );
-    const drawCommandBuffer = graph.importBuffer(
-      {
-        id: 'draw-command',
-        byteLength: drawCommands.buffer.byteLength,
-        usage: drawCommands.buffer.usage
-      },
-      drawCommands.buffer
-    );
+    const command = drawCommands.importToGraph(graph, 'draw-command').getCommand(0);
+    const drawCommandBuffer = command.buffer;
     const frameColor = graph.importFrameTexture({
       id: 'frame-color',
       format: this.device.preferredColorFormat,
@@ -428,12 +421,6 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       format: 'uint32',
       length: capacity
     });
-    const instanceCount = graph.createDataView(drawCommandBuffer, {
-      format: 'uint32',
-      length: 1,
-      byteOffset: drawCommands.getInstanceCountByteOffset(0)
-    });
-
     graph.addComputePass({
       id: 'frustum-visibility',
       resources: [
@@ -468,11 +455,11 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     });
 
     graph.add(
-      new GPUVisibilityWorkflow({
+      new GPURowSelection({
         id: 'visible-instances',
-        predicates: [{kind: 'bounds', mask: flags}],
-        output: visibleIdView,
-        count: instanceCount
+        mask: flags,
+        indices: visibleIdView,
+        count: command.instanceCount
       })
     );
 

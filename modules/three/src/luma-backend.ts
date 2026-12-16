@@ -626,6 +626,7 @@ export class LumaBackend extends Backend {
   private openRenderPass(clearAttachments: boolean): void {
     const context = this.renderContext;
     const framebuffer = this.getFramebuffer(context);
+    if (!framebuffer) return;
     const color = context.clearColorValue;
     this.renderPass = this.device.beginRenderPass({
       framebuffer,
@@ -679,7 +680,9 @@ export class LumaBackend extends Backend {
       );
     if (texture.isDepthTexture)
       throw new Error('LumaBackend: depth framebuffer copies are not supported');
-    const source = this.getFramebuffer(context).colorAttachments[0].texture as Texture;
+    const framebuffer = this.getFramebuffer(context);
+    if (!framebuffer) return;
+    const source = framebuffer.colorAttachments[0].texture as Texture;
     const destination = this.get(texture).texture as Texture;
     if (source.format !== destination.format)
       throw new Error('LumaBackend: framebuffer copy formats must match');
@@ -703,6 +706,7 @@ export class LumaBackend extends Backend {
     const framebuffer = context
       ? this.getFramebuffer(context)
       : this.device.getDefaultCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return;
     const pass = this.device.beginRenderPass({
       framebuffer,
       clearColor: color ? [clearColor.r, clearColor.g, clearColor.b, clearColor.a] : false,
@@ -828,6 +832,7 @@ export class LumaBackend extends Backend {
       this.borrowedRenderCounts.set(uniformScope, this.borrowedRenderIndex + 1);
     }
     if (!this.renderPass) this.openRenderPass(false);
+    if (!this.renderPass) return;
     if (renderObject.object.isBatchedMesh || renderObject.camera.isArrayCamera)
       throw new Error('LumaBackend: batched meshes and array cameras are not supported');
     const parameters = renderObject.getDrawParameters();
@@ -866,7 +871,7 @@ export class LumaBackend extends Backend {
     }
     const index = renderObject.getIndex();
     state.vertexArray.setIndexBuffer(index ? this.get(index).buffer : null);
-    const pass = this.renderPass!;
+    const pass = this.renderPass;
     pass.setPipeline(pipeline);
     pass.setBindings(this.getBindings(renderObject.getBindings()));
     pass.setVertexArray(state.vertexArray);

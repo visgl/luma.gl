@@ -67,6 +67,7 @@ export class DepthTextureCopy {
     assert(options.depthTexture.format === 'r32float');
     const framebuffer =
       renderPass.props.framebuffer ?? renderPass.device.getCanvasContext().getCurrentFramebuffer();
+    if (!framebuffer) return false;
     // The destination must have a depth attachment.
     assert(framebuffer.depthStencilAttachment);
     this.model.setParameters({

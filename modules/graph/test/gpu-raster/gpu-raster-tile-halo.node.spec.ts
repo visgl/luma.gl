@@ -9,7 +9,7 @@ import {
   GPUGraphDataView,
   type GPUCommandGraph,
   type GPUCommandGraphComputeNode
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPURasterTileCache,
   GPURasterTileCoreExtract,

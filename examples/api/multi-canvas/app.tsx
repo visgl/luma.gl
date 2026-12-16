@@ -263,7 +263,8 @@ class MultiCanvasAnimationLoopTemplate extends AnimationLoopTemplate {
       const framebuffer = visualization.presentationContext.getCurrentFramebuffer({
         depthStencilFormat: false
       });
-      const [width, height] = visualization.presentationContext.getDrawingBufferSize();
+      if (!framebuffer) continue;
+      const {width, height} = framebuffer;
 
       visualization.shaderInputs.setProps({
         app: {

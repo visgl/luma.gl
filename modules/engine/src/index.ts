@@ -57,6 +57,7 @@ export type {
   ModelDrawOptions,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   ModelProps,
+  ModelGraphOutputs,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   BufferTransformProps,
   /** @deprecated Import from `@luma.gl/engine/api`. */
@@ -354,6 +355,7 @@ export {
   /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectRenderer,
   /** @deprecated Import from `@luma.gl/engine/api`. */
+  addSceneCapturePass,
   encodeSceneCapturePass,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   Swap,

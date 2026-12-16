@@ -328,6 +328,10 @@ export class TemporalUpscaler {
     options: TemporalUpscalerRenderOptions,
     frame: GPUGraphFrame | undefined
   ): void {
+    const target =
+      options.target ??
+      this.device.getDefaultCanvasContext().getCurrentFramebuffer({depthStencilFormat: false});
+    if (!target) return;
     const {color, auxiliary, framebuffers, publication} = this.ensureHistory();
     const commandEncoder = frame?.commandEncoder ?? this.device.commandEncoder;
     const uniforms = this.getUniforms(options, this.needsReset || Boolean(options.resetHistory));
@@ -361,9 +365,6 @@ export class TemporalUpscaler {
     });
     // A color-only view of the target avoids coupling this pipeline to a caller's
     // depth format or additional MRT attachments. These borrowed views remain caller-owned.
-    const target =
-      options.target ??
-      this.device.getDefaultCanvasContext().getCurrentFramebuffer({depthStencilFormat: false});
     const colorTarget =
       target.depthStencilAttachment || target.colorAttachments.length > 1
         ? this.device.createFramebuffer({

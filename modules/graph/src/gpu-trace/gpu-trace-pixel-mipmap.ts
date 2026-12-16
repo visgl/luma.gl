@@ -3,33 +3,30 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert} from '@luma.gl/core/api';
-import {getDispatchBufferBindings} from '../gpu-core/gpu-declarative-command';
+import {getDispatchBufferBindings} from '../api/graph/commands/gpu-declarative-command';
 import {
   GPUCommandGraph,
   type GPUGraphBufferUse,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {
   getBoundedDispatchLayout,
   getBoundedInvocationIndexSource,
   type GPUBoundedDispatchLayout
-} from '../gpu-core/gpu-dispatch-utils';
+} from '../api/graph/commands/gpu-dispatch-utils';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
-import {gpuCommand} from '../gpu-core/gpu-command-operation';
+} from '../api/graph/utils/graph-data-view-utils';
+import {gpuCommand} from '../api/graph/operations/gpu-command-operation';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
-import {
-  type GPUGraphOperation,
-  gpuGraphOperationConfiguration
-} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
+import {type GPUGraphOperation} from '../api/graph/gpu-operation-definition';
 import {
   GPUTraceMipmapBoundaries,
   type GPUTraceMipmapBoundaryQuery
@@ -217,7 +214,7 @@ export type GPUTracePixelMipmapResult = {
 /** Select pixel representatives from a resident trace index and optional source-row selection. */
 export const gpuTracePixelMipmap = {
   type: 'trace-pixel-mipmap',
-  [gpuGraphOperationConfiguration]({
+  configure({
     id: operationId,
     index: {
       startTimes,
@@ -249,7 +246,7 @@ export const gpuTracePixelMipmap = {
     const reads = new Set([...floats, ...integers]);
     // Output and validation flags require separate destinations.
     assert(output !== validationErrors && !reads.has(output) && !reads.has(validationErrors));
-    return gpuCommand[gpuGraphOperationConfiguration]({
+    return gpuCommand.configure({
       id,
       ports: Object.fromEntries([...reads, output, validationErrors].map(name => [name, name])),
       contract: {

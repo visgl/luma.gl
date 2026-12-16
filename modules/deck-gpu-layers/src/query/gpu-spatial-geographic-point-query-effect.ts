@@ -8,13 +8,11 @@ import {
   type CompiledGPUCommandGraph,
   GPUCommandGraph,
   type GPUCommandGraphTimingReport,
-  DrawCommandBuffer
-} from '@luma.gl/graph/api';
-import {
+  DrawCommandBuffer,
   GPUCommandGraphInspector,
   type GPUCommandGraphInspectorObservation,
   type GPUCommandGraphInspectorSnapshot
-} from '@luma.gl/graph/api/diagnostics';
+} from '@luma.gl/graph/api';
 import {
   GPUGridIndex,
   type GPUGridIndexBounds,

@@ -48,5 +48,5 @@ per dispatch versus 36 dense. Raw memory fields exclude shared fields, kernels,
 fixed statistics/reset storage and timing snapshots.
 
 ```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false --testNamePattern='persistent scheduling' modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false --testNamePattern='persistent scheduling' modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```

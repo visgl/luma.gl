@@ -3,6 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
+export {
+  GPUGraphTraversal,
+  type GPUGraphTraversalData,
+  type GPUGraphTraversalDirection,
+  type GPUGraphTraversalProps
+} from './gpu-graph-traversal';
 export {GPUGraphAlgorithmsData} from './gpu-graph';
 export type {
   GPUGraphAlgorithmsDataProps,

@@ -3,17 +3,17 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {assert, Buffer} from '@luma.gl/core/api';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor,
   type GPUCommandGraphNode
-} from '../gpu-core/gpu-command-node';
-import {GPUSort} from '../gpu-core/gpu-sort';
-import {GPUScan} from '../gpu-core/gpu-scan';
-import {createTransientView, validatePackedView} from '../gpu-core/graph-data-view-utils';
-import {validateChunkViews} from '../gpu-core/gpu-chunk-utils';
+} from '../api/graph/commands/gpu-command-node';
+import {GPUSort} from '../gpu-primitives/gpu-sort';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
+import {createTransientView, validatePackedView} from '../api/graph/utils/graph-data-view-utils';
+import {validateChunkViews} from '../api/graph/utils/gpu-chunk-utils';
 import {getSpatialOperationNodes} from '../utils/gpu-spatial-operation';
 
 /** uint32 words per node: prefix, level, parent, firstChild, childMask, offset, count, subtreeCount. */

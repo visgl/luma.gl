@@ -1,3 +1,4 @@
+import {PrecisionInlineExample} from '@site/src/components/docs/precision-inline-example';
 import {DeferredFP64Example} from '@site/src/components/docs/deferred-fp64-example';
 import {ShaderModuleDocsTabs} from '@site/src/components/docs/shader-module-docs-tabs';
 
@@ -9,6 +10,10 @@ import {ShaderModuleDocsTabs} from '@site/src/components/docs/shader-module-docs
 techniques do not all implement the same number system. A pair of `f32` values,
 raw IEEE 754 binary64 bits, fixed-point integers, and native 64-bit floating
 point have different precision, range, rounding, and portability guarantees.
+
+Pan a grid of points spaced one unit apart. At large coordinates, adjacent points can round to the same float on the left. The right side subtracts a shared origin before converting to float32. Drag the divider across the grid, then reduce the origin to see the two sides agree.
+
+<PrecisionInlineExample />
 
 That distinction matters on WebGPU. Classic double-single arithmetic can be
 fast, but its correctness depends on individual `f32` rounding points that WGSL

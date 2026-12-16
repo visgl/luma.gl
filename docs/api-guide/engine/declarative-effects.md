@@ -792,8 +792,8 @@ when lifetimes allow. Use the command graph integration below for velocity TAA.
 Use `gpuEffects` with concrete graph views to bind retained roles on a WebGPU command graph.
 
 For WebGL, use `createEffectRenderOperation` from `@luma.gl/engine/effects`
-with the device-bound `GPUSimpleGraph`. Give it caller-owned input and
-output textures and register it with `graph.addRenderOperation`. This path
+with the `GPUGraph` compiler. Give it caller-owned input and
+output textures and register it with `graph.add`. This path
 uses the same fullscreen plan and fragment fallback as the WebGPU graph.
 Choose effects with GLSL implementations. The graph owns any transient
 scratch textures and borrows the input, output, and optional shader bindings.

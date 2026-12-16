@@ -12,7 +12,7 @@ const directory = process.argv[2];
 assert(directory, 'Usage: node scripts/advection/generate-gfs-fixture.mjs SOURCE_DIRECTORY');
 /** Generated fixture destination. */
 const destination = new URL(
-  '../../modules/graph/test/experimental/simulation/fixtures/gfs-atlantic.json',
+  '../../modules/graph/test/gpu-simulation/fixtures/gfs-atlantic.json',
   import.meta.url
 );
 /** Pinned upstream bytes; reject accidental regeneration from a different archive. */

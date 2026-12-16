@@ -3,23 +3,20 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {Buffer, type Device, type VertexFormat} from '@luma.gl/core/api';
+import {convertColorData, type ColorInputFormat} from '../gpgpu/operations/convert-colors';
+import {GPUDataEvaluator} from '../gpgpu/gpu-data-evaluator';
+import {GPUVectorEvaluator} from '../gpgpu/gpu-vector-evaluator';
+import {CPUData} from '../api/data/cpu-data';
+import {CPUVector} from '../api/data/cpu-vector';
 import {
-  convertColorData,
-  type ColorInputFormat
-} from '../gpu-simple-graph/operations/convert-colors';
-import {GPUDataEvaluator} from '../gpu-simple-graph/operation/gpu-data-evaluator';
-import {GPUVectorEvaluator} from '../gpu-simple-graph/operation/gpu-vector-evaluator';
-import {
-  CPUData,
-  CPUVector,
   resolveColorOutputFormat,
-  getGPUVectorFormatInfo,
-  GPUData,
-  GPUVector,
   type ColorConversionOptions,
   type ColorOutputFormat,
-  type GPUVectorBufferProps
-} from '../api/data';
+  convertCPUColorData
+} from '../api/data/color-conversion';
+import {getGPUVectorFormatInfo} from '../api/data/gpu-vector-format';
+import {GPUData} from '../api/data/gpu-data';
+import {GPUVector, type GPUVectorBufferProps} from '../api/data/gpu-vector';
 import {DataType, Field, FixedSizeList, Float16, Float32, Uint8, Vector} from 'apache-arrow';
 import {
   makeArrowGPUValidityBitmap,
@@ -30,7 +27,6 @@ import {getArrowDataBufferSource, getArrowFixedSizeListRowValidity} from './gpu/
 import type {GPUDataReadbackMetadata} from './gpu/arrow-gpu-data';
 import type {AttributeArrowType} from './arrow-utils/arrow-types';
 import type {Data} from 'apache-arrow';
-import {convertCPUColorData} from '../api/color-conversion';
 
 export type ArrowColorType = FixedSizeList<Uint8> | FixedSizeList<Float16> | FixedSizeList<Float32>;
 type ArrowUint8ColorType = FixedSizeList<Uint8>;

@@ -10,13 +10,13 @@ import {
   OrbitControls,
   type AnimationProps
 } from '@luma.gl/engine/api';
-import {DrawCommandBuffer, GPUCommandGraph} from '@luma.gl/graph/api';
-import {GPUCommandGraphInspector} from '@luma.gl/graph/api/diagnostics';
+import {DrawCommandBuffer, GPUCommandGraph, GPUCommandGraphInspector} from '@luma.gl/graph/api';
 import {
   gpuPointCloudOctree,
   GPU_POINT_CLOUD_OCTREE_NODE_STRIDE,
   type GPUPointCloudOctreeResult
 } from '@luma.gl/graph/gpu-pointcloud';
+import {OctreePicker, makeOctreeView, POINT_RADIUS} from './octree-picker';
 import {addOctreeDrawLevels} from './octree-draw-levels';
 import {GPUCommandGraphDebugPanel} from '../../gpu-command-graph-debug-panel';
 import {
@@ -60,6 +60,8 @@ export default class OctreeExample extends AnimationLoopTemplate {
   readonly inspector = new GPUCommandGraphInspector();
   readonly debugPanel = new GPUCommandGraphDebugPanel({inspector: this.inspector});
   readonly panels: ExamplePanelManager;
+  /** On-demand inspection of the active level. */
+  readonly picker?: OctreePicker;
   readonly orbit: OrbitControls | null;
   readonly view: Buffer;
   readonly compiled;
@@ -105,7 +107,15 @@ export default class OctreeExample extends AnimationLoopTemplate {
       ]).flat()
     });
     this.status = createBuffer(new Uint32Array(4));
-    this.view = device.createBuffer({byteLength: 32, usage: Buffer.UNIFORM | Buffer.COPY_DST});
+    this.view = device.createBuffer({
+      byteLength: 80,
+      usage: Buffer.UNIFORM | Buffer.STORAGE | Buffer.COPY_DST
+    });
+    if (canvas instanceof HTMLCanvasElement) {
+      this.picker = new OctreePicker(device, canvas, positions, pointIndices, this.view, () =>
+        this.updateControls()
+      );
+    }
     this.orbit =
       canvas instanceof HTMLCanvasElement
         ? new OrbitControls(canvas, {
@@ -158,7 +168,11 @@ export default class OctreeExample extends AnimationLoopTemplate {
       html: `<div class="spatial-controls">
 <p class="hint">Drag to orbit · Scroll or pinch to zoom</p>
 <p class="selection" data-counts aria-live="polite"></p>
-<section class="control-card"><h2>Progressive detail</h2>
+<section class="control-card"><h2>Point inspection</h2>
+<label class="toggle">Cache visibility map<input data-cache type="checkbox"></label>
+<p class="hint" data-pick aria-live="polite"></p>
+<p class="hint">Pause rotation to reuse the map across clicks.</p>
+</section><section class="control-card"><h2>Progressive detail</h2>
 <label><span>Detail depth <output data-depth-value></output></span><input aria-label="Detail depth" data-depth type="range" min="0" max="${MAXIMUM_DEPTH}" step="1"></label>
 <label class="toggle">Progressive reveal<input data-progressive type="checkbox"></label>
 <p class="hint">Each level adds new points. Ancestor points stay visible; every source point belongs to exactly one tile.</p>
@@ -170,6 +184,17 @@ export default class OctreeExample extends AnimationLoopTemplate {
 </section></div>`,
       onRender: root => {
         this.controls = root;
+        const cache = root.querySelector<HTMLInputElement>('[data-cache]');
+        if (cache && this.picker) {
+          cache.checked = this.picker.cache;
+          cache.addEventListener('change', () => {
+            if (this.picker) {
+              this.picker.cache = cache.checked;
+              this.picker.clear();
+              this.updateControls();
+            }
+          });
+        }
         this.updateControls();
         root.querySelector<HTMLInputElement>('[data-depth]')?.addEventListener('input', event => {
           if (!(event.target instanceof HTMLInputElement)) return;
@@ -222,6 +247,8 @@ export default class OctreeExample extends AnimationLoopTemplate {
       const input = root.querySelector<HTMLInputElement>(`[${selector}]`);
       if (input) input.checked = checked;
     }
+    const pick = root.querySelector('[data-pick]');
+    if (pick && this.picker) pick.textContent = this.picker.message;
     const counts = root.querySelector('[data-counts]');
     if (counts)
       counts.textContent = this.ready
@@ -318,25 +345,30 @@ export default class OctreeExample extends AnimationLoopTemplate {
     const canvasWidth = canvas instanceof HTMLCanvasElement ? canvas.clientWidth : width;
     const viewportLeft = canvasWidth > 760 ? Math.round((360 * width) / canvasWidth) : 0;
     const viewportWidth = width - viewportLeft;
-    this.view.write(
-      new Float32Array([
-        -(this.orbit?.yaw ?? -0.6),
-        this.orbit?.pitch ?? 0.65,
-        viewportWidth / Math.max(height, 1),
-        1 / (this.orbit?.distance ?? 1),
-        this.detail,
-        0,
-        this.orbit?.roll ?? 0,
-        0
-      ])
+    if (viewportWidth <= 0 || height <= 0) return;
+    const count = this.counts[this.detail];
+    if (this.picker?.frame && this.picker.frame.count !== count) {
+      this.picker.clear();
+      this.updateControls();
+    }
+    const view = makeOctreeView(
+      -(this.orbit?.yaw ?? -0.6),
+      this.orbit?.pitch ?? 0.65,
+      this.orbit?.roll ?? 0,
+      1 / (this.orbit?.distance ?? 1),
+      viewportWidth,
+      height,
+      this.detail,
+      this.picker?.selected ?? -1
     );
+    this.view.write(view);
+    if (this.ready && this.picker)
+      this.picker.frame = {left: viewportLeft, width: viewportWidth, height, count, view};
     const pass = device.beginRenderPass({clearColor: [0.018, 0.028, 0.055, 1], clearDepth: 1});
     pass.setParameters({viewport: [viewportLeft, 0, viewportWidth, height]});
-    const pointDraw = this.drawCommands.getCommandByteOffset(2 * this.detail);
-    this.pointModel.drawIndirect(pass, this.drawCommands.buffer, pointDraw);
+    this.pointModel.drawCommand(pass, this.drawCommands, 2 * this.detail);
     if (this.showTiles) {
-      const tileDraw = this.drawCommands.getCommandByteOffset(2 * this.detail + 1);
-      this.tileModel.drawIndirect(pass, this.drawCommands.buffer, tileDraw);
+      this.tileModel.drawCommand(pass, this.drawCommands, 2 * this.detail + 1);
     }
     pass.end();
   }
@@ -344,6 +376,7 @@ export default class OctreeExample extends AnimationLoopTemplate {
   override onFinalize() {
     this.destroyed = true;
     this.panels.finalize();
+    this.picker?.destroy();
     this.orbit?.destroy();
     this.compiled.destroy();
     this.pointModel.destroy();
@@ -355,16 +388,13 @@ export default class OctreeExample extends AnimationLoopTemplate {
 }
 
 function makeShader(tiles: boolean) {
-  return `struct View { angle: f32, pitch: f32, aspect: f32, zoom: f32, detail: f32, reserved: f32, roll: f32, padding: f32 };
+  return `struct View { matrix: mat4x4f, detail: f32, selection: f32, pixelSize: vec2f };
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var<storage, read> nodes: array<u32>;
 ${tiles ? '' : '@group(0) @binding(2) var<storage, read> positions: array<f32>;\n@group(0) @binding(3) var<storage, read> pointIndices: array<u32>;\n@group(0) @binding(4) var<storage, read> status: array<u32>;'}
 struct VertexOutput { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) corner: vec2f };
 fn project(position: vec3f) -> vec4f {
-  let horizontal = cos(view.angle) * position.x + sin(view.angle) * position.z;
-  let depth = -sin(view.angle) * position.x + cos(view.angle) * position.z;
-  let rotated = vec3f(horizontal, position.y * cos(view.pitch) - depth * sin(view.pitch), position.y * sin(view.pitch) + depth * cos(view.pitch));
-  return vec4f((rotated.x * cos(view.roll) + rotated.y * sin(view.roll)) * view.zoom * 0.75 / max(view.aspect, 1.0), (rotated.y * cos(view.roll) - rotated.x * sin(view.roll)) * view.zoom * 0.75 * min(view.aspect, 1.0), 0.5 + rotated.z * 0.2, 1.0);
+  return view.matrix * vec4f(position, 1.0);
 }
 fn color(level: u32) -> vec3f {
   let colors = array<vec3f,6>(vec3f(1,.76,.28),vec3f(1,.43,.35),vec3f(.7,.46,1),vec3f(.25,.65,1),vec3f(.16,.82,.8),vec3f(.4,.9,.5));
@@ -405,7 +435,8 @@ fn color(level: u32) -> vec3f {
   output.color = color(nodes[lower * 8u + 1u]);
   let corners = array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(-1,1),vec2f(1,-1),vec2f(1,1));
   output.corner = corners[vertex];
-  output.position = vec4f(output.position.xy + output.corner * vec2f(.003 / view.aspect,.003), output.position.zw);`
+  if (pointIndices[instance] + 1u == u32(view.selection)) { output.color = vec3f(1); }
+  output.position = vec4f(output.position.xy + output.corner * view.pixelSize * ${POINT_RADIUS}.0, output.position.zw);`
   }
   return output;
 }

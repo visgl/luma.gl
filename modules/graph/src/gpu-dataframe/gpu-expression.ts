@@ -6,7 +6,7 @@
 import {
   getGPUVectorWGSLLayout,
   type GPUVectorWGSLFormat as GPUExpressionNumericFormat
-} from '../api/data';
+} from '../api/data/gpu-vector-wgsl-layout';
 
 /** Numeric values, including fixed-width vectors. */
 export type GPUExpressionNumericValue = number | readonly number[] | null;

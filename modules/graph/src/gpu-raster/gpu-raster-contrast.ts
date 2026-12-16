@@ -3,14 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {RasterDispatchBinding} from './raster-dispatch';
-import type {GPUCommandGraph, GPUGraphDataView} from '../gpu-core/gpu-command-graph';
+import type {GPUCommandGraph, GPUGraphDataView} from '../api/graph/commands/gpu-command-graph';
 import {
   createTransientView,
   getViewElementOffset,
   validatePackedUint32View,
   validatePackedView
-} from '../gpu-core/graph-data-view-utils';
-import {GPUScan} from '../gpu-core/gpu-scan';
+} from '../api/graph/utils/graph-data-view-utils';
+import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {
   assertRasterStorageBindingFits,
   getRasterDispatchSize,

@@ -29,7 +29,7 @@ import {
   convertArrowTemporalToGPUVector,
   type ArrowTemporalType
 } from '@luma.gl/graph/arrow';
-import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow/adapters';
+import {getArrowVectorBufferSource} from '@luma.gl/graph/arrow';
 import type {Device, RenderPass} from '@luma.gl/core/api';
 import type {PickingManager, PickInfo, PickingShouldPickOptions} from '@luma.gl/engine/api';
 import {GPUConstant, type GPUVector, GPUTable, type GPURecordBatch} from '@luma.gl/graph/api';

@@ -48,8 +48,8 @@ const DOCUMENTATION_MODULES: Record<DocumentationModuleGroup, readonly Documenta
       status: 'Experimental'
     },
     {
-      name: 'graph/gpu-simple-graph',
-      reference: 'graph/gpu-simple-graph/gpu-evaluation',
+      name: 'graph/gpgpu',
+      reference: 'graph/gpgpu',
       description: 'GPU data primitives and immediate compute operations without CPU readback.',
       image: 'experimental/gpu-data-analysis'
     },

@@ -251,3 +251,107 @@ test('new math.gl prism and ring meshes upload through the shared geometry bound
   }
   device.destroy();
 });
+
+test('interleaving packs normalized three-component 8- and 16-bit attributes as WebGPU formats', () => {
+  // KHR_mesh_quantization normals as in Khronos MeshoptCubeTest (#4254), plus a unorm16 color
+  const geometry = new MathGeometry({
+    topology: 'point-list',
+    attributes: {
+      POSITION: {size: 3, value: new Float32Array([1, 2, 3, 4, 5, 6])},
+      NORMAL: {size: 3, value: new Int8Array([0, 127, 0, -127, 0, 0]), normalized: true},
+      COLOR_0: {size: 3, value: new Uint16Array([1, 2, 3, 4, 5, 6]), normalized: true}
+    }
+  });
+
+  const original = makeInterleavedGeometry(geometry);
+  expect(original.bufferLayout[0].attributes?.map(attribute => attribute.format)).toEqual([
+    'float32x3',
+    'snorm8x3-webgl',
+    'unorm16x3-webgl'
+  ]);
+  const originalBytes = original.attributes.geometry.value as Uint8Array;
+  expect(originalBytes[15]).toBe(0);
+  expect(new DataView(originalBytes.buffer, originalBytes.byteOffset).getUint16(22, true)).toBe(0);
+
+  const interleaved = makeInterleavedGeometry(geometry, {padThreeComponentVertexFormats: true});
+  const bufferLayout = interleaved.bufferLayout[0];
+  expect(bufferLayout.byteStride).toBe(24);
+  expect(bufferLayout.attributes).toEqual([
+    {attribute: 'positions', format: 'float32x3', byteOffset: 0},
+    {attribute: 'normals', format: 'snorm8x4', byteOffset: 12},
+    {attribute: 'colors', format: 'unorm16x4', byteOffset: 16}
+  ]);
+
+  // W is one in each source encoding, as WebGL supplies for a three-component attribute
+  const bytes = interleaved.attributes['geometry'].value as Uint8Array;
+  const dataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let vertexIndex = 0; vertexIndex < 2; vertexIndex++) {
+    const rowOffset = vertexIndex * 24;
+    expect(dataView.getInt8(rowOffset + 15)).toBe(127);
+    expect(dataView.getUint16(rowOffset + 22, true)).toBe(65535);
+  }
+  expect(Array.from(new Float32Array(bytes.buffer, bytes.byteOffset + 24, 3))).toEqual([4, 5, 6]);
+  expect(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset + 36, 3))).toEqual([-127, 0, 0]);
+  expect(Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset + 40, 3))).toEqual([4, 5, 6]);
+
+  const device = new NullDevice({});
+  const gpuGeometry = makeGPUGeometry(device, interleaved);
+  const formats = gpuGeometry.bufferLayout[0].attributes?.map(attribute => attribute.format);
+  expect(formats?.filter(format => format.endsWith('-webgl'))).toEqual([]);
+  gpuGeometry.destroy();
+  device.destroy();
+});
+
+test.each([
+  {ArrayType: Uint8Array, format: 'uint8x4'},
+  {ArrayType: Int8Array, format: 'sint8x4'},
+  {ArrayType: Uint16Array, format: 'uint16x4'},
+  {ArrayType: Int16Array, format: 'sint16x4'}
+] as const)('interleaving pads integer three-component attributes to $format', ({
+  ArrayType,
+  format
+}) => {
+  const geometry = new MathGeometry({
+    topology: 'point-list',
+    attributes: {
+      POSITION: {size: 3, value: new Float32Array([0, 0, 0, 0, 0, 0])},
+      TEXCOORD_0: {size: 3, value: new ArrayType([1, 2, 3, 4, 5, 6])}
+    }
+  });
+
+  const interleaved = makeInterleavedGeometry(geometry, {padThreeComponentVertexFormats: true});
+  const layout = interleaved.bufferLayout[0];
+  const textureCoordinates = layout.attributes?.find(
+    attribute => attribute.attribute === 'texCoords'
+  );
+  expect(textureCoordinates).toEqual({attribute: 'texCoords', format, byteOffset: 12});
+
+  const bytes = interleaved.attributes.geometry.value as Uint8Array;
+  const values = new ArrayType(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength / ArrayType.BYTES_PER_ELEMENT
+  );
+  const firstRow = 12 / ArrayType.BYTES_PER_ELEMENT;
+  const secondRow = (layout.byteStride! + 12) / ArrayType.BYTES_PER_ELEMENT;
+  expect(Array.from(values.slice(firstRow, firstRow + 4))).toEqual([1, 2, 3, 1]);
+  expect(Array.from(values.slice(secondRow, secondRow + 4))).toEqual([4, 5, 6, 1]);
+});
+
+test('explicit padding aligns x4 attributes and the vertex stride to four bytes', () => {
+  const geometry = new MathGeometry({
+    topology: 'point-list',
+    attributes: {
+      POSITION: {size: 3, value: new Float32Array([0, 0, 0])},
+      TEXCOORD_0: {size: 2, value: new Uint8Array([0, 255]), normalized: true},
+      NORMAL: {size: 3, value: new Int8Array([0, 127, 0]), normalized: true}
+    }
+  });
+
+  const bufferLayout = makeInterleavedGeometry(geometry, {
+    minAttributeAlignment: 1,
+    padThreeComponentVertexFormats: true
+  }).bufferLayout[0];
+  expect(bufferLayout.byteStride).toBe(20);
+  expect(bufferLayout.attributes?.map(attribute => attribute.byteOffset)).toEqual([0, 12, 16]);
+});

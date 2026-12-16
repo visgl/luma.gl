@@ -8,7 +8,7 @@ const exampleSupport = {
   id: 'experimental/shadow-map',
   mobileMode: 'reduced',
   mobileProfile: 'effects',
-  requirements: {backends: ['webgpu']}
+  requirements: {backends: ['webgpu', 'webgl2']}
 } satisfies ExampleSupportDefinition;
 
 export default exampleSupport;

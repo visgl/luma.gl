@@ -21,7 +21,7 @@ import {
   type GPUVolumeMorphologyResult,
   type GPUVolumeThresholdResult
 } from '@luma.gl/graph/gpu-volume';
-import {resolveBufferBindingSource} from '@luma.gl/graph/_internal/dynamic-resources';
+import {_resolveBufferBindingSource as resolveBufferBindingSource} from '@luma.gl/graph/api';
 
 import {column, GPUDataFrame, parameter} from '@luma.gl/graph/gpu-dataframe';
 import {VOLUME_LAB_DEFAULT_THRESHOLD, type VolumeLabDataset} from './volume-lab-data';

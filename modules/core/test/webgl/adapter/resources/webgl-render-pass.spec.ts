@@ -82,6 +82,7 @@ it('WEBGLRenderPass#drawBuffers for explicit default framebuffer wrapper', async
   }) as typeof gl.drawBuffers;
 
   const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const renderPass = new WEBGLRenderPass(device, {framebuffer});
   renderPass.end();
 
@@ -166,6 +167,7 @@ it('WEBGLRenderPass resizes the default framebuffer after an external canvas res
   canvasContext.setDrawingBufferSize(300, 150);
   new WEBGLRenderPass(device, {}).end();
   const framebuffer = canvasContext.getCurrentFramebuffer();
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
 
   expect(framebuffer.width, 'framebuffer follows the luma-driven resize').toBe(300);
 
@@ -266,7 +268,7 @@ it('WEBGLRenderPass does not overwrite a canvas resized after a deferred resize 
   expect(canvasContext.getDrawingBufferSize(), 'drawing buffer follows the canvas').toEqual([
     640, 480
   ]);
-  expect(canvasContext.getCurrentFramebuffer().width, 'framebuffer follows the canvas').toBe(640);
+  expect(canvasContext.getCurrentFramebuffer()?.width, 'framebuffer follows the canvas').toBe(640);
 
   renderPass.end();
   device.destroy();

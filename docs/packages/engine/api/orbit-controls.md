@@ -71,6 +71,7 @@ type OrbitControlsProps = {
   enabled?: boolean;
   enableRotate?: boolean;
   enableZoom?: boolean;
+  wheelZoomRequiresModifier?: boolean;
   enablePan?: boolean;
   panModifier?: 'shift' | 'meta' | 'ctrl' | 'alt';
   panSpeed?: number;
@@ -97,6 +98,7 @@ type OrbitControlsProps = {
 | `enabled` | `true` | Whether pointer, touch, wheel, and automatic camera interactions are active. |
 | `enableRotate` | `false` | Whether a two-finger twist can rotate the camera up axis. Orbiting remains enabled when this is `false`. |
 | `enableZoom` | `true` | Whether mouse-wheel and two-finger pinch gestures can change the camera distance. |
+| `wheelZoomRequiresModifier` | `false` | Require Command or Ctrl for wheel zoom so ordinary scrolling can pass through to the page. |
 | `enablePan` | `false` | Whether modifier-dragging and two-finger touch movement can pan the orbit target. |
 | `panModifier` | `'shift'` | Mouse pan modifier: `'shift'`, `'meta'` (Command on macOS), `'ctrl'`, or `'alt'`. |
 | `panSpeed` | `0.0018` | Target movement per CSS pixel, scaled by the current camera distance. |

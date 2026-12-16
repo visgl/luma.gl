@@ -118,7 +118,7 @@
   .observe { align-self: stretch; }
   .observe { font-size: 0; }
   .observe select { font-size: 10px; }
-  footer { display: none; }
+  .quantum-interface footer { display: none; }
   .quantum-notes-panel { top: 121px; right: 8px; bottom: 8px; left: 8px; padding: 20px 16px; border-radius: 17px; }
   .notes-hero { gap: 15px; margin-bottom: 16px; padding-bottom: 18px; }
   .notes-hero h2 { font-size: clamp(28px, 10vw, 40px); line-height: 1; }
@@ -132,4 +132,4 @@
   .analysis-branch > * { flex: 0 0 auto; }
   .preset-field-guide dl { grid-template-columns: 1fr; }
 }
-@media (max-height: 690px) { .quantum-copy, .visual-label { display: none; }.quantum-presets { top: 66px; }.quantum-tabs { top: 58px; }.quantum-notes-panel { top: 104px; }.quantum-circuit-scroll { bottom: 52px; }.quantum-controls { bottom: 10px; } footer { display: none; } }
+@media (max-height: 690px) { .quantum-copy, .visual-label { display: none; }.quantum-presets { top: 66px; }.quantum-tabs { top: 58px; }.quantum-notes-panel { top: 104px; }.quantum-circuit-scroll { bottom: 52px; }.quantum-controls { bottom: 10px; } .quantum-interface footer { display: none; } }

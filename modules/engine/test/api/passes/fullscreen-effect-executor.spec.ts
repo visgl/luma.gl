@@ -1054,6 +1054,40 @@ it('FullscreenEffectExecutor submits caller-owned WebGPU command encoders', asyn
   void 0;
 });
 
+it('FullscreenEffectExecutor seeds offscreen effects at the framebuffer aspect ratio', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) {
+    return;
+  }
+  const [canvasWidth, canvasHeight] = device.getDefaultCanvasContext().getDrawingBufferSize();
+  const [width, height] = canvasWidth >= canvasHeight ? [1, 4] : [4, 1];
+  const sourceTexture = new DynamicTexture(device, {
+    usage: Texture.SAMPLE | Texture.RENDER | Texture.COPY_SRC | Texture.COPY_DST,
+    data: {
+      data: new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255]),
+      width,
+      height,
+      format: 'rgba8unorm'
+    }
+  });
+  const renderer = new FullscreenEffectExecutor(device, {
+    shaderPasses: [copyPass],
+    colorFormat: 'rgba8unorm'
+  });
+  try {
+    await sourceTexture.ready;
+    renderer.resize([width, height]);
+    const commandEncoder = device.createCommandEncoder();
+    const result = renderer.encodeToTexture(commandEncoder, {sourceTexture});
+    device.submit(commandEncoder.finish());
+    expect(result).toBeTruthy();
+    expect(Array.from(await readPixels(result!))).toEqual([255, 0, 0, 255]);
+  } finally {
+    renderer.destroy();
+    sourceTexture.destroy();
+  }
+});
+
 it('FullscreenEffectExecutor prepares each subpass before drawing', async () => {
   const devices = await getTestDevices();
   for (const device of devices) {

@@ -4,8 +4,8 @@
 
 import {expect, it} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
-import {GPUCommandGraph} from '../../src/gpu-core/gpu-command-graph';
-import {GPUGraphFrame} from '../../src/gpu-core/gpu-graph-frame-history';
+import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
+import {GPUGraphFrame} from '../../src/api/graph/execution/gpu-graph-frame-history';
 import {
   gpuStepSpectralOcean,
   SpectralOceanSimulation,

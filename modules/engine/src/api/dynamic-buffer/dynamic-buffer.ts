@@ -4,15 +4,15 @@
 
 // Compatibility export; resource conveniences are owned by core/dynamic.
 export {
-  type DynamicBufferDebugProps,
-  type BufferBindingSource,
-  type DynamicBufferRange,
-  type BufferRangeBinding,
-  isBufferRangeBinding,
-  isDynamicBufferRange,
-  getDynamicBufferFromBinding,
-  resolveBufferBindingSource,
-  resolveDynamicBufferRangeBinding,
-  resolveBufferRangeBinding
-} from '@luma.gl/graph/_internal/dynamic-resources';
+  type _DynamicBufferDebugProps as DynamicBufferDebugProps,
+  type _BufferBindingSource as BufferBindingSource,
+  type _DynamicBufferRange as DynamicBufferRange,
+  type _BufferRangeBinding as BufferRangeBinding,
+  _isBufferRangeBinding as isBufferRangeBinding,
+  _isDynamicBufferRange as isDynamicBufferRange,
+  _getDynamicBufferFromBinding as getDynamicBufferFromBinding,
+  _resolveBufferBindingSource as resolveBufferBindingSource,
+  _resolveDynamicBufferRangeBinding as resolveDynamicBufferRangeBinding,
+  _resolveBufferRangeBinding as resolveBufferRangeBinding
+} from '@luma.gl/graph/api';
 export {type DynamicBufferProps, DynamicBuffer} from '@luma.gl/graph/api';

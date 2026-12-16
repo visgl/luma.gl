@@ -17,7 +17,7 @@
     "resolveJsonModule": true,
     "isolatedModules": false,
     "types": [
-      "vite/client"
+      "vite/client", "@webgpu/types"
     ]
   },
   "include": [

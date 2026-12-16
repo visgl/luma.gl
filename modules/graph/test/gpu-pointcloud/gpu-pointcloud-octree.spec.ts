@@ -4,7 +4,7 @@
 
 import {expect, it} from 'vitest';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {DrawCommandBuffer} from '../../src/gpu-core/draw-command-buffer';
+import {DrawCommandBuffer} from '../../src/api/graph/commands/draw-command-buffer';
 import {
   GPUPointCloudOctree,
   gpuPointCloudOctree,

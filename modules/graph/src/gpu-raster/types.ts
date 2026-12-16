@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import type {GPUGraphDataView, GPUGraphTextureView} from '../gpu-core/gpu-command-graph';
+import type {GPUGraphDataView, GPUGraphTextureView} from '../api/graph/commands/gpu-command-graph';
 import type {GPURaster} from './gpu-raster';
 
 /** Exact, fixed-width sample formats supported by graph-native raster analysis. */

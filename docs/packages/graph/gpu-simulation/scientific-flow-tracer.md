@@ -249,7 +249,7 @@ samples, domain exit, lifetime and numerical/tolerance failures. Run the opt-in
 accuracy/cost benchmark with:
 
 ```sh
-LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/experimental/simulation/scientific-flow-benchmark.spec.ts
+LUMA_TEST_BROWSER_BENCHMARKS=true yarn test-headless --no-coverage --silent=false modules/graph/test/gpu-simulation/scientific-flow-benchmark.spec.ts
 ```
 
 The benchmark compares 65,536 identical rotation trajectories over two seconds,
@@ -367,7 +367,7 @@ RK45 tolerance and 300-second maximum step, every retained point must be within
 5 m of the reference. Geographic conversion uses a bounded latitude cosine
 polynomial to avoid backend-dependent trigonometric drift. The reference's
 15-second and 30-second integrations agree within 0.0013 m. This qualifies a pinned, 8-bit-quantized model-wind archive, not
-observations or unquantized GFS. See the [fixture provenance and reproduction guide](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/experimental/simulation/fixtures/README.md).
+observations or unquantized GFS. See the [fixture provenance and reproduction guide](https://github.com/visgl/luma.gl/blob/master/modules/graph/test/gpu-simulation/fixtures/README.md).
 
 
 The [Vector Observatory GFS lab](https://github.com/visgl/luma.gl/tree/master/examples/experimental/vector-observatory#archived-gfs-trajectory-lab)

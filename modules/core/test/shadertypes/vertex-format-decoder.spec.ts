@@ -120,6 +120,8 @@ const TEST_CASES_2: {
   {typedArray: new Uint16Array(), size: 2, normalized: true, result: 'unorm16x2'},
   {typedArray: new Int16Array(), size: 4, normalized: true, result: 'snorm16x4'},
 
+  {typedArray: new Uint8Array(), size: 3, result: 'uint8x3-webgl'},
+  {typedArray: new Int8Array(), size: 3, result: 'sint8x3-webgl'},
   {typedArray: new Int16Array(), size: 3, result: 'sint16x3-webgl'},
   {typedArray: new Uint16Array(), size: 3, result: 'uint16x3-webgl'},
   {typedArray: new Uint16Array(), size: 3, normalized: true, result: 'unorm16x3-webgl'},

@@ -1,14 +1,13 @@
 
 # Upload and copy operations
 
-`gpuUpload` and `gpuCopy` use the same descriptions in `GPUGraph` and
-reusable `GPUSimpleGraph`. They compose with expressions in program order and define their
+`gpuUpload` and `gpuCopy` compose with expressions in program order and define their
 own results. Import them from `@luma.gl/graph`.
 
 ```typescript
 import {GPUGraph, gpuUpload, gpuCopy, gpuExpression} from '@luma.gl/graph/api';
 
-const graph = new GPUGraph(); // Or new GPUSimpleGraph() for WebGL/WebGPU.
+const graph = new GPUGraph();
 graph
   .add(gpuUpload, {
     output: 'positions',
@@ -25,6 +24,9 @@ compiledGraph.destroy();
 ```
 
 ## Upload
+
+**Backend support.** WebGPU and WebGL 2 encode one upload per nonempty vector chunk.
+Use `gpuUpload` to include CPU data explicitly in a WebGL graph.
 
 | Property | Meaning |
 | --- | --- |
@@ -43,6 +45,10 @@ with `addInput()` and supply a `GPUVector` at execution; the upload operation do
 a second host-input binding API.
 
 ## Copy
+
+**Backend support.** WebGPU copies vectors and textures. WebGL 2 copies vector buffers,
+including copies into mutable vector state. Both preserve the chunk layout. A WebGL texture
+copy fails at compilation. Use matching formats and four-byte-aligned ranges.
 
 | Property | Meaning |
 | --- | --- |
@@ -64,7 +70,7 @@ count remains a separate graph value; select it explicitly if the caller needs i
 ## Texture copies
 
 On WebGPU, the same `graph.add(gpuCopy, {input, output})` also copies named texture values in
-GPUGraph and reusable SimpleGraph. It preserves format, extent, and selected mip/layer ranges,
+GPUGraph. It preserves format, extent, and selected mip/layer ranges,
 without sampling or conversion. See [texture bindings](gpu-graph-textures.md) for declarations,
 caller-owned encoding, and output ownership. Vector copy behavior is unchanged.
 
@@ -75,14 +81,10 @@ Produced results of both operations support the normal `outputTargets` bindings.
 automatically allocated selected results belong to the caller. Targets must match format and
 chunk lengths and must not alias inputs or other results. Unselected results are graph scratch.
 
-`GPUGraph.prepare()` allocates staging resources without submitting work. Uploads and copies
+`CompiledGPUGraph.createInvocation()` allocates staging resources without submitting work. Uploads and copies
 are encoded in order on the caller's encoder. Keep the prepared execution alive through
 submission, then destroy it to release staging and scratch. `run()` handles that lifecycle.
 
-Reusable SimpleGraph executes the same descriptions on WebGL or WebGPU. Its existing
-`GPUSimpleGraphUploadOperation`, `GPUSimpleGraphCopyOperation`, and evaluator recipe APIs
-retain their existing lazy evaluation, caching, and ownership behavior. These new shared
-operations belong to the reusable `compile(device)` interface.
 
 ## Copying concrete row views
 
@@ -99,6 +101,12 @@ commandGraph.add({
 
 Both views must have the same format, row width, and row count. Nonempty copies require
 distinct buffers with copy-source and copy-destination usage. Each encoded byte offset and
-copy size must be a multiple of four. Packed views use one copy. Strided views copy each row
-and preserve destination padding. An empty view encodes zero copies. The semantic
-`gpuCopy` operation uses this command for each nonempty vector chunk.
+copy size must be a multiple of four. Packed views use one copy. An empty view encodes zero copies.
+The semantic `gpuCopy` operation uses this command for each nonempty vector chunk.
+
+Strided copies preserve the raw bits of every component and leave destination padding intact.
+For 64 or more rows on WebGPU, the graph uses one compute dispatch when both buffers also
+have storage usage and both aligned binding ranges fit the device limit. Smaller copies,
+copy-only buffers, oversized bindings and WebGL 2 use one native copy per row. Check the
+node type and command count in the compiled command graph preflight report. Prefer packed
+targets for large WebGL 2 outputs.

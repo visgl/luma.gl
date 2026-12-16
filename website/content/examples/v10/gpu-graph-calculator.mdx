@@ -1,0 +1,18 @@
+---
+title: GPU Graph calculator
+sidebar_label: GPU Graph calculator
+description: Evaluate typed table expressions through GPUGraph on WebGPU or WebGL2.
+sidebar_custom_props:
+  backends: [webgpu, webgl2]
+  difficulty: advanced
+  maturity: experimental
+  topics: [compute, data, gpgpu, graph]
+---
+
+import {GPUGraphCalculatorExample} from '@site/src/examples';
+
+<GPUGraphCalculatorExample />
+
+### Read the graph
+
+Try **Scale coordinates**, then **Coordinate length**. Compare the output column widths and types. The [graph implementation](https://github.com/visgl/luma.gl/blob/master/examples/v10/gpgpu/src/graph-expression.ts) registers the inputs, adds the expression as a named output, compiles and runs it. The table borrows the result buffer until the next expression replaces it.

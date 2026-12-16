@@ -228,37 +228,6 @@ not imply convergence or early termination. Results apply only to this graph, br
 adapter; they never promise a speedup, generalize across devices, establish official benchmark
 certification, or describe the approximation as Barnes–Hut or ForceAtlas2.
 
-### Run the same benchmark programmatically
-
-Benchmark helpers live behind an optional nested entry point so ordinary graph applications do not
-import benchmark-only datasets, CPU references, or measurement code:
-
-```ts
-import {
-  makeGPUGraphAlgorithmsBenchmarkDataset,
-  runGPUGraphAlgorithmsBenchmark
-} from '@luma.gl/graph/gpu-graph-algorithms/benchmarks';
-
-const dataset = makeGPUGraphAlgorithmsBenchmarkDataset({kind: 'scale-free', vertexCount: 128, seed: 42});
-const report = await runGPUGraphAlgorithmsBenchmark(device, {
-  kind: dataset.kind,
-  vertexCount: dataset.vertexCount,
-  seed: 42,
-  warmupIterations: 1,
-  measuredIterations: 3,
-  pageRankIterations: 20,
-  forceIterations: 1,
-  maxDepth: 6,
-  theta: 0.6,
-  gridSize: [8, 8]
-});
-```
-
-The dataset helper returns fresh, caller-owned CPU arrays; the benchmark independently generates
-its identical seeded input, explicitly uploads and validates real GPU results, and releases its
-own temporary allocations after reporting. Neither helper changes production graph ownership or
-adds an automatic CPU execution fallback to the graph API.
-
 ## Why keep a graph on the GPU?
 
 A CPU application can certainly traverse a graph. The problem appears when its relationship data

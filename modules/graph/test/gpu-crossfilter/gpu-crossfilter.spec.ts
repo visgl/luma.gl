@@ -9,7 +9,7 @@ import {
   GPUGraphVectorView,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../../src/gpu-core/gpu-command-graph';
+} from '../../src/api/graph/commands/gpu-command-graph';
 import {
   GPUCrossfilter,
   gpuCrossfilter,
@@ -305,7 +305,12 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   );
   const histogramBuffer = createOutputBuffer(device, 'chunked-histogram', 5);
   const groupBuffer = createOutputBuffer(device, 'chunked-groups', 2);
-  const visibleCountBuffer = createOutputBuffer(device, 'chunked-visible-count', 1);
+  const visibleCountBuffer = createBuffer(
+    device,
+    'chunked-visible-count',
+    Uint32Array.of(0, 12345),
+    true
+  );
   const graph = new GPUCommandGraph(device, {id: 'chunked-gpu-crossfilter'});
   const longitudeView = graph.importGPUVector('longitude', longitude.vector);
   const latitudeView = graph.importGPUVector('latitude', latitude.vector);
@@ -316,7 +321,7 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
   const visibleSourceIdsView = graph.importGPUVector('visible-source-ids', visibleSourceIds.vector);
   const histogramView = importView(graph, 'histogram', histogramBuffer, 'uint32', 5);
   const groupView = importView(graph, 'groups', groupBuffer, 'uint32', 2);
-  const visibleCountView = importView(graph, 'visible-count', visibleCountBuffer, 'uint32', 1);
+  const visibleCountView = importView(graph, 'visible-count', visibleCountBuffer, 'uint32', 2);
 
   const filter = new GPUCrossfilter(graph, {
     id: 'chunked-dashboard',
@@ -402,7 +407,8 @@ it('GPUCrossfilter preserves chunked source topology and ignores empty source ch
       await readUint32(groupBuffer, 2),
       'grouped counts consume the globally selected rows across source chunks'
     ).toEqual([1, 1]);
-    const selectedCount = (await readUint32(visibleCountBuffer, 1))[0];
+    const [selectedCount, guard] = await readUint32(visibleCountBuffer, 2);
+    expect(guard, 'visibility updates only the first count word').toBe(12345);
     expect(selectedCount, 'stable cross-chunk compaction publishes the selected count').toBe(2);
     expect(
       (await readVectorFixture(visibleSourceIds)).flat().slice(0, selectedCount),

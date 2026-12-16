@@ -48,14 +48,14 @@ describe('Million-Row Crossfilter Explorer GPU-resident dashboard', () => {
       const hourHistogram = container.querySelector<HTMLElement>(
         '[data-crossfilter-histogram="hour"]'
       );
-      expect(hourHistogram?.dataset.selectionActive).toBe('true');
+      expect(hourHistogram?.dataset['selectionActive']).toBe('true');
       const baseline = hourHistogram?.querySelector<HTMLElement>('.crossfilter-histogram-baseline');
       expect(baseline).not.toBeNull();
       if (!baseline) return;
       expect(getComputedStyle(baseline).opacity).toBe('0');
 
       dashboard.setHistogramBrush('hour', null);
-      expect(hourHistogram?.dataset.selectionActive).toBe('false');
+      expect(hourHistogram?.dataset['selectionActive']).toBe('false');
 
       overlay.dispatchEvent(new Event('scroll'));
       dashboard.destroy();
@@ -89,13 +89,8 @@ describe('Million-Row Crossfilter Explorer GPU-resident dashboard', () => {
     });
 
     try {
-      const initialSummary = await engine.update();
-      expect(initialSummary.selectedCount).toBe(rowCount);
-      expect(sum(initialSummary.categoryCounts)).toBe(rowCount);
-      expect(initialSummary.histograms.value.bins).toHaveLength(12);
-      expect(initialSummary.histograms.risk.bins).toHaveLength(10);
-      expect(initialSummary.histograms.hour.bins).toHaveLength(12);
-      expect(initialSummary.nodeCount).toBeGreaterThan(6);
+      // Submit the linked views before waiting for any CPU summary values.
+      const pendingSummary = engine.update();
 
       const canvasWidth = 64;
       const canvasHeight = 32;
@@ -136,6 +131,14 @@ describe('Million-Row Crossfilter Explorer GPU-resident dashboard', () => {
         drawingBufferSize.mockRestore();
         framebuffer.destroy();
       }
+
+      const initialSummary = await pendingSummary;
+      expect(initialSummary.selectedCount).toBe(rowCount);
+      expect(sum(initialSummary.categoryCounts)).toBe(rowCount);
+      expect(initialSummary.histograms.value.bins).toHaveLength(12);
+      expect(initialSummary.histograms.risk.bins).toHaveLength(10);
+      expect(initialSummary.histograms.hour.bins).toHaveLength(12);
+      expect(initialSummary.nodeCount).toBeGreaterThan(6);
 
       for (const dimension of ['value', 'risk', 'hour'] as const) {
         expect(sum(initialSummary.histograms[dimension].bins)).toBe(rowCount);

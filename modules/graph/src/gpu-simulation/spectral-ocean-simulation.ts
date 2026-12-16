@@ -6,23 +6,23 @@ import {graphDispose} from '../utils/graph-dispose';
 
 import {assert, Buffer, type CommandEncoder, type Device} from '@luma.gl/core/api';
 
-import {createTransientView} from '../gpu-core/graph-data-view-utils';
+import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
   getGPUFFT2DSupport,
   GPUFFT2D,
   type GPUFFT2DStats,
   makeGPUFFT2DStats
-} from '../gpu-core/gpu-fft2d';
+} from '../gpu-primitives/gpu-fft2d';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution,
   type GPUCommandGraphContributor
-} from '../gpu-core/gpu-command-node';
+} from '../api/graph/commands/gpu-command-node';
 import {
   GPUCommandGraph,
   type CompiledGPUCommandGraph,
   type GPUGraphDataView
-} from '../gpu-core/gpu-command-graph';
+} from '../api/graph/commands/gpu-command-graph';
 import {makeSpectralOceanInitialSpectrum} from './spectral-ocean-initial-spectrum';
 import {
   SPECTRAL_OCEAN_ASSEMBLY_SHADER,

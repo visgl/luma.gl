@@ -4,7 +4,7 @@
 
 import {test, expect, describe, beforeEach} from 'vitest';
 import type {Device} from '@luma.gl/core/api';
-import {cleanEvaluate, segmentedMap, GPUDataEvaluator} from '@luma.gl/graph/gpu-simple-graph';
+import {cleanEvaluate, segmentedMap, GPUDataEvaluator} from '@luma.gl/graph/gpgpu';
 import {getTestDevice, TestData, verifyTableValue} from './fixtures';
 
 const LARGE_SEGMENTS = buildSegmentStarts(

@@ -153,12 +153,14 @@ retains continuation state. Data batches remain data batches—an execution slic
 much scheduled work advances now.
 
 ```ts
+import {getGPUCommandGraphExecutionPlan, createGPUCommandGraphExecution} from '@luma.gl/graph/api';
+
 const budget = {
   maximumInvocationCount: 262_144,
   maximumReadByteLength: 16 * 1024 * 1024
 };
-const plan = compiledGraph.getExecutionPlan(budget, {latencyPriority: 'background'});
-const execution = compiledGraph.createExecution(budget, {latencyPriority: 'background'});
+const plan = getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget, {latencyPriority: 'background'});
+const execution = createGPUCommandGraphExecution(compiledGraph, budget, {latencyPriority: 'background'});
 
 function encodeNextSlice(): void {
   const commandEncoder = device.createCommandEncoder();

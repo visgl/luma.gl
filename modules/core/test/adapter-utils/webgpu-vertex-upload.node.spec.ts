@@ -71,12 +71,20 @@ it('reuses aligned storage and pads a missing final row tail without changing th
   expect(prepareWebGPUVertexUpload(input, source, 0).data.byteLength).toBe(0);
 });
 
-it('rejects signed packed formats and preserves portable unsigned packed layouts', () => {
+it('preserves signed and unsigned packed layouts', () => {
   const signed = {format: 'snorm10-10-10-2', byteStride: 4, byteOffset: 0} as const;
   const unsigned = {...signed, format: 'unorm10-10-10-2'} as const;
   const input = new Uint32Array([0x12345678]);
-  expect(() => getWebGPUVertexUploadLayout(signed)).toThrow('snorm10-10-10-2');
-  expect(() => prepareWebGPUVertexUpload(input, signed)).toThrow('snorm10-10-10-2');
   expect(getWebGPUVertexUploadLayout(unsigned)).toEqual({layout: unsigned, requiresRepack: false});
+  expect(getWebGPUVertexUploadLayout(signed)).toEqual({layout: signed, requiresRepack: false});
   expect(prepareWebGPUVertexUpload(input, unsigned).data.buffer).toBe(input.buffer);
+  expect(prepareWebGPUVertexUpload(input, signed).data.buffer).toBe(input.buffer);
+});
+
+it('realigns signed packed rows without changing their bits', () => {
+  const source = {format: 'snorm10-10-10-2', byteStride: 5, byteOffset: 1} as const;
+  const input = Uint8Array.of(0, 255, 1, 192, 128, 0, 32, 255, 0, 255);
+  const upload = prepareWebGPUVertexUpload(input, source);
+  expect(upload.layout).toEqual({...source, byteStride: 4, byteOffset: 0});
+  expect([...upload.data]).toEqual([255, 1, 192, 128, 32, 255, 0, 255]);
 });

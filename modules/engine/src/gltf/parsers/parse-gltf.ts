@@ -647,6 +647,16 @@ function createNodeForGLTFPrimitive({
     parsedPPBRMaterial.defines['USE_TRANSMISSION_FRAMEBUFFER'] = true;
   }
 
+  const defaultAlphaMode = sourceMaterial?.alphaMode ?? 'OPAQUE';
+  if (variantMaterials.some(material => (material?.alphaMode ?? 'OPAQUE') !== defaultAlphaMode)) {
+    // Keep fixed-mode shaders specialized. Mixed modes follow the selected material's uniforms.
+    delete parsedPPBRMaterial.defines['ALPHA_OPAQUE'];
+    if (variantMaterials.some(material => material?.alphaMode === 'MASK')) {
+      parsedPPBRMaterial.defines['ALPHA_CUTOFF'] = true;
+    }
+    parsedPPBRMaterial.defines['ALPHA_VARIANTS'] = true;
+  }
+
   // Morph targets can update the model's vertex storage. Only immutable geometry is shared.
   let gpuGeometry: GPUGeometry | undefined;
   if (options.geometryOwner && !morphTargetState && options.modelOptions?.geometry === undefined) {
@@ -747,6 +757,7 @@ function createNodeForGLTFPrimitive({
           material,
           parameters: {
             ...modelNode.model.parameters,
+            blend: options.modelOptions?.parameters?.blend ?? false,
             ...variantMaterial.parameters,
             depthWriteEnabled: sourceMaterial.alphaMode !== 'BLEND',
             cullMode: sourceMaterial.doubleSided ? 'none' : 'back'

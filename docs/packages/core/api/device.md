@@ -20,53 +20,62 @@ with changes to enable a WebGL2 implementation.
 
 ## Usage
 
-Create a new `Device`, auto creating a canvas and a new WebGL 2 context. See [`luma.createDevice()`](./luma.md#lumacreatedevice).
-
-```typescript
-import {Device} from '@luma.gl/core/api';
-const device = new luma.createDevice({type: 'webgl2', ...});
-```
-
-Attaching a `Device` to an externally created `WebGL2RenderingContext`.
-
-```typescript
-import {Device} from '@luma.gl/core/api';
-import {Model} from '@luma.gl/engine/api';
-
-const gl = canvas.getContext('webgl2', ...);
-const device = Device.attach(gl);
-
-const model = new Model(device, options);
-```
-
-Handle GPU disconnections:
-
-```typescript
-if (!device.isLost) {
-  console.error('Device lost');
-}
-
-const {message} = await device.lost;
-console.error(message);
-```
-
-Request specific WebGPU device limits (WebGPU only):
+Create a WebGL 2 device and a default canvas. For automatic backend selection, see [luma.createDevice()](./luma.md#lumacreatedevice).
 
 ```typescript
 import {luma} from '@luma.gl/core/api';
+import {webgl2Adapter} from '@luma.gl/core/webgl';
 
-// Declare the limits the application needs instead of taking every adapter limit
+const device = await luma.createDevice({
+  type: 'webgl',
+  adapters: [webgl2Adapter],
+  createCanvasContext: true
+});
+```
+
+### Attach to a WebGL 2 context
+
+If another library created the context, pass it to `luma.attachDevice()`.
+This example creates the context directly. The application keeps ownership of the context.
+
+```typescript
+import {luma} from '@luma.gl/core/api';
+import {webgl2Adapter} from '@luma.gl/core/webgl';
+
+const canvas = document.createElement('canvas');
+document.body.append(canvas);
+const gl = canvas.getContext('webgl2');
+if (!gl) {
+  throw new Error('WebGL 2 is unavailable');
+}
+const device = await luma.attachDevice(gl, {adapters: [webgl2Adapter]});
+```
+
+### Detect device loss
+
+Use the device from either example. Stop rendering if `device.isLost` is true.
+To get the reason for a loss, register a callback on `device.lost`.
+
+```typescript
+void device.lost.then(({message}) => {
+  console.error('Device lost', message);
+});
+```
+
+### Request WebGPU limits
+
+Device creation fails if the adapter cannot supply a required limit.
+This example requests a maximum of 10 storage buffers per shader stage.
+
+```typescript
+import {luma} from '@luma.gl/core/api';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+
 const device = await luma.createDevice({
   type: 'webgpu',
-  requiredLimits: {
-    maxStorageBuffersPerShaderStage: 10,
-    maxStorageBufferBindingSize: 512 * 1024 * 1024
-  }
+  adapters: [webgpuAdapter],
+  requiredLimits: {maxStorageBuffersPerShaderStage: 10}
 });
-
-// device.limits.maxStorageBuffersPerShaderStage is 10 even on a GPU that supports 16,
-// so a kernel that binds 12 storage buffers fails during development, not only on 10-buffer GPUs.
-// A GPU that cannot provide 10 storage buffers fails device creation instead.
 ```
 
 ## Types
@@ -74,7 +83,7 @@ const device = await luma.createDevice({
 ### `DeviceProps`
 
 :::tip
-This object can also include all [`CanvasContextProps`][canvas-context-props] properties to configure how a new canvas is created. If a canvas is provided, these are ignored.
+Pass [`CanvasContextProps`][canvas-context-props] in `createCanvasContext` to configure the default canvas.
 :::
 
 [canvas-context-props]: ./canvas-context.md#canvascontextprops
@@ -85,7 +94,7 @@ Specifies props to use when luma creates the device.
 | Property                                                | Default                                      | Description                                                                                                 |
 | ------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `id?: string` | `null` | Optional string id, mainly intended for debugging. |
-| `createCanvasContext?: CanvasContextProps` \| `true` | [CanvasContexProps][canvas-context-props] | Create a default `CanvasContext` for the new `Device`. `true` creates a context with default props. |
+| `createCanvasContext?: CanvasContextProps` \| `true` | `undefined` | Create a default `CanvasContext` for the new `Device`. `true` creates a context with default props. |
 | `powerPreference?: string` | `'default'` | `'default' \| 'high-performance' \| 'low-power'` for WebGL and WebGPU. WebGPU omits the adapter hint for `default`. |
 | `featureLevel?: WebGPUFeatureLevel` | `'core'` | Requests a [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). Read `device.info.featureLevel` for the effective level. WebGL and null devices ignore this prop. |
 | `requiredFeatures?: readonly DeviceFeature[]` | `[]` | Features that must be available on the created device. Creation rejects with any missing features. |
@@ -418,6 +427,94 @@ createTexture(data: Promise<TextureData>): Texture
 
 Creates a [`Texture`](./resources/texture), used to manage image data memory on the GPU. See [`TextureProps`](./resources/texture.md#textureprops) for available options.
 
+### createResourceTable
+
+Experimental WebGPU support for [bindless sampling](https://github.com/gpuweb/gpuweb/blob/main/proposals/bindless.md).
+Request `optionalFeatures: ['sampling-resource-table']` during device creation.
+luma.gl also recognizes Chrome's experimental feature name. Check the enabled
+device feature before creating a table. Other devices should keep using bind groups.
+
+```ts
+if (device.features.has('sampling-resource-table')) {
+  const texture = device.createTexture({width: 1, height: 1, usage: Texture.SAMPLE | Texture.COPY_DST});
+  const table = device.createResourceTable({size: 1024});
+  const slot = table.insert(texture.view);
+  const samplerSlot = table.insert(sampler);
+  // Pass the slot indices to the shader through your own material data.
+  const pass = device.beginRenderPass({framebuffer, resourceTable: table});
+  // Draw with a pipeline whose explicit shaderLayout sets usesResourceTable: true.
+  pass.end();
+  device.submit();
+  // When the slots are no longer needed:
+  table.remove(slot);
+  table.remove(samplerSlot);
+  table.destroy();
+  texture.destroy();
+}
+```
+
+Chromium's experimental implementation requires sample-only views. The
+default texture also allows rendering, so request `Texture.SAMPLE | Texture.COPY_DST`
+for textures that you upload and sample.
+
+#### Initial slots
+
+Use `insert` when a material needs an index assigned at runtime. Use `slots`
+when the shader or material already defines the indices. Each index holds
+one `TextureView` or one `Sampler`. Several views can share one sampler index.
+
+```ts
+const BASE_COLOR = 0;
+const LINEAR_SAMPLER = 2;
+const table = device.createResourceTable({
+  slots: {[BASE_COLOR]: texture.view, [LINEAR_SAMPLER]: sampler}
+});
+table.update(1, otherTexture.view);
+```
+
+`table.size` defaults to the highest supplied index plus one. Omitted indices
+are vacant. Supply a larger `size` to reserve
+capacity or just `size` to start empty. Initial slots borrow their resources.
+
+#### Pass scope
+
+A render pass can use one resource table, selected when the pass begins. All
+draws in that pass share it. Start a new render pass to change tables. For
+compute, first check `table.supportsCompute`. Chromium's experimental Metal
+implementation can lose the device when dispatching with a table. luma.gl
+rejects that binding on recognized Metal adapters. Keep a bind group fallback.
+
+Call `computePass.setResourceTable(table)` before dispatch. Only one
+table is active at a time, but you can switch tables between dispatches or
+clear the binding with `computePass.setResourceTable(null)`. Both kinds of pass
+can also use ordinary bind groups.
+
+#### Ownership and slots
+
+The size counts slots. `insert` and `update` borrow texture views and samplers,
+including resources available for adoption. This lets several slots or tables
+share an entry. Keep entries and their backing textures alive through submission.
+Use `table.update(slot, resource)` to fill an available slot. To reuse an
+occupied index, remove its entry first. The current proposal keeps that index
+unavailable until previously submitted GPU work completes. Use `insert` to
+select an available slot when the exact index does not matter. Removing a
+slot leaves resource ownership unchanged.
+
+To tie a sampler's lifetime to the table, explicitly adopt it.
+
+```ts
+const sampler = device.createSampler({});
+const slot = table.insert(table.adopt(sampler));
+table.remove(slot); // The table still owns the sampler.
+table.destroy(); // Also destroys the adopted sampler.
+```
+
+`table.adopt(resource)` takes ownership only when `resource.owner === undefined`.
+A resource with `owner: null` stays caller-managed. A resource with another owner
+keeps that owner. To keep an adopted resource alive beyond the table, call
+`table.releaseOwnershipOf(resource)` before destroying the table. Adopting a
+texture view does not transfer ownership of its underlying texture.
+
 ### createSampler
 
 ```typescript
@@ -507,7 +604,7 @@ Creates a [`Fence`](./resources/fence) used to wait for completion of submitted 
 ### beginRenderPass
 
 ```typescript
-beginRenderPass(props: RenderPassProps): RenderPass
+beginRenderPass(props?: RenderPassProps): RenderPass
 ```
 
 Creates a [`RenderPass`](./resources/render-pass). See [`RenderPassProps`](./resources/render-pass.md#renderpassprops) for available options.

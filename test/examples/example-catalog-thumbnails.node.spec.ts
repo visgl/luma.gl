@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, test} from 'vitest';
@@ -48,24 +49,16 @@ describe('live example catalog thumbnails', () => {
       ).toBeGreaterThan(0);
     }
 
-    expect(resolveExampleThumbnailPath('v10/gpgpu')).toBe(
-      path.join(EXAMPLE_IMAGES_DIRECTORY, 'gpu-tables/gpu-vector-storage-particles.jpg')
-    );
-    expect(resolveExampleThumbnailPath('anari/scenes')).toBe(
-      path.join(EXAMPLE_IMAGES_DIRECTORY, 'anari/scenes.jpg')
-    );
-    expect(resolveExampleThumbnailPath('experimental/gpu-trace-scene')).toBe(
-      path.join(EXAMPLE_IMAGES_DIRECTORY, 'experimental/gpu-trace-viewer.jpg')
-    );
-    expect(resolveExampleThumbnailPath('experimental/gpu-scene-graph')).toBe(
-      path.join(EXAMPLE_IMAGES_DIRECTORY, 'experimental/gpu-frustum-culling.jpg')
-    );
-    expect(resolveExampleThumbnailPath('showcase/gaussian-splat-viewer')).toBe(
-      path.join(EXAMPLE_IMAGES_DIRECTORY, 'showcase/gaussian-splat-viewer.jpg')
-    );
-    expect(resolveExampleThumbnailPath('showcase/gaussian-splat-viewer')).not.toBe(
-      resolveExampleThumbnailPath('showcase/gaussian-splats')
-    );
+    const images = new Map<string, string>();
+    for (const identifier of exampleIdentifiers) {
+      const bytes = readFileSync(resolveExampleThumbnailPath(identifier));
+      const fingerprint = createHash('sha256').update(bytes).digest('hex');
+      expect(
+        images.get(fingerprint),
+        `${identifier} needs its own example capture`
+      ).toBeUndefined();
+      images.set(fingerprint, identifier);
+    }
   });
 
   test('keeps recovered flagship posters as genuine widescreen JPEG images', () => {

@@ -1,3 +1,5 @@
+import {useStore} from '../../react-luma/store/device-store';
+import {loadExampleProject, getVisibleSourceFiles} from '../../../../examples/example-project';
 import React, {type ReactNode, useEffect, useMemo, useState} from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import CodeBlock from '@theme/CodeBlock';
@@ -7,7 +9,7 @@ type SourceFile = {
   source: string;
 };
 
-const DEFAULT_FILES = ['app.ts', 'app.tsx', 'index.html', 'package.json'];
+const DEFAULT_FILES: string[] = [];
 
 /** Renders canonical files copied from an example during the website build. */
 export function ExampleSource({
@@ -31,20 +33,8 @@ export function ExampleSource({
     setSourceFiles([]);
     setError(null);
 
-    void Promise.all(
-      requestedFiles.map(async path => {
-        const response = await fetch(`${baseUrl}${example}/${path}`, {
-          signal: abortController.signal
-        });
-        return response.ok ? {path, source: await response.text()} : null;
-      })
-    )
-      .then(results => {
-        const availableFiles = results.filter((file): file is SourceFile => Boolean(file));
-        if (availableFiles.length === 0) {
-          setError('Unable to load the example source.');
-          return;
-        }
+    void loadExampleProject(baseUrl, example, abortController.signal, requestedFiles.length ? requestedFiles : undefined)
+      .then(({files: availableFiles}) => {
         setSourceFiles(availableFiles);
         setActivePath(availableFiles[0].path);
       })
@@ -57,7 +47,9 @@ export function ExampleSource({
     return () => abortController.abort();
   }, [baseUrl, example, requestedFiles]);
 
-  const activeFile = sourceFiles.find(file => file.path === activePath) || sourceFiles[0];
+  const webgl = useStore(store => store.deviceType === 'webgl');
+  const visibleFiles = getVisibleSourceFiles(sourceFiles, webgl);
+  const activeFile = visibleFiles.find(file => file.path === activePath) || sourceFiles[0];
 
   return (
     <section className="docs-example-source" aria-label={title}>
@@ -69,7 +61,7 @@ export function ExampleSource({
       </div>
       {sourceFiles.length > 1 ? (
         <div className="docs-example-source__tabs" role="tablist" aria-label="Source files">
-          {sourceFiles.map(file => (
+          {visibleFiles.map(file => (
             <button
               key={file.path}
               type="button"

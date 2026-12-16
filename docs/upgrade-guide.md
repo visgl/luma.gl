@@ -1,5 +1,136 @@
 # Upgrading
 
+## Float texture capabilities
+
+Remove checks for `float16-filterable-webgl`. WebGL 2 and WebGPU both support linear filtering of 16-bit float textures.
+Use `device.isTextureFormatRenderable("rgba16float")` to check whether you can render to a half-float texture.
+For 32-bit float textures, continue to check filtering separately with `device.isTextureFormatFilterable("rgba32float")`.
+
+## GPU Graph budgeting and diagnostics
+
+Import the helpers you use from `@luma.gl/graph/api`. The following instance methods have been removed so ordinary graph runs can omit their implementations.
+
+| Previous call | Replacement |
+| --- | --- |
+| `compiled.inspect()` | `inspectCompiledGPUGraph(compiled)` |
+| `compiled.explain()` | `explainGPUGraph(inspectCompiledGPUGraph(compiled))` |
+| `compiled.runWithReport(bindings, options)` | `runGPUGraphWithReport(compiled, bindings, options)` |
+| `commands.getExecutionPlan(budget, options)` | `getGPUCommandGraphExecutionPlan(commands.preflight, budget, options)` |
+| `commands.createExecution(budget, options)` | `createGPUCommandGraphExecution(commands, budget, options)` |
+
+Here `compiled` is a `CompiledGPUGraph` and `commands` is a `CompiledGPUCommandGraph`. The formatted explanation uses the shared plan formatter. Prepared invocations and persistent executables still expose `inspect()`.
+
+## WGSL automatic binding locations
+
+`WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for
+each shader. A resource can have different locations in different shader
+variants assembled by the same instance. If you supply a layout with fixed
+locations, declare those slots explicitly in WGSL. Otherwise, bind by name
+or use the [current assembly's assignments](./packages/shaders/api/shader-assembler.md).
+
+## Empty canvas targets
+
+`CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](./packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
+
+```ts
+const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer});
+// Draw here.
+pass.end();
+device.submit();
+```
+
+When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
+
+## GPU Graph structure from motion
+
+If you import `@luma.gl/graph/gpu-sfm` at runtime, add `ml-matrix@^6.12.1` to your application dependencies. Graph now declares it as an optional peer. Type-only imports need no additional installation.
+
+## GPU Graph compatibility exports
+
+| Removed import or export | Replacement |
+| --- | --- |
+| `@luma.gl/graph/experimental-simulation` | `@luma.gl/graph/gpu-simulation` |
+| `@luma.gl/graph/api/simple-graph` and `@luma.gl/graph/gpu-simple-graph` | Use `GPUGraph` from `@luma.gl/graph/api` for graphs and `@luma.gl/graph/gpgpu` for evaluators and operations. |
+| `@luma.gl/graph/gpu-simple-graph-webgpu` and backend subpaths under `gpu-simple-graph` | Use `@luma.gl/graph/gpgpu/webgpu`, `/gpgpu/webgl` or `/gpgpu/cpu`. |
+| `@luma.gl/graph/arrow/adapters` | `@luma.gl/graph/arrow` |
+| `@luma.gl/graph/_internal/dynamic-resources` | Engine imports underscore-prefixed binding helpers from `@luma.gl/graph/api`. |
+| `@luma.gl/graph/gpu-a5` and `@luma.gl/graph/gpu-h3` | Use `gpuDGGSCellProjection` from `@luma.gl/graph/gpu-dggs` with `family: 'a5'` or `family: 'h3'`. H3-specific operations also live there. |
+| `@luma.gl/graph/gpu-project-graph` | Import `CoordinateProjectionGraph` and its types from `@luma.gl/graph/gpu-project`. |
+| `gpuGraph` descriptor helpers from `@luma.gl/graph/api` | Pass scalar, vector and texture descriptors directly to the graph. |
+| `GPUGraphGroupAggregation` from `@luma.gl/graph/api` | Use `graph.add(gpuGroupAggregate, props)`. |
+
+Check dependencies that import these paths, including older Deck builds, before upgrading.
+
+## Migrating from SimpleGraph
+
+Replace `new GPUSimpleGraph(device)` with `new GPUGraph()` and pass the device to
+`graph.compile(device, {outputs})`. Declare inputs by name and supply their current
+values to `compiled.run({inputs})`. Destroy allocated results after consuming them.
+Caller-supplied output targets remain yours. For a render-only graph, select `outputs: []`.
+
+| Previous workload | GPUGraph replacement |
+| --- | --- |
+| Evaluator uploads, copies and arithmetic | Use `gpuUpload`, `gpuCopy` and [`gpuExpression`](packages/graph/api/gpu-expression-operation.md). Cast integer operands explicitly. |
+| Sequence, gather, segment expansion, interleaving or bounds | Import [row operations](packages/graph/gpu-primitives/README.md#portable-row-operations) from `@luma.gl/graph/gpu-primitives`. |
+| Render passes consuming calculated attributes | Use [`gpuRender`](packages/graph/api/gpu-operation.md#compiler-operations) with named vectors. |
+| Synchronous frame encoding | Create an invocation, encode it into the frame encoder and release it after submission. WebGL draws execute during encoding. |
+| Standalone column evaluation | Keep [`GPUDataEvaluator` and `GPUVectorEvaluator`](packages/graph/gpgpu/README.md) under `@luma.gl/graph/gpgpu`. |
+
+## GPU path and polygon models
+
+The `@luma.gl/graph/gpu-models` entry point was removed. Use `PathStorageModel`,
+`PolygonAttributeModel` and `PolygonStorageModel` from `@luma.gl/engine/models`.
+The low-level expansion and input helpers are now internal to those models.
+
+## GPU scene imports
+
+Import scene resources, visibility workflows and picking helpers from `@luma.gl/graph/api`.
+The `@luma.gl/graph/gpu-scene` entry point was removed. Export names are unchanged.
+
+## GPU graph traversal
+
+Import `GPUGraphTraversal` and `GPUGraphTraversalProps` from `@luma.gl/graph/gpu-graph-algorithms` instead of `@luma.gl/graph/api`.
+
+## GPU Graph diagnostics
+
+Import graph inspectors, execution diagnostics, capture and tuning helpers from `@luma.gl/graph/api`.
+The `@luma.gl/graph/api/diagnostics` entry point was removed. Export names and method signatures are unchanged.
+
+## GPU Graph steps and entries
+
+Rename the old `GPUGraphStep` union to `GPUGraphEntry` first. It accepts either a configured
+step or a `GPUGraphCommandProducer`. Then replace `GPUGraphOperationInstance` with
+`GPUGraphStep` and `isGPUGraphOperationInstance` with `isGPUGraphStep`.
+The `GPUGraphOperation` definition and `graph.add()` calling conventions are unchanged by this rename.
+
+## GPU Graph operation configuration
+
+Custom operation definitions now use a typed `configure(props)` method. Replace
+`[gpuGraphOperationConfiguration](props)` with `configure(props)` and remove the symbol import.
+Code that called the hook directly can use `operation.configure(props)`. Ordinary
+`graph.add(operation, props)` calls are unchanged.
+
+Replace `defineGPUGraphOperation(type, create)` with the object literal `{type, configure: create}`.
+For fixed-port definitions, rename `lower` to `lowerWebGPU`. The separate
+`GPUGraphOperationLowering` extension descriptor still uses `lower`.
+
+## GPU Graph lowering inspection
+
+`GPUGraphCompiler.lowerings` lists compiler defaults and registered extensions. It no longer
+enumerates implementations supplied by operation definitions, including copy, upload, reduction,
+group aggregation, multiply-add, dot product and sparse matrix multiplication. An extension
+with the same name can now be registered, but cannot override a definition's implementation.
+Use the operation's `lowerWebGPU` or `lowerWebGL` field or inspect the execution report for the selected implementation.
+
+## GPU Graph invocation names
+
+Replace `compiled.prepare(bindings)` with `compiled.createInvocation(bindings)` on compiled
+GPU Graph programs. Rename `PreparedGPUGraphExecution` to `GPUGraphInvocation`
+and `GPUGraphPreparedPlan` to `GPUGraphInvocationPlan`. Encoding is still single-use and
+the caller keeps allocated results after destroying the invocation.
+
 ## Adoption of GPU resources
 
 `GPUGeometry` now preserves an existing buffer owner and respects an explicit `null` owner.

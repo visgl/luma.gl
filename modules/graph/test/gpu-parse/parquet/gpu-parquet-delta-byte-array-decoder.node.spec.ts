@@ -8,7 +8,7 @@ import {
   getGPUParquetDeltaByteArrayReconstructionShaderSource,
   parseParquetDeltaByteArrayPlan
 } from '@luma.gl/graph/gpu-parse';
-import {GPUCommandGraph} from '../../../src/gpu-core/gpu-command-graph';
+import {GPUCommandGraph} from '../../../src/api/graph/commands/gpu-command-graph';
 import {vi, expect, it} from 'vitest';
 import {WgslReflect} from 'wgsl_reflect';
 

@@ -33,7 +33,6 @@ export async function initializeExternalWebGLContext(
 
   let device: WebGLDevice | null = null;
   let model: Model | null = null;
-  let activeWebglContext: WebGL2RenderingContext | null = null;
   let positionsBuffer: Buffer | null = null;
   let colorsBuffer: Buffer | null = null;
   let uniformStore: UniformStore<{app: AppUniforms}> | null = null;
@@ -51,15 +50,6 @@ export async function initializeExternalWebGLContext(
     canvasContextAttributes: {antialias: true}
   });
 
-  const resizeCanvasContext = (webglContext: WebGL2RenderingContext) => {
-    if (device) {
-      device.canvasContext.resize({
-        width: webglContext.drawingBufferWidth,
-        height: webglContext.drawingBufferHeight
-      });
-    }
-  };
-
   const customLayer: maplibregl.CustomLayerInterface = {
     id: 'luma-gl-overlay',
     type: 'custom',
@@ -71,10 +61,7 @@ export async function initializeExternalWebGLContext(
         );
       }
 
-      activeWebglContext = maplibreWebglContext;
-      device = await webgl2Adapter.attach(maplibreWebglContext, {
-        createCanvasContext: {autoResize: false}
-      });
+      device = await webgl2Adapter.attach(maplibreWebglContext);
       uniformStore = new UniformStore(device, {
         app: {
           uniformTypes: {
@@ -82,8 +69,6 @@ export async function initializeExternalWebGLContext(
           }
         }
       });
-
-      resizeCanvasContext(maplibreWebglContext);
 
       const mercator = maplibregl.MercatorCoordinate.fromLngLat(maplibreInstance.getCenter(), 250);
       const meterScale = mercator.meterInMercatorCoordinateUnits();
@@ -149,9 +134,6 @@ export async function initializeExternalWebGLContext(
         throw new Error('Invalid values in modelViewProjectionMatrix');
       }
 
-      activeWebglContext = maplibreWebglContext;
-      resizeCanvasContext(maplibreWebglContext);
-
       // rotation += 0.01
       // modelMatrix.copy(baseModelMatrix).rotateX(radians(50)).rotateZ(rotation)
       // modelViewProjectionMatrix
@@ -176,22 +158,12 @@ export async function initializeExternalWebGLContext(
     }
   };
 
-  const resizeHandler = () => {
-    if (activeWebglContext) {
-      resizeCanvasContext(activeWebglContext);
-    }
-  };
-
   maplibreMap.on('load', () => {
     maplibreMap.addLayer(customLayer);
-    resizeHandler();
   });
-  maplibreMap.on('resize', resizeHandler);
 
   return {
     destroy: () => {
-      maplibreMap.off('resize', resizeHandler);
-
       if (maplibreMap.getLayer(customLayer.id)) {
         maplibreMap.removeLayer(customLayer.id);
       }

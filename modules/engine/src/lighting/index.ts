@@ -20,6 +20,7 @@ export {
   createPBRModel,
   createPBRShadowModel,
   createPBRSurfaceModel,
+  getPBRProjectionProps,
   getPBRGeometryDefines,
   getPBRTextureDefines,
   getPBRModelWGSL,

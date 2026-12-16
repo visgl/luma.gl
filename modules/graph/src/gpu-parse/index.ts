@@ -214,10 +214,10 @@ export {
   planGPULZByteDescriptors,
   type GPULZByteDecompressorProps,
   type GPULZByteDescriptorPlan
-} from '../gpu-core/gpu-lz-byte-decompressor';
+} from './compression/gpu-lz-byte-decompressor';
 export {
   GPULZByteBatchDecompressor,
   GPU_LZ_BYTE_BATCH_JOB_WORDS,
   type GPULZByteBatchDecompressorProps,
   type GPULZByteBatchDecompressorStats
-} from '../gpu-core/gpu-lz-byte-batch-decompressor';
+} from './compression/gpu-lz-byte-batch-decompressor';

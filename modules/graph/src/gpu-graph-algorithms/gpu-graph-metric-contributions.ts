@@ -4,13 +4,12 @@
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuGraph.
 
 import type {Device} from '@luma.gl/core/api';
-import type {GPUVector} from '../api/data';
-import type {GPUCommandGraph} from '../gpu-core/gpu-command-graph';
+import type {GPUVector} from '../api/data/gpu-vector';
+import type {GPUCommandGraph} from '../api/graph/commands/gpu-command-graph';
 import {
   gpuCommandGraphContribution,
   type GPUCommandGraphContribution
-} from '../gpu-core/gpu-command-node';
-import {gpuGraphOperationConfiguration} from '../gpu-core/gpu-operation-definition';
+} from '../api/graph/commands/gpu-command-node';
 import {allocateOutput} from './gpu-graph-output';
 import {namedModularity} from './gpu-graph-modularity-views';
 import {
@@ -142,7 +141,7 @@ export type GPUModularityContributionProps = Omit<
 export const gpuModularity = {
   type: namedModularity.type,
   /** Configures a modularity score over named CSR and community values. */
-  [gpuGraphOperationConfiguration]: namedModularity[gpuGraphOperationConfiguration],
+  configure: namedModularity.configure,
   /** Adds modularity evaluation and returns its score and diagnostics. */
   [gpuCommandGraphContribution]<Parameters>(
     graph: GPUCommandGraph<Parameters>,

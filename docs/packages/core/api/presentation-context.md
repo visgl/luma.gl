@@ -26,13 +26,15 @@ const device = await luma.createDevice({
 
 const presentationContext = device.createPresentationContext({canvas});
 const framebuffer = presentationContext.getCurrentFramebuffer();
-
-const renderPass = device.beginRenderPass({framebuffer});
-// draw...
-renderPass.end();
-
-presentationContext.present();
+if (framebuffer) {
+  const renderPass = device.beginRenderPass({framebuffer});
+  // Draw here.
+  renderPass.end();
+  presentationContext.present();
+}
 ```
+
+If the [destination canvas is empty](./canvas-context.md#zero-sized-canvases), skip both rendering and `present()` for that destination. Continue drawing any other canvases.
 
 ## Remarks
 
@@ -78,7 +80,7 @@ Because of this design, WebGL presentation contexts are sequential and require t
 | `container?` | `HTMLElement` \| `string` | Parent DOM element for a newly created destination canvas |
 | `visible?` | `boolean` | Visibility for a newly created destination canvas |
 | `alphaMode?` | `'opaque' \| 'premultiplied'` | Canvas alpha mode metadata |
-| `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space |
+| `colorSpace?` | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Requested WebGPU presentation texture format |
 | `toneMapping?` | `'standard' \| 'extended'` | Whether WebGPU presentation preserves HDR luminance |
 | `trackPosition?` | `boolean` | Whether to track destination canvas position |
@@ -111,7 +113,9 @@ This method is experimental and may change in a future release.
 `PresentationContext` should not be constructed directly. Use `device.createPresentationContext(...)`.
 :::
 
-### `getCurrentFramebuffer(): Framebuffer`
+### `getCurrentFramebuffer(): Framebuffer | null`
+
+Returns `null` for a zero-sized destination. Skip this destination and continue with the next one.
 
 Returns the framebuffer that should be used for the current frame.
 

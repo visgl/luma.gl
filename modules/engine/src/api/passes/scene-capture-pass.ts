@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {assert} from '@luma.gl/core/api';
 import type {CommandEncoder, Framebuffer, RenderPass, RenderPassProps} from '@luma.gl/core/api';
+
+import type {
+  GPUCommandGraph,
+  GPUGraphRenderPassAttachments,
+  GPUGraphResourceUse
+} from '@luma.gl/graph/api';
 
 type SceneCapturePassProps = Omit<RenderPassProps, 'framebuffer' | 'id'>;
 
@@ -48,4 +55,36 @@ export function encodeSceneCapturePass<Frame, Target extends string, DrawResult>
   } finally {
     renderPass.end();
   }
+}
+
+/**
+ * Records a borrowed scene in a graph-managed pass. Declare reads hidden inside
+ * scene draws (including indirect buffers) so producers run before capture.
+ */
+export function addSceneCapturePass<Frame, Target extends string>(
+  graph: GPUCommandGraph<Frame>,
+  definition: SceneCapturePassDefinition<Frame, Target>,
+  options: {
+    targets: Record<Target, GPUGraphRenderPassAttachments>;
+    resources?: GPUGraphResourceUse[];
+    id?: string;
+  }
+): void {
+  const id = options.id ?? definition.name;
+  // A missing target would silently redirect the capture to the canvas.
+  assert(options.targets[definition.target]);
+  graph.addRenderPass({
+    id,
+    attachments: options.targets[definition.target],
+    resources: options.resources,
+    compile: () => ({
+      prepare: ({commandEncoder, parameters}) => definition.prepare?.(commandEncoder, parameters),
+      getRenderPassProps: ({parameters}) => ({
+        ...definition.pass,
+        ...definition.getPassProps?.(parameters),
+        id
+      }),
+      encode: ({renderPass, parameters}) => definition.draw(renderPass, parameters)
+    })
+  });
 }

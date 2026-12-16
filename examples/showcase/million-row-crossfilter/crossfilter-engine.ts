@@ -4,6 +4,7 @@
 
 import {assert, Buffer, type Device} from '@luma.gl/core/api';
 import {
+  DrawCommandBuffer,
   GPUCommandGraph,
   GPUGraphVectorView,
   type CompiledGPUCommandGraph,
@@ -86,6 +87,7 @@ export class CrossfilterEngine {
   readonly compileTimeMilliseconds: number;
   private readonly compiledGraph: CompiledGPUCommandGraph;
   private readonly renderer: CrossfilterRenderer;
+  private readonly scatterCommands: DrawCommandBuffer;
   private readonly summaryOutputs: SummaryOutputs;
   private readonly packedSummaryBuffer: Buffer;
   private readonly ownedSourceData: Array<{destroy(): void}> = [];
@@ -127,17 +129,24 @@ export class CrossfilterEngine {
         risk: this.createHistogramOutputs('risk', options.riskBinCount ?? 40),
         hour: this.createHistogramOutputs('hour', options.hourBinCount ?? 24)
       };
+      this.scatterCommands = new DrawCommandBuffer(device, {
+        type: 'draw',
+        commands: [{vertexCount: 6, instanceCount: 0}]
+      });
+      const selectedCount = {
+        buffer: this.scatterCommands.buffer,
+        view: this.scatterCommands.importToGraph(this.graph).getCommand(0).instanceCount
+      };
       const categories = this.createOutputColumn(
           'category-counts',
           CROSS_FILTER_CATEGORY_NAMES.length,
           true
         ),
-        selectedCount = this.createOutputColumn('selected-count', 1, true),
         selectionMask = this.createOutputColumn('global-selection-mask', this.rowCount, false),
         visibleIndices = this.createOutputColumn('visible-indices', this.rowCount, false);
       this.summaryOutputs = {histograms: histogramOutputs, categories, selectedCount};
       const packedSummaryByteLength = getSummaryOutputColumns(this.summaryOutputs).reduce(
-        (n, o) => n + o.buffer.byteLength,
+        (total, column) => total + column.view.length * Uint32Array.BYTES_PER_ELEMENT,
         0
       );
       this.packedSummaryBuffer = device.createBuffer({
@@ -248,6 +257,8 @@ export class CrossfilterEngine {
         value: value.buffer,
         risk: risk.buffer,
         category: category.buffer,
+        visibleIndices: visibleIndices.buffer,
+        scatterCommands: this.scatterCommands,
         selectionMask: selectionMask.buffer
       });
       this.dataFrame = initializedDataFrame;
@@ -325,14 +336,17 @@ export class CrossfilterEngine {
       encoding = this.compiledGraph.encode(e, {parameters: undefined}),
       columns = getSummaryOutputColumns(this.summaryOutputs);
     let offset = 0;
-    for (const o of columns) {
+    for (const column of columns) {
+      // The UI samples only the count word. Rendering consumes the original GPU record.
+      const size = column.view.length * Uint32Array.BYTES_PER_ELEMENT;
       e.copyBufferToBuffer({
-        sourceBuffer: o.buffer,
+        sourceBuffer: column.buffer,
+        sourceOffset: column.view.byteOffset,
         destinationBuffer: this.packedSummaryBuffer,
         destinationOffset: offset,
-        size: o.buffer.byteLength
+        size
       });
-      offset += o.buffer.byteLength;
+      offset += size;
     }
     this.device.submit(e.finish());
     this.executionCount++;
@@ -341,7 +355,7 @@ export class CrossfilterEngine {
     offset = 0;
     const v = columns.map(o => {
         const x = new Uint32Array(bytes.buffer, bytes.byteOffset + offset, o.view.length);
-        offset += o.buffer.byteLength;
+        offset += x.byteLength;
         return x;
       }),
       [vs, vb, rs, rb, hs, hb, categoryCounts, selectedCount] = v;
@@ -398,6 +412,7 @@ export class CrossfilterEngine {
     return {buffer, view: this.graph.createDataView(handle, {format: 'uint32', length})};
   }
   private releaseOwnedBuffers(): void {
+    this.scatterCommands?.destroy();
     for (const b of this.ownedOutputBuffers.splice(0)) b.destroy();
     for (const d of this.ownedSourceData.splice(0)) d.destroy();
   }

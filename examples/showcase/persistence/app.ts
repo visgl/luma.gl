@@ -159,6 +159,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
   }
 
   onRender({device, tick, width, height, aspect}: AnimationProps) {
+    const framebuffer = device
+      .getDefaultCanvasContext()
+      .getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return;
     if (!this.backgroundTexture.isReady) {
       return;
     }
@@ -208,9 +212,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
 
     // Copy the current framebuffer to screen
     const screenRenderPass = device.beginRenderPass({
-      framebuffer: device
-        .getDefaultCanvasContext()
-        .getCurrentFramebuffer({depthStencilFormat: false}),
+      framebuffer,
       clearColor: [0, 0, 0, 0]
     });
     if (this.backgroundTexture.isReady) {

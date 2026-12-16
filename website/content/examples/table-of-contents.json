@@ -29,6 +29,11 @@
         "type": "doc",
         "id": "showcase/persistence",
         "label": "Effects: Persistence"
+      },
+      {
+        "type": "doc",
+        "id": "experimental/shadow-map",
+        "label": "Effects: Shadow Map"
       }
     ]
   },
@@ -121,11 +126,6 @@
         "type": "doc",
         "id": "experimental/deferred-rendering",
         "label": "Deferred Rendering: Illumination Lab"
-      },
-      {
-        "type": "doc",
-        "id": "experimental/shadow-map",
-        "label": "Effects: Shadow Map Quality"
       }
     ]
   },
@@ -138,7 +138,8 @@
         "label": "GPGPU Graph",
         "items": [
           "v10/gpgpu",
-          "v10/gpu-simple-graph",
+          "v10/gpu-graph-calculator",
+          "v10/gpu-graph-studio",
           "experimental/gpu-frustum-culling",
           "experimental/gpu-trace-viewer",
           "experimental/gpu-graph-explorer",

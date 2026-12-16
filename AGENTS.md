@@ -57,6 +57,13 @@
 - Always import individual symbols from `'apache-arrow'` in `modules/*/src`.
 - It is preferred to use `import * as arrow from 'apache-arrow'` in tests, examples, and docs.
 
+## Images in examples
+- Store local runtime images under `examples/<category>/<example>/public/`. Keep nested paths for related files such as font atlases and model textures. Preserve licenses and attribution when moving assets.
+- Follow `examples/tutorials/hello-cube`. Load `public/vis-logo.png` with `loadImageBitmap('vis-logo.png')`. Pass engine loaders paths relative to the public directory, without a leading slash, `public/`, or a hardcoded website base URL. Avoid imports from another example, bundler-specific image imports, and custom Vite copy plugins.
+- Let the host own `setPathPrefix()`. The website's `LumaExample` sets it to the example's published asset directory before constructing the app. Standalone pages and iframes use the default empty prefix. For static HTML images, use Vite’s public asset URLs and check the built page under its deployment base. Do not reset this shared state in an example. Keep remote asset URLs absolute.
+- Vite copies public files into the standalone build. The website asset sync removes the `public/` path segment. Check both production builds in a browser, including nested pages. Verify that the expected images load successfully and the scene renders. A working Vite dev server alone does not verify packaging.
+- For StackBlitz exports, list small binary files in `package.json` under `exampleAssets` using their on-disk paths, including `public/`. See [Publishing example source](docs/developer-guide/example-projects.md).
+
 ## Geometry attribute naming
 - Built-in engine geometries and `@luma.gl/engine/gltf` geometry use glTF mesh attribute semantics such as `POSITION`, `NORMAL`, and `TEXCOORD_0`.
 - `Geometry.attributes` preserves source keys. Do not camelCase or alias those keys in the CPU geometry container.
@@ -68,9 +75,9 @@
 ## GPU table API boundaries
 - `@luma.gl/graph/api` owns primitive GPU concepts: `GPUData`, `GPUDataView`, `GPUVector`, `GPUConstant`, and `GPUVectorFormat`.
 - `@luma.gl/graph/api` owns higher-level `GPURecordBatch`, `GPUTable`, `GPUSchema`, table bindings, computations, and generic planners.
-- `@luma.gl/engine/models` owns specialized path and polygon rendering models. GPU path expansion and input preparation remain in `@luma.gl/graph/gpu-models`.
+- `@luma.gl/engine/models` owns specialized path and polygon rendering models, including GPU path expansion and input preparation.
 - `@luma.gl/engine/api` owns TableTransform, table rendering models, and geometry adapters; `@luma.gl/engine/physics` owns scenegraph physics integration.
-- `@luma.gl/graph/gpu-simple-graph` and `@luma.gl/graph/gpu-simulation` should not depend on `apache-arrow`. Arrow conversion, upload, and readback helpers belong in `@luma.gl/graph/arrow`.
+- `@luma.gl/graph/gpgpu` and `@luma.gl/graph/gpu-simulation` should not depend on `apache-arrow`. Arrow conversion, upload, and readback helpers belong in `@luma.gl/graph/arrow`.
 - `GPUVector.format` is the canonical type metadata. Arrow `dataType` is adapter/readback compatibility metadata, not the primary GPU type.
 - Keep memory layout and shader value types separate. `GPUVectorFormat` describes stored bytes such as `float32x3`, `unorm8x4`, and `vertex-list<float32x3>`; `ShaderLayout` describes shader-facing values such as `vec3<f32>` and `vec4<f32>`.
 - Use compatibility checks at adapter and model boundaries instead of encoding shader semantics into vector formats.
@@ -111,10 +118,10 @@
 - `@luma.gl/graph` owns Kernel and RenderKernel. Engine does not re-export these execution helpers; graph operations use them directly without model dependencies.
 - `@luma.gl/graph` exposes `GPUGraph` authoring, `GPUGraphCompiler`, and `GPUCommandGraph` execution infrastructure.
 - Graph-based algorithms and table processing use explicit `@luma.gl/graph/*` subpaths.
-- `@luma.gl/graph/api` owns shared storage; `@luma.gl/graph/gpu-simple-graph` owns evaluators and immediate operations.
+- `@luma.gl/graph/api` owns shared storage; `@luma.gl/graph/gpgpu` owns evaluators and immediate operations.
 
 - Package dependency direction is `engine → graph → core → shaders`. Graph must not import engine, including through public types or relative source paths.
-- Engine owns BufferTransform and TextureTransform; engine/api owns TableTransform. SimpleGraph operations execute through RenderKernel without these adapters.
+- Engine owns BufferTransform and TextureTransform; engine/api owns TableTransform.
 - Engine owns GPUVectorModel, GPUVectorGeometry, and their vector binding and batching helpers. Engine also owns Computation, ShaderInputs, and their shader-module and uniform/binding helpers. Graph owns shared execution primitives. `@luma.gl/graph/api` owns DynamicBuffer and DynamicTexture; core must not depend on graph or engine. Engine may provide compatibility exports but must not duplicate these implementations.
 - Shared graph effect execution must use graph execution primitives, not engine rendering models. Run `yarn test-package-layering` after building to verify this boundary.
 

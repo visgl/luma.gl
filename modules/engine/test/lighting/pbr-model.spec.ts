@@ -49,11 +49,15 @@ test('standalone normal transforms agree for ordinary and instanced reflected no
     const framebuffer = device.createFramebuffer({colorAttachments: [texture]});
     const buffer = device.createBuffer({byteLength: 256, usage: Buffer.COPY_DST | Buffer.MAP_READ});
     try {
-      for (const variant of ['ordinary', 'instanced', 'skinned', 'tangents']) {
+      for (const variant of ['ordinary', 'instanced', 'packed', 'skinned', 'tangents']) {
         const instanced = variant === 'instanced';
+        const packed = variant === 'packed';
         const skinned = variant === 'skinned';
         const instanceMatrix = new Matrix4().scale([0.8, 0.7, 0.5]);
         const modelMatrix = new Matrix4().scale([-0.5, 0.6, 1]);
+        const packedBuffer = packed
+          ? device.createBuffer({data: new Float32Array(instanceMatrix), usage: Buffer.VERTEX})
+          : undefined;
         const instanceBuffers = instanced
           ? [0, 1, 2, 3].map(column =>
               device.createBuffer({
@@ -66,6 +70,7 @@ test('standalone normal transforms agree for ordinary and instanced reflected no
         const model = createPBRModel(device, {
           geometry,
           material,
+          instanceMatrices: packedBuffer ? {buffer: packedBuffer, count: 1} : undefined,
           colorAttachmentFormats: ['rgba8unorm'],
           attributes: Object.fromEntries(
             names
@@ -76,7 +81,7 @@ test('standalone normal transforms agree for ordinary and instanced reflected no
             ? names.map(name => ({name, format: 'float32x4', stepMode: 'instance'}))
             : [],
           defines: {
-            HAS_INSTANCING: instanced,
+            ...(instanced && {HAS_INSTANCING: true}),
             HAS_SKIN: skinned,
             HAS_TANGENTS: variant === 'tangents',
             DEBUG_NORMALS: true
@@ -105,7 +110,7 @@ test('standalone normal transforms agree for ordinary and instanced reflected no
           const pixels = await buffer.readAsync();
           const normal = skinned
             ? [1 / 0.4, 1 / 0.42, 1 / 0.5]
-            : instanced
+            : instanced || packed
               ? [-1 / 0.4, 1 / 0.42, 1 / 0.5]
               : [-2, 1 / 0.6, 1];
           const length = Math.hypot(...normal);
@@ -117,6 +122,7 @@ test('standalone normal transforms agree for ordinary and instanced reflected no
           );
         } finally {
           model.destroy();
+          packedBuffer?.destroy();
           for (const instanceBuffer of instanceBuffers) instanceBuffer.destroy();
         }
       }

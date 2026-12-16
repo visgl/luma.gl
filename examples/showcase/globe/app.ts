@@ -36,16 +36,7 @@ import {
   makeExamplePanelHostHtml,
   makeHtmlCustomPanel
 } from '../../example-panels';
-import earthTextureUrl from './earth.jpg';
-import earthWaterMaskUrl from './earth-specular.gif';
-// NASA Tycho Star Map converted to local cube-map faces for offline example loading.
-import tychoNegxUrl from './tycho-negx.jpg';
-import tychoNegyUrl from './tycho-negy.jpg';
-import tychoNegzUrl from './tycho-negz.jpg';
-import tychoPosxUrl from './tycho-posx.jpg';
-import tychoPosyUrl from './tycho-posy.jpg';
-import tychoPoszUrl from './tycho-posz.jpg';
-
+import {loadCubeImages} from '../../load-cube-images';
 import {GLOBE_DESCRIPTION_HTML} from './app-ui';
 import type {ShaderModule} from '@luma.gl/shaders/api';
 
@@ -156,18 +147,12 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
       zoomSpeed: 0.0015
     });
 
+    // NASA Tycho Star Map converted to local cube-map faces for offline loading.
     this.tychoSkyTexture = new DynamicTexture(device, {
       dimension: 'cube',
       mipmaps: true,
       mipLevels: 'auto',
-      data: (async () => ({
-        '+X': await loadImageBitmap(tychoPosxUrl),
-        '-X': await loadImageBitmap(tychoNegxUrl),
-        '+Y': await loadImageBitmap(tychoPosyUrl),
-        '-Y': await loadImageBitmap(tychoNegyUrl),
-        '+Z': await loadImageBitmap(tychoPoszUrl),
-        '-Z': await loadImageBitmap(tychoNegzUrl)
-      }))(),
+      data: loadCubeImages('tycho', 'jpg'),
       sampler: {
         magFilter: 'linear',
         minFilter: 'linear',
@@ -176,10 +161,10 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     });
 
     this.landTexture = new DynamicTexture(device, {
-      data: loadImageBitmap(earthTextureUrl)
+      data: loadImageBitmap('earth.jpg')
     });
     this.waterMaskTexture = new DynamicTexture(device, {
-      data: loadImageBitmap(earthWaterMaskUrl)
+      data: loadImageBitmap('earth-specular.gif')
     });
 
     const globeGeometry = new SphereGeometry({radius: 1, nlat: 48, nlong: 72});
@@ -430,10 +415,11 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     _settings: Record<string, unknown>,
     changedSettings?: SettingsChangeDescriptor[]
   ): void => {
-    for (const settingName of Object.keys(this.controls) as (keyof GlobeControls)[]) {
+    const controls: Record<string, boolean | number> = this.controls;
+    for (const settingName of Object.keys(controls)) {
       const nextValue = getChangedSetting(changedSettings, settingName)?.nextValue;
       if (typeof nextValue === 'boolean' || typeof nextValue === 'number') {
-        this.controls[settingName] = nextValue as GlobeControls[typeof settingName];
+        controls[settingName] = nextValue;
       }
     }
   };

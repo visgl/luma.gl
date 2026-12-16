@@ -5,9 +5,7 @@
 import type {CommandEncoder, QuerySet} from '@luma.gl/core/api';
 import {
   GPUCommandGraphInspector,
-  type GPUCommandGraphInspectorGraph
-} from '@luma.gl/graph/api/diagnostics';
-import {
+  type GPUCommandGraphInspectorGraph,
   type CompiledGPUCommandGraph,
   type GPUCommandGraphEncodeOptions,
   type GPUCommandGraphEncoding

@@ -16,10 +16,14 @@ export type {
 
 export {
   GPUDGGSCellBoundary,
+  GPUH3CellBoundaryOffsets,
+  GPUH3CompactCellBoundary,
   getDGGSCellBoundaryCapacity,
   gpuDGGSCellBoundary
 } from './gpu-dggs-cell-boundary';
 export type {
+  GPUH3CellBoundaryOffsetsProps,
+  GPUH3CompactCellBoundaryProps,
   DGGSCellBoundaryFamily,
   DGGSCellBoundaryFormat,
   GPUDGGSCellBoundaryContributionProps,
