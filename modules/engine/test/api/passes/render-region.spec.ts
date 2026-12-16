@@ -10,6 +10,7 @@ import {
   getRenderRegionParameters
 } from '@luma.gl/engine/api';
 import {sepiaEffect} from '@luma.gl/engine/effects';
+import {DynamicTexture} from '@luma.gl/graph/api';
 import {expect, it} from 'vitest';
 
 for (const backend of ['webgpu', 'webgl'] as const) {
@@ -177,6 +178,40 @@ for (const strategy of ['shared renderer', 'per-view renderers', 'submit before 
 }
 
 for (const backend of ['webgpu', 'webgl'] as const) {
+  it(`resizes only when the region source is ready on ${backend}`, async context => {
+    const device = await getTestDevice(backend);
+    if (!device) return context.skip();
+    const renderer = new EffectRenderer(device, {
+      effects: [sepiaEffect],
+      colorFormat: 'rgba8unorm'
+    });
+    const target = device.createFramebuffer({
+      width: 2,
+      height: 2,
+      colorAttachments: ['rgba8unorm']
+    });
+    const sourceTexture = new DynamicTexture(device, {
+      data: {data: new Uint8Array([0, 255, 0, 255]), width: 1, height: 1, format: 'rgba8unorm'}
+    });
+    const region = {bounds: [0, 0, 2, 2]} as const;
+    try {
+      renderer.resize([1, 1]);
+      expect(renderer.renderToRegion({sourceTexture, target, region})).toBe(false);
+      await sourceTexture.ready;
+      const previousWidth = renderer.renderToTexture({sourceTexture})?.width;
+      device.submit();
+      expect(previousWidth).toBe(1);
+      device.commandEncoder.beginRenderPass({framebuffer: target, clearColor: [0, 0, 0, 1]}).end();
+      expect(renderer.renderToRegion({sourceTexture, target, region})).toBe(true);
+      expect(renderer.renderToTexture({sourceTexture})?.width).toBe(2);
+      device.submit();
+    } finally {
+      renderer.destroy();
+      sourceTexture.destroy();
+      target.destroy();
+    }
+  });
+
   it(`samples a submitted borrowed result across a region resize on ${backend}`, async context => {
     const device = await getTestDevice(backend);
     if (!device) return context.skip();

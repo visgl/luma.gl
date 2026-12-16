@@ -249,6 +249,10 @@ export class FullscreenEffectExecutor {
     options: FullscreenEffectExecutorRenderOptions,
     size: [number, number]
   ): Texture | null {
+    // A skipped frame must preserve the existing targets and their history.
+    if (options.sourceTexture instanceof DynamicTexture && !options.sourceTexture.isReady) {
+      return null;
+    }
     const {current, next} = this.swapFramebuffers;
     const resizing = current.width !== size[0] || current.height !== size[1];
     const borrowed =

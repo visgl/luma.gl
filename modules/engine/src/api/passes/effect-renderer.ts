@@ -384,7 +384,10 @@ export class EffectRenderer<Options extends readonly unknown[] = readonly unknow
     return this.render({...options, commandEncoder, target: null});
   }
 
-  /** Process a view-local source and present into an initialized destination. */
+  /**
+   * Process a view-local source and present into an initialized destination.
+   * A successful call leaves the renderer sized to the region until the next resize.
+   */
   renderToRegion({
     region,
     target,

@@ -84,8 +84,13 @@ renderer.renderToRegion({
 ```
 
 The renderer sizes the effect chain to the viewport and replaces pixels inside
-the clip. Pass a framebuffer or `null` for the canvas. Use a separate renderer
-per view for temporal effects, and supply that view’s camera uniforms and depth
+the clip. Pass a framebuffer or `null` for the canvas. Later calls to `render` and
+`renderToScreen` keep the region size. Call `renderer.resize()` to restore the
+canvas size or `renderer.resize([width, height])` for a custom size. If the source
+is still loading, `renderToRegion` returns `false` and preserves the current size
+and history.
+
+Use a separate renderer per view for temporal effects, and supply that view’s camera uniforms and depth
 texture when an effect requires them. The caller submits after recording.
 
 On WebGPU, one submission can include differently sized regions recorded with
