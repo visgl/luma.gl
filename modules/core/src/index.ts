@@ -321,6 +321,8 @@ export {
   /** @deprecated Import from `@luma.gl/core/api`. */
   SharedRenderPipeline,
   /** @deprecated Import from `@luma.gl/core/api`. */
+  PendingRenderPipeline,
+  /** @deprecated Import from `@luma.gl/core/api`. */
   PipelineFactory,
   /** @deprecated Import from `@luma.gl/core/api`. */
   ShaderFactory,

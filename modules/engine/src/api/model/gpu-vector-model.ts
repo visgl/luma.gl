@@ -26,6 +26,7 @@ import {
   ExternalTexture,
   Texture,
   TextureView,
+  PendingRenderPipeline,
   RenderPipeline,
   RenderPass,
   PipelineFactory,
@@ -849,6 +850,10 @@ export class GPUVectorModel extends Resource {
           LOG_DRAW_PRIORITY,
           `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_INITIALIZATION_FAILED}`
         )();
+        drawSuccess = false;
+      } else if (drawPipeline instanceof PendingRenderPipeline) {
+        // Created inside a prewarm scope. The next draw outside the scope builds a real one.
+        log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: prewarm pipeline`)();
         drawSuccess = false;
       } else {
         const drawValidationError = this.vertexArray.getDrawValidationError();
@@ -1922,6 +1927,10 @@ export class GPUVectorModel extends Resource {
       this._releasePipelineShaders(previousPipeline.vs, previousPipeline.fs ?? null);
     }
     this._attributeInfos = getAttributeInfosFromLayouts(pipeline.shaderLayout, this.bufferLayout);
+    if (pipeline instanceof PendingRenderPipeline) {
+      // A prewarm pipeline has no layout. Build a real pipeline at the next update.
+      this._pipelineNeedsUpdate ||= 'prewarm pipeline';
+    }
   }
 
   private _releasePipelineShaders(

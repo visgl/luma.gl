@@ -141,7 +141,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
     // Canonical render-pipeline keys add 604 B gzip while avoiding per-lookup object copies.
-    maximum: {minified: 107_050, gzip: 30_700, brotli: 26_925},
+    // WebGL pipeline prewarm scope adds 1,983 B minified / 557 B gzip / 421 B Brotli.
+    maximum: {minified: 107_300, gzip: 31_250, brotli: 27_450},
     targetGzip: 24_000
   },
   {
@@ -156,7 +157,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Per-face stencil operations and scoped stencil clears.
     // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
     // Required device feature validation adds 204 B minified and 73 B gzip.
-    maximum: {minified: 114_850, gzip: 34_225, brotli: 29_900},
+    // WebGL pipeline prewarm adds 909 B minified / 248 B gzip / 190 B Brotli.
+    maximum: {minified: 115_500, gzip: 34_550, brotli: 30_150},
     targetGzip: 30_000
   },
   {
@@ -173,7 +175,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    maximum: {minified: 221_875, gzip: 64_900, brotli: 56_775},
+    // WebGL pipeline prewarm adds 2,892 B minified / 805 B gzip / 611 B Brotli.
+    maximum: {minified: 222_650, gzip: 65_650, brotli: 57_500},
     targetGzip: 54_000
   },
   {

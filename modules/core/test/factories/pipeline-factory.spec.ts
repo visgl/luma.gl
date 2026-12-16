@@ -8,6 +8,7 @@ import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils'
 import {
   Buffer,
   luma,
+  PendingRenderPipeline,
   PipelineFactory,
   type ComputePipeline,
   type ComputePipelineProps,
@@ -828,5 +829,329 @@ it('PipelineFactory distinguishes an absent fragment stage from the first shader
   } finally {
     factory.release(color);
     factory.release(depthOnly);
+  }
+});
+
+async function createLinkBatchTestDevice(): Promise<WebGLDevice | null> {
+  try {
+    return (await luma.createDevice({
+      id: 'webgl-link-batch-test-device',
+      type: 'webgl',
+      adapters: [webgl2Adapter],
+      createCanvasContext: {width: 1, height: 1},
+      debug: false,
+      _cachePipelines: true,
+      _sharePipelines: true
+    })) as WebGLDevice;
+  } catch {
+    return null;
+  }
+}
+
+/** Records the order of native link calls and link status queries. */
+function recordLinkCalls(device: WebGLDevice): {calls: string[]; restore: () => void} {
+  const {gl} = device;
+  const calls: string[] = [];
+  const linkProgram = gl.linkProgram;
+  const getProgramParameter = gl.getProgramParameter;
+  gl.linkProgram = function (program) {
+    calls.push('link');
+    return linkProgram.call(this, program);
+  };
+  gl.getProgramParameter = function (program, pname) {
+    if (pname === gl.LINK_STATUS) calls.push('status');
+    return getProgramParameter.call(this, program, pname);
+  };
+  return {
+    calls,
+    restore: () => {
+      gl.linkProgram = linkProgram;
+      gl.getProgramParameter = getProgramParameter;
+    }
+  };
+}
+
+it('PipelineFactory issues all WebGL links of a compilation scope before reading a link status', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device || device.features.has('compilation-status-async-webgl')) return;
+  const factory = new PipelineFactory(device);
+  const vs1 = device.createShader({stage: 'vertex', source: vsSource});
+  const vs2 = device.createShader({stage: 'vertex', source: alternateVsSource});
+  const fs = device.createShader({stage: 'fragment', source: fsSource});
+  const {calls, restore} = recordLinkCalls(device);
+  try {
+    const compilation = PipelineFactory.beginAsyncCompilation(device);
+    let pending: Promise<RenderPipeline>[];
+    try {
+      pending = [
+        factory.createRenderPipelineAsync({vs: vs1, fs, topology: 'triangle-list'}),
+        factory.createRenderPipelineAsync({vs: vs2, fs, topology: 'triangle-list'})
+      ];
+      expect(calls, 'Issues both links without reading a status').toEqual(['link', 'link']);
+    } finally {
+      PipelineFactory.endAsyncCompilation(device, compilation);
+    }
+    const pipelines = await Promise.all(pending);
+    expect(calls, 'Reads each status after both links').toEqual([
+      'link',
+      'link',
+      'status',
+      'status'
+    ]);
+    for (const pipeline of pipelines) {
+      expect(pipeline.linkStatus).toBe('success');
+      expect(pipeline.shaderLayout.attributes.map(attribute => attribute.name)).toContain(
+        'positions'
+      );
+      factory.release(pipeline);
+    }
+  } finally {
+    restore();
+    device.destroy();
+  }
+});
+
+it('PipelineFactory keeps the immediate WebGL link status read outside a compilation scope', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device) return;
+  const factory = new PipelineFactory(device);
+  const vs = device.createShader({stage: 'vertex', source: vsSource});
+  const fs = device.createShader({stage: 'fragment', source: fsSource});
+  const {calls, restore} = recordLinkCalls(device);
+  try {
+    const pipeline = factory.createRenderPipeline({vs, fs, topology: 'triangle-list'});
+    expect(calls).toEqual(['link', 'status']);
+    expect(pipeline.linkStatus).toBe('success');
+    factory.release(pipeline);
+  } finally {
+    restore();
+    device.destroy();
+  }
+});
+
+it('PipelineFactory completes a deferred WebGL link when a synchronous wrapper shares the program', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device || device.features.has('compilation-status-async-webgl')) return;
+  const factory = new PipelineFactory(device);
+  const vs = device.createShader({stage: 'vertex', source: vsSource});
+  const fs = device.createShader({stage: 'fragment', source: fsSource});
+  try {
+    const compilation = PipelineFactory.beginAsyncCompilation(device);
+    let pending: Promise<RenderPipeline>;
+    let synchronousPipeline: RenderPipeline;
+    try {
+      pending = factory.createRenderPipelineAsync({vs, fs, topology: 'triangle-list'});
+      // Different parameters give a new wrapper on the same shared program.
+      synchronousPipeline = factory.createRenderPipeline({
+        vs,
+        fs,
+        topology: 'triangle-list',
+        parameters: {cullMode: 'back'}
+      });
+      expect(synchronousPipeline.linkStatus, 'The synchronous wrapper reads the status').toBe(
+        'success'
+      );
+    } finally {
+      PipelineFactory.endAsyncCompilation(device, compilation);
+    }
+    const asyncPipeline = await pending;
+    expect(asyncPipeline.sharedRenderPipeline).toBe(synchronousPipeline.sharedRenderPipeline);
+    expect(asyncPipeline.linkStatus).toBe('success');
+    factory.release(asyncPipeline);
+    factory.release(synchronousPipeline);
+  } finally {
+    device.destroy();
+  }
+});
+
+it('PipelineFactory prewarm issues WebGL links without reading a status, then reuses the programs', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device) return;
+  const factory = new PipelineFactory(device);
+  const vs1 = device.createShader({stage: 'vertex', source: vsSource});
+  const vs2 = device.createShader({stage: 'vertex', source: alternateVsSource});
+  const fs = device.createShader({stage: 'fragment', source: fsSource});
+  const {calls, restore} = recordLinkCalls(device);
+  try {
+    const prewarm = PipelineFactory.beginPrewarm(device);
+    if (!prewarm.active) {
+      PipelineFactory.endPrewarm(device, prewarm);
+      return;
+    }
+    let pending: RenderPipeline[];
+    let ready: Promise<void>;
+    try {
+      pending = [
+        factory.createRenderPipeline({vs: vs1, fs, topology: 'triangle-list'}),
+        factory.createRenderPipeline({vs: vs2, fs, topology: 'triangle-list'}),
+        // Other parameters: a second owner of the first program.
+        factory.createRenderPipeline({
+          vs: vs1,
+          fs,
+          topology: 'triangle-list',
+          parameters: {cullMode: 'back'}
+        })
+      ];
+      expect(calls, 'Issues one link per program, and reads no status').toEqual(['link', 'link']);
+    } finally {
+      ready = PipelineFactory.endPrewarm(device, prewarm);
+    }
+    expect(pending.every(pipeline => pipeline instanceof PendingRenderPipeline)).toBe(true);
+    expect(pending[0].shaderLayout.attributes, 'A pending pipeline has no layout').toEqual([]);
+    expect(pending[0].sharedRenderPipeline).toBe(pending[2].sharedRenderPipeline);
+    expect(prewarm.programCount).toBe(2);
+
+    await ready;
+    expect(calls, 'Reads each status after the links complete').toEqual([
+      'link',
+      'link',
+      'status',
+      'status'
+    ]);
+
+    const real = factory.createRenderPipeline({vs: vs1, fs, topology: 'triangle-list'});
+    expect(calls.filter(call => call === 'link').length, 'No new link after the scope').toBe(2);
+    expect(real).not.toBeInstanceOf(PendingRenderPipeline);
+    expect(real.sharedRenderPipeline).toBe(pending[0].sharedRenderPipeline);
+    expect(real.linkStatus).toBe('success');
+    expect(real.shaderLayout.attributes.map(attribute => attribute.name)).toContain('positions');
+
+    for (const pipeline of pending) factory.release(pipeline);
+    factory.release(real);
+    prewarm.release();
+  } finally {
+    restore();
+    device.destroy();
+  }
+});
+
+it('PipelineFactory prewarm keeps its programs cached until the scope is released', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device) return;
+  const factory = new PipelineFactory(device);
+  const vs = device.createShader({stage: 'vertex', source: vsSource});
+  const fs = device.createShader({stage: 'fragment', source: fsSource});
+  const {calls, restore} = recordLinkCalls(device);
+  try {
+    const prewarm = PipelineFactory.beginPrewarm(device);
+    if (!prewarm.active) {
+      PipelineFactory.endPrewarm(device, prewarm);
+      return;
+    }
+    const pending = factory.createRenderPipeline({vs, fs, topology: 'triangle-list'});
+    await PipelineFactory.endPrewarm(device, prewarm);
+    const program = pending.sharedRenderPipeline!;
+
+    // The owner is destroyed before it draws. The scope still holds the program.
+    factory.release(pending);
+    expect(program.destroyed).toBe(false);
+    const real = factory.createRenderPipeline({vs, fs, topology: 'triangle-list'});
+    expect(real.sharedRenderPipeline).toBe(program);
+    expect(calls.filter(call => call === 'link').length).toBe(1);
+
+    prewarm.release();
+    expect(program.destroyed, 'The real pipeline still uses the program').toBe(false);
+    factory.release(real);
+
+    // A program with no other user is destroyed when the scope is released.
+    const secondPrewarm = PipelineFactory.beginPrewarm(device);
+    const vs2 = device.createShader({stage: 'vertex', source: alternateVsSource});
+    const unused = factory.createRenderPipeline({vs: vs2, fs, topology: 'triangle-list'});
+    await PipelineFactory.endPrewarm(device, secondPrewarm);
+    const unusedProgram = unused.sharedRenderPipeline!;
+    factory.release(unused);
+    expect(unusedProgram.destroyed).toBe(false);
+    secondPrewarm.release();
+    expect(unusedProgram.destroyed, 'Destroyed when the scope releases it').toBe(true);
+  } finally {
+    restore();
+    device.destroy();
+  }
+});
+
+it('PipelineFactory prewarm has no effect on a debug WebGL device or on WebGPU', async () => {
+  const devices = [await getWebGLTestDevice(), await getWebGPUTestDevice()];
+  for (const device of devices) {
+    if (!device) continue;
+    if (device.type === 'webgl' && !device.props.debug) continue;
+    const factory = new PipelineFactory(device);
+    const prewarm = PipelineFactory.beginPrewarm(device);
+    expect(prewarm.active, `${device.type}: the scope does nothing`).toBe(false);
+    if (device.type === 'webgl') {
+      const vs = device.createShader({stage: 'vertex', source: vsSource});
+      const fs = device.createShader({stage: 'fragment', source: fsSource});
+      const pipeline = factory.createRenderPipeline({vs, fs, topology: 'triangle-list'});
+      expect(pipeline).not.toBeInstanceOf(PendingRenderPipeline);
+      factory.release(pipeline);
+    }
+    await PipelineFactory.endPrewarm(device, prewarm);
+    expect(prewarm.programCount).toBe(0);
+  }
+});
+
+it('PipelineFactory prewarm resolves with a link error, and the program reports the error', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device) return;
+  const factory = new PipelineFactory(device);
+  // Both stages compile. The varying types do not match, so the link fails.
+  const vs = device.createShader({
+    stage: 'vertex',
+    source: `#version 300 es
+in vec4 positions;
+out vec4 vColor;
+void main(void) { vColor = positions; gl_Position = positions; }
+`
+  });
+  const fs = device.createShader({
+    stage: 'fragment',
+    source: `#version 300 es
+precision highp float;
+in vec3 vColor;
+out vec4 fragColor;
+void main(void) { fragColor = vec4(vColor, 1.0); }
+`
+  });
+  const reportError = device.reportError;
+  const errors: unknown[] = [];
+  device.reportError = (error: Error, context?: unknown) => {
+    errors.push(error);
+    return () => {};
+  };
+  try {
+    const prewarm = PipelineFactory.beginPrewarm(device);
+    if (!prewarm.active) {
+      PipelineFactory.endPrewarm(device, prewarm);
+      return;
+    }
+    const pending = factory.createRenderPipeline({vs, fs, topology: 'triangle-list'});
+    await PipelineFactory.endPrewarm(device, prewarm);
+    expect((pending.sharedRenderPipeline as any).linkStatus).toBe('error');
+    // The report waits for the shader compile status, so it can come a little later.
+    for (let attempt = 0; attempt < 20 && errors.length === 0; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    expect(errors.length, 'The link error is reported once').toBe(1);
+    factory.release(pending);
+    prewarm.release();
+  } finally {
+    device.reportError = reportError;
+    device.destroy();
+  }
+});
+
+it('PipelineFactory rejects a second prewarm scope on the same device', async () => {
+  const device = await createLinkBatchTestDevice();
+  if (!device) return;
+  try {
+    const prewarm = PipelineFactory.beginPrewarm(device);
+    if (!prewarm.active) {
+      PipelineFactory.endPrewarm(device, prewarm);
+      return;
+    }
+    expect(() => PipelineFactory.beginPrewarm(device)).toThrow(/already active/);
+    await PipelineFactory.endPrewarm(device, prewarm);
+    prewarm.release();
+  } finally {
+    device.destroy();
   }
 });

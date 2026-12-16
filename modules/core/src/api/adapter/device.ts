@@ -936,8 +936,16 @@ or create a device with the 'debug: true' prop.`;
   }
 
   /** Internal helper for creating a shareable WebGL render-pipeline implementation. */
-  _createSharedRenderPipelineWebGL(_props: RenderPipelineProps): SharedRenderPipeline {
+  _createSharedRenderPipelineWebGL(
+    _props: RenderPipelineProps,
+    _options?: {deferLinkStatus?: boolean}
+  ): SharedRenderPipeline {
     throw new Error('_createSharedRenderPipelineWebGL() not implemented');
+  }
+
+  /** Internal WebGL-only helper: true when native links can complete off the main thread. */
+  _supportsParallelLinkWebGL(): boolean {
+    return false;
   }
 
   /** Internal WebGPU-only helper for retrieving the native bind-group layout for a pipeline group. */

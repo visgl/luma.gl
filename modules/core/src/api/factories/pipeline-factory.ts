@@ -10,6 +10,7 @@ import {
   type RenderPipelineProps
 } from '../adapter/resources/render-pipeline';
 import {DeviceResource} from '../adapter/resources/device-resource';
+import {PendingRenderPipeline} from '../adapter/resources/pending-render-pipeline';
 import type {SharedRenderPipeline} from '../adapter/resources/shared-render-pipeline';
 import {log} from '../utils/log';
 import {uid} from '../utils/uid';
@@ -25,6 +26,57 @@ type PendingCacheItem<ResourceT extends DeviceResource<any>> = {
 };
 
 const asyncCompilationByDevice = new WeakMap<Device, Promise<unknown>[]>();
+
+/**
+ * A prewarm scope, from `PipelineFactory.beginPrewarm()`.
+ *
+ * While the scope is open, `createRenderPipeline()` issues the native link of each new shared
+ * WebGL program and returns a `PendingRenderPipeline`. It reads no link status and no layout,
+ * so the links run in parallel while the main thread continues.
+ */
+export type PipelinePrewarm = {
+  /** False when the scope has no effect: not WebGL, a debug device, or no parallel links. */
+  readonly active: boolean;
+  /** The number of shared programs that the scope holds. */
+  readonly programCount: number;
+  /** Drops the scope's hold on its programs. Programs without other users are destroyed. */
+  release(): void;
+};
+
+class PrewarmScope implements PipelinePrewarm {
+  readonly active: boolean;
+  closed = false;
+  private readonly _programs = new Map<SharedRenderPipeline, PipelineFactory>();
+
+  constructor(active: boolean) {
+    this.active = active;
+  }
+
+  get programCount(): number {
+    return this._programs.size;
+  }
+
+  /** Holds `program` once, so that it stays cached after its pending pipelines are released. */
+  hold(factory: PipelineFactory, program: SharedRenderPipeline): void {
+    if (!this._programs.has(program)) {
+      this._programs.set(program, factory);
+      factory._retainSharedRenderPipeline(program);
+    }
+  }
+
+  async waitForLinks(): Promise<void> {
+    await Promise.all([...this._programs.keys()].map(program => program.waitForLink()));
+  }
+
+  release(): void {
+    for (const [program, factory] of this._programs) {
+      factory._releaseSharedRenderPipeline(program);
+    }
+    this._programs.clear();
+  }
+}
+
+const prewarmByDevice = new WeakMap<Device, PrewarmScope>();
 
 /**
  * Efficiently creates / caches pipelines
@@ -69,6 +121,56 @@ export class PipelineFactory {
     asyncCompilationByDevice.delete(device);
   }
 
+  /**
+   * Opens a prewarm scope on `device`. Create pipeline owners (for example models) as usual,
+   * then close the scope with `endPrewarm()` before yielding to the event loop.
+   *
+   * Inside the scope, each new shared WebGL program issues its native link, and owners get a
+   * `PendingRenderPipeline`. After the scope, owners create real pipelines, which reuse the
+   * linked programs. The scope has no effect on WebGPU, on debug devices, without shared or
+   * cached pipelines, and without `KHR_parallel_shader_compile`.
+   */
+  static beginPrewarm(device: Device): PipelinePrewarm {
+    if (prewarmByDevice.has(device)) {
+      throw new Error('A pipeline prewarm scope is already active');
+    }
+    const {props} = device;
+    const active =
+      device.type === 'webgl' &&
+      Boolean(props._cachePipelines && props._sharePipelines) &&
+      !props.debug &&
+      device._supportsParallelLinkWebGL();
+    const scope = new PrewarmScope(active);
+    if (active) {
+      prewarmByDevice.set(device, scope);
+      // A scope that stays open would keep every later pipeline pending.
+      queueMicrotask(() => {
+        if (!scope.closed) {
+          log.warn('PipelineFactory: prewarm scope closed at the end of the task')();
+          PipelineFactory.endPrewarm(device, scope).catch(() => {});
+        }
+      });
+    }
+    return scope;
+  }
+
+  /**
+   * Closes a prewarm scope. Resolves when the native links of all its programs are complete.
+   * Call `prewarm.release()` when the programs need not stay cached any longer.
+   */
+  static endPrewarm(device: Device, prewarm: PipelinePrewarm): Promise<void> {
+    const scope = prewarm as PrewarmScope;
+    if (!scope.active || scope.closed) {
+      return Promise.resolve();
+    }
+    if (prewarmByDevice.get(device) !== scope) {
+      throw new Error('The pipeline prewarm scope is not active');
+    }
+    scope.closed = true;
+    prewarmByDevice.delete(device);
+    return scope.waitForLinks();
+  }
+
   readonly device: Device;
 
   private _hashCounter: number = 1;
@@ -109,6 +211,18 @@ export class PipelineFactory {
   createRenderPipeline(props: RenderPipelineProps): RenderPipeline {
     if (!this.device.props._cachePipelines) {
       return this.device.createRenderPipeline(props);
+    }
+
+    const prewarm = prewarmByDevice.get(this.device);
+    if (prewarm) {
+      // Issue the link only. The pending pipeline is not cached: owners replace it later.
+      const sharedRenderPipeline = this.createSharedRenderPipeline(props);
+      prewarm.hold(this, sharedRenderPipeline);
+      return new PendingRenderPipeline(this.device, {
+        ...props,
+        id: `${props.id || 'pipeline'}-pending`,
+        _sharedRenderPipeline: sharedRenderPipeline
+      });
     }
 
     const cache = this._renderPipelineCache;
@@ -214,6 +328,11 @@ export class PipelineFactory {
   }
 
   release(pipeline: RenderPipeline | ComputePipeline): void {
+    if (pipeline instanceof PendingRenderPipeline) {
+      this.releaseSharedRenderPipeline(pipeline);
+      pipeline.destroy();
+      return;
+    }
     if (!this.device.props._cachePipelines) {
       pipeline.destroy();
       return;
@@ -240,7 +359,14 @@ export class PipelineFactory {
     const sharedPipelineHash = this._hashSharedRenderPipeline(props);
     let sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
     if (!sharedCacheItem) {
-      const sharedRenderPipeline = this.device._createSharedRenderPipelineWebGL(props);
+      // Inside an asynchronous compilation scope, defer the link status read so that the
+      // scope's programs link in parallel. Debug devices keep the immediate check.
+      const deferLinkStatus =
+        Boolean(asyncCompilationByDevice.get(this.device) || prewarmByDevice.get(this.device)) &&
+        !this.device.props.debug;
+      const sharedRenderPipeline = this.device._createSharedRenderPipelineWebGL(props, {
+        deferLinkStatus
+      });
       sharedCacheItem = {resource: sharedRenderPipeline, useCount: 0};
       this._sharedRenderPipelineCache[sharedPipelineHash] = sharedCacheItem;
     }
@@ -249,11 +375,23 @@ export class PipelineFactory {
   }
 
   releaseSharedRenderPipeline(pipeline: RenderPipeline): void {
-    if (!pipeline.sharedRenderPipeline) {
-      return;
+    if (pipeline.sharedRenderPipeline) {
+      this._releaseSharedRenderPipeline(pipeline.sharedRenderPipeline);
     }
+  }
 
-    const sharedPipelineHash = this._hashSharedRenderPipeline(pipeline.sharedRenderPipeline.props);
+  /** @internal Adds one user to a cached shared program. */
+  _retainSharedRenderPipeline(sharedRenderPipeline: SharedRenderPipeline): void {
+    const sharedPipelineHash = this._hashSharedRenderPipeline(sharedRenderPipeline.props);
+    const sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
+    if (sharedCacheItem?.resource === sharedRenderPipeline) {
+      sharedCacheItem.useCount++;
+    }
+  }
+
+  /** @internal Removes one user from a cached shared program, and destroys it at zero. */
+  _releaseSharedRenderPipeline(sharedRenderPipeline: SharedRenderPipeline): void {
+    const sharedPipelineHash = this._hashSharedRenderPipeline(sharedRenderPipeline.props);
     const sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
     if (!sharedCacheItem) {
       return;
