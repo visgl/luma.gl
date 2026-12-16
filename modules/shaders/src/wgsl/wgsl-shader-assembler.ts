@@ -10,7 +10,8 @@ import type {
 } from '../api/shader-assembly/shader-assembly-types';
 import {getShaderModuleDependencies} from '../api/shader-module/shader-module-dependencies';
 import {assembleGetUniforms} from '../api/shader-assembly/shader-assembly-shared';
-import {WGSLAssemblyCache, getAssemblyKey} from './wgsl-assembly-cache';
+import {getAssemblyKey} from '../api/shader-assembly/assembly-key';
+import {WGSLAssemblyCache} from './wgsl-assembly-cache';
 import {assembleWGSLSource} from './assemble-wgsl-shaders';
 import {getShaderBindingDebugRowsFromWGSL, type ShaderBindingDebugRow} from './wgsl-binding-debug';
 import {preprocess} from '../api/preprocessor/preprocessor';

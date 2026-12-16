@@ -18,16 +18,6 @@ type AssemblyOutput = {
   shaderLayout: ShaderLayout | null;
 };
 
-/** JSON maps non-finite numbers to null. Do not reuse those inputs. */
-export function getAssemblyKey(inputs: unknown[]): string {
-  let cacheable = true;
-  const key = JSON.stringify(inputs, (_name, value) => {
-    if (typeof value === 'number' && !Number.isFinite(value)) cacheable = false;
-    return value;
-  });
-  return cacheable ? key : '';
-}
-
 /** Bound the estimated UTF-16 payload per assembler, excluding object overhead. */
 export class WGSLAssemblyCache {
   /** Results in least recently used order. */
