@@ -90,6 +90,7 @@ vec4 maskedAdjustment_filterColor_ext(vec4 adjusted, vec2 size, vec2 uv) {
 
 /**
  * Applies the current color chain through a borrowed red-channel mask.
+ * Supply maskTexture in output space. Only the original image is cover-fitted.
  * Place after the adjustments. Zero coverage returns the stack input and one
  * returns the adjusted color. Both must share a color space and alpha convention.
  */

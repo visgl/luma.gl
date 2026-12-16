@@ -1034,7 +1034,13 @@ if (maskTexture) {
 }
 ```
 
-The radius is measured in output pixels. Zero radius preserves red-channel
-coverage. `maskedAdjustmentEffect` blends the current image with the original
+The radius is measured in output pixels. Zero radius preserves red-channel coverage.
+
+Supply `maskTexture` in output space. The adjustment samples the mask directly at
+the output UVs and cover-fits the original image. Size the feather renderer to
+the output so its seed pass applies the same crop to the selection mask. A raw
+source-sized mask can misalign when the output aspect ratio differs.
+
+`maskedAdjustmentEffect` blends the current image with the original
 input of its effect stack. Keep both images in the same color space and alpha
 convention. Use separate stacks when masking independent layers.
