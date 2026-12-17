@@ -32,7 +32,7 @@ const WEBGL_FEATURES: Partial<Record<DeviceFeature, WebGLFeatureDefinition>> = {
   // 'depth32float-stencil8' // GPUTextureFormat 'depth32float-stencil8'
 
   // optional WebGL features
-  'compilation-status-async-webgl': 'KHR_parallel_shader_compile',
+  'parallel-shader-compile-webgl': 'KHR_parallel_shader_compile',
   'stencil-texturing-webgl': 'WEBGL_stencil_texturing',
   'clip-control-webgl': 'EXT_clip_control',
   'html-in-canvas': gl =>
@@ -63,12 +63,16 @@ export class WebGLDeviceFeatures extends DeviceFeatures {
   protected extensions: GLExtensions;
   protected testedFeatures = new Set<DeviceFeature>();
 
+  /** Features excluded from lazy WebGL extension discovery. */
+  private readonly disabledFeatures: ReadonlySet<DeviceFeature>;
+
   constructor(
     gl: WebGL2RenderingContext,
     extensions: GLExtensions,
-    disabledFeatures: Partial<Record<DeviceFeature, boolean>>
+    disabledFeatures: readonly DeviceFeature[] = []
   ) {
-    super([], disabledFeatures);
+    super();
+    this.disabledFeatures = new Set(disabledFeatures);
     this.gl = gl;
     this.extensions = extensions;
     // TODO - is this really needed?
@@ -87,7 +91,7 @@ export class WebGLDeviceFeatures extends DeviceFeatures {
   }
 
   override has(feature: DeviceFeature): boolean {
-    if (this.disabledFeatures?.[feature]) {
+    if (this.disabledFeatures.has(feature)) {
       return false;
     }
 

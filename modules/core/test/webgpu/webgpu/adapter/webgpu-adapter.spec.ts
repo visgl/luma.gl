@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {Buffer, Texture} from '@luma.gl/core/api';
+import {Buffer, DeviceFeatures, Texture} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
   getEffectiveWebGPUFeatureLevel,
@@ -293,4 +293,37 @@ enable ${extension};
   using readback = device.createBuffer({byteLength: 256, usage: Buffer.COPY_DST | Buffer.MAP_READ});
   destination.readBuffer({}, readback);
   expect(Array.from((await readback.readAsync()).slice(0, 4))).toEqual([255, 0, 0, 255]);
+});
+
+it('filters disabled features from membership and iteration without modifying input lists', () => {
+  const supported = ['subgroups', 'timestamp-query'] as const;
+  const features = new DeviceFeatures(supported, ['subgroups', 'subgroups', 'shader-f16']);
+  expect(features.has('subgroups')).toBe(false);
+  expect(Array.from(features)).toEqual(['timestamp-query']);
+  expect(supported).toEqual(['subgroups', 'timestamp-query']);
+});
+
+it('excludes disabled WebGPU features from optional, debug and maximum profile requests', () => {
+  const supported = new Set([
+    'timestamp-query',
+    'subgroups',
+    'shader-f16',
+    'chromium-experimental-sampling-resource-table'
+  ]) as GPUSupportedFeatures;
+  for (const requestedFeatureLevel of [
+    'core',
+    'compatibility',
+    'core-max',
+    'compatibility-max',
+    'best-available'
+  ] as const) {
+    expect(
+      getWebGPUFeaturesToRequest(supported, {
+        requestedFeatureLevel,
+        optionalFeatures: ['subgroups', 'shader-f16', 'sampling-resource-table'],
+        disabledFeatures: ['timestamp-query', 'subgroups', 'sampling-resource-table'],
+        debug: true
+      })
+    ).toEqual(['shader-f16']);
+  }
 });

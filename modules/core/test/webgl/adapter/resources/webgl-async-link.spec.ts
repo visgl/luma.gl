@@ -18,7 +18,6 @@ beforeAll(async () => {
     adapters: [webgl2Adapter],
     createCanvasContext: {width: 1, height: 1},
     debug: false,
-    _disabledFeatures: {'compilation-status-async-webgl': false},
     _destroyPipelines: true
   })) as WebGLDevice;
 });
@@ -52,7 +51,7 @@ function delayLink() {
   const {gl} = device;
   const hasFeature = device.features.has.bind(device.features);
   vi.spyOn(device.features, 'has').mockImplementation(
-    feature => feature === 'compilation-status-async-webgl' || hasFeature(feature)
+    feature => feature === 'parallel-shader-compile-webgl' || hasFeature(feature)
   );
   let complete = false;
   const getParameter = gl.getProgramParameter.bind(gl);
@@ -97,15 +96,61 @@ it('does not query status, initialize samplers or reflect until completion', asy
   pipeline.destroy();
 });
 
-it('falls back without issuing extension queries when disabled', async () => {
-  vi.spyOn(device.features, 'has').mockReturnValue(false);
-  const queries = vi.spyOn(device.gl, 'getProgramParameter');
+it('uses parallel compilation by default when the browser exposes the extension', async () => {
+  const {gl} = device;
+  const supported = Boolean(gl.getExtension('KHR_parallel_shader_compile'));
+  expect(device.features.has('parallel-shader-compile-webgl')).toBe(supported);
+  const queries = vi.spyOn(gl, 'getProgramParameter');
   const pipeline = await device.createRenderPipelineAsync(getProps());
-  expect(queries.mock.calls.map(([, parameter]) => parameter)).not.toContain(
-    GL.COMPLETION_STATUS_KHR
+  expect(queries.mock.calls.some(([, parameter]) => parameter === GL.COMPLETION_STATUS_KHR)).toBe(
+    supported
   );
-  expect(pipeline.isPending).toBe(false);
   pipeline.destroy();
+});
+
+it('honors disabledFeatures for shader and program polling, including optional requests', async () => {
+  const fallback = (await luma.createDevice({
+    type: 'webgl',
+    adapters: [webgl2Adapter],
+    createCanvasContext: {width: 1, height: 1},
+    debug: false,
+    optionalFeatures: ['parallel-shader-compile-webgl'],
+    disabledFeatures: ['parallel-shader-compile-webgl']
+  })) as WebGLDevice;
+  try {
+    expect(fallback.features.has('parallel-shader-compile-webgl')).toBe(false);
+    expect(Array.from(fallback.features)).not.toContain('parallel-shader-compile-webgl');
+    const queries = vi.spyOn(fallback.gl, 'getProgramParameter');
+    const shaderQueries = vi.spyOn(fallback.gl, 'getShaderParameter');
+    const vertex = fallback.createShader({stage: 'vertex', source: vertexShader.source});
+    const fragment = fallback.createShader({stage: 'fragment', source: fragmentShader.source});
+    expect(await vertex.asyncCompilationStatus).toBe('success');
+    const pipeline = await fallback.createRenderPipelineAsync({vs: vertex, fs: fragment});
+    expect(pipeline.isPending).toBe(false);
+    expect(queries.mock.calls.map(([, parameter]) => parameter)).not.toContain(
+      GL.COMPLETION_STATUS_KHR
+    );
+    expect(shaderQueries.mock.calls.map(([, parameter]) => parameter)).not.toContain(
+      GL.COMPLETION_STATUS_KHR
+    );
+    pipeline.destroy();
+    vertex.destroy();
+    fragment.destroy();
+  } finally {
+    fallback.destroy();
+  }
+});
+
+it('rejects device creation when a required feature is disabled', async () => {
+  await expect(
+    luma.createDevice({
+      type: 'webgl',
+      adapters: [webgl2Adapter],
+      createCanvasContext: {width: 1, height: 1},
+      requiredFeatures: ['parallel-shader-compile-webgl'],
+      disabledFeatures: ['parallel-shader-compile-webgl']
+    })
+  ).rejects.toThrow('parallel-shader-compile-webgl');
 });
 
 it('shares pending requests, completed wrappers and a single program across distinct variants', async () => {

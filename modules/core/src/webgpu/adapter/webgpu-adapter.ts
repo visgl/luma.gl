@@ -143,51 +143,56 @@ export function getWebGPUFeaturesToRequest(
     requestedFeatureLevel,
     requiredFeatures,
     optionalFeatures,
+    disabledFeatures = [],
     debug
   }: {
     requestedFeatureLevel: RequestedWebGPUFeatureLevel;
     requiredFeatures?: readonly DeviceFeature[];
     optionalFeatures?: readonly DeviceFeature[];
+    disabledFeatures?: readonly DeviceFeature[];
     debug?: boolean;
   }
 ): GPUFeatureName[] {
-  if (requestedFeatureLevel === 'core-max' || requestedFeatureLevel === 'compatibility-max') {
-    // Requesting the core feature would switch a compatibility-defaulting adapter to core
-    // device validation. Exclude it from the compatibility-max profile.
-    const features = Array.from(supportedFeatures) as GPUFeatureName[];
-    return requestedFeatureLevel === 'core-max'
-      ? features
-      : features.filter(feature => feature !== CORE_FEATURES_AND_LIMITS);
-  }
-
   const requestedFeatures = new Set<GPUFeatureName>();
-  if (
-    requestedFeatureLevel === 'best-available' &&
-    supportedFeatures.has(CORE_FEATURES_AND_LIMITS)
-  ) {
-    // best-available requests a compatibility-defaulting adapter. If it advertises this feature,
-    // enabling it in requestDevice() selects core validation and core default limits.
-    // https://www.w3.org/TR/webgpu/#adapter-selection
-    requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
-  }
-
-  for (const deviceFeature of [...(requiredFeatures ?? []), ...(optionalFeatures ?? [])]) {
-    if (deviceFeature === 'sampling-resource-table' && !supportedFeatures.has(deviceFeature)) {
-      const experimental = 'chromium-experimental-sampling-resource-table' as GPUFeatureName;
-      if (supportedFeatures.has(experimental)) requestedFeatures.add(experimental);
-      continue;
+  if (requestedFeatureLevel === 'core-max' || requestedFeatureLevel === 'compatibility-max') {
+    for (const feature of supportedFeatures) {
+      // Requesting core features would change compatibility validation and limits.
+      if (requestedFeatureLevel === 'core-max' || feature !== CORE_FEATURES_AND_LIMITS) {
+        requestedFeatures.add(feature as GPUFeatureName);
+      }
     }
-    const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
-      deviceFeature) as GPUFeatureName;
-    if (supportedFeatures.has(feature)) {
-      requestedFeatures.add(feature);
+  } else {
+    if (
+      requestedFeatureLevel === 'best-available' &&
+      supportedFeatures.has(CORE_FEATURES_AND_LIMITS)
+    ) {
+      requestedFeatures.add(CORE_FEATURES_AND_LIMITS);
+    }
+    for (const deviceFeature of [...(requiredFeatures ?? []), ...(optionalFeatures ?? [])]) {
+      if (disabledFeatures.includes(deviceFeature)) continue;
+      if (deviceFeature === 'sampling-resource-table' && !supportedFeatures.has(deviceFeature)) {
+        const experimental = 'chromium-experimental-sampling-resource-table' as GPUFeatureName;
+        if (supportedFeatures.has(experimental)) requestedFeatures.add(experimental);
+        continue;
+      }
+      const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
+        deviceFeature) as GPUFeatureName;
+      if (supportedFeatures.has(feature)) requestedFeatures.add(feature);
+    }
+    if (debug && supportedFeatures.has('timestamp-query')) {
+      requestedFeatures.add('timestamp-query');
     }
   }
 
-  if (debug && supportedFeatures.has('timestamp-query')) {
-    requestedFeatures.add('timestamp-query');
+  // Apply exclusions after automatic requests from debug mode and maximum profiles.
+  for (const feature of disabledFeatures) {
+    if (feature !== CORE_FEATURES_AND_LIMITS) {
+      requestedFeatures.delete(feature as GPUFeatureName);
+    }
+    if (feature === 'sampling-resource-table') {
+      requestedFeatures.delete('chromium-experimental-sampling-resource-table' as GPUFeatureName);
+    }
   }
-
   return Array.from(requestedFeatures);
 }
 
@@ -305,6 +310,7 @@ export class WebGPUAdapter extends Adapter {
       requestedFeatureLevel,
       requiredFeatures: props.requiredFeatures,
       optionalFeatures: props.optionalFeatures,
+      disabledFeatures: props.disabledFeatures,
       debug: props.debug
     });
     if (featuresToRequest.length > 0) {

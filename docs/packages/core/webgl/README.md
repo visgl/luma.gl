@@ -76,7 +76,7 @@ extensions. A `+` means all listed requirements must be met.
 | `html-in-canvas` | `texElementImage2D` and HTML-in-Canvas APIs |
 | `depth-clip-control` | `EXT_depth_clamp` |
 | `timestamp-query` | `EXT_disjoint_timer_query_webgl2` |
-| `compilation-status-async-webgl` | `KHR_parallel_shader_compile` |
+| `parallel-shader-compile-webgl` | `KHR_parallel_shader_compile` |
 | `stencil-texturing-webgl` | `WEBGL_stencil_texturing` |
 | `clip-control-webgl` | `EXT_clip_control` |
 | `polygon-mode-webgl` | `WEBGL_polygon_mode` |

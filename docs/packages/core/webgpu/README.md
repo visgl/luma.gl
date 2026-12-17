@@ -87,10 +87,14 @@ const device = await luma.createDevice({
 });
 ```
 
-Both lists accept luma.gl `DeviceFeature` names, as used by `device.features.has()`. For WebGPU,
+The feature lists accept luma.gl `DeviceFeature` names, as used by `device.features.has()`. For WebGPU,
 the adapter enables the native features it can request. This includes native equivalents of luma.gl
 aliases. Required features are then checked against the created device, including features it
 provides by default. A missing requirement causes creation to fail and names the missing features.
+
+Use `disabledFeatures: ['subgroups']` to test a portable implementation on hardware with
+subgroups. Exclusions also apply to optional features requested by debug mode and the max
+profiles. Choose `featureLevel` separately to control core or compatibility validation.
 
 Feature lists leave adapter selection to the usual device creation rules. For GPU profiling, put
 `'timestamp-query'` in `optionalFeatures` so rendering can continue without timings on devices

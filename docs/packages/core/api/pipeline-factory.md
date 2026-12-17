@@ -62,7 +62,12 @@ Equivalent cache-aware constructor for compute pipelines.
 Uses the backend's asynchronous pipeline creation path and resolves when the render pipeline is
 ready. Use it when pipeline creation is part of an awaitable loading or preparation phase. Multiple
 concurrent requests for equivalent props share the same pending compilation as well as the finished
-cache entry.
+cache entry when caching is enabled.
+
+On WebGL, a synchronous request for the same shared program can finish linking first and
+block that caller. An async request rejects on link or validation failure even when the
+factory already holds a failed synchronous wrapper. Call `release()` once for each
+successful acquisition. Rejected requests release their own references.
 
 ### `createComputePipelineAsync(props: ComputePipelineProps): Promise<ComputePipeline>`
 
