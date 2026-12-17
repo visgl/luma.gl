@@ -226,6 +226,8 @@ export {
   /** @deprecated Import from @luma.gl/shaders/modules. */
   pbrMaterial,
   /** @deprecated Import from @luma.gl/shaders/modules. */
+  pbrMaterialExplicitSurface,
+  /** @deprecated Import from @luma.gl/shaders/modules. */
   pbrScene,
   /** @deprecated Import from @luma.gl/shaders/modules. */
   PBR_TONE_MAP_MODE,
