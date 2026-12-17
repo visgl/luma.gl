@@ -61,6 +61,12 @@ export function getShaderModuleDependencies<T extends AbstractModule>(modules: T
       return;
     }
 
+    if ('inject' in module && module.inject !== undefined) {
+      throw new Error(
+        `Shader module "${module.name}" uses removed field "inject". Use ShaderPlugin.injections instead.`
+      );
+    }
+
     // Check for name collision before processing
     checkNameCollision(module);
 
