@@ -108,6 +108,7 @@ export type {
 export type {PBRProjectionProps} from './lighting/pbr-material/pbr-projection';
 
 export {pbrMaterial} from './lighting/pbr-material/pbr-material';
+export {pbrMaterialExplicitSurface} from './lighting/pbr-material/pbr-material-explicit-surface';
 export {pbrScene, PBR_TONE_MAP_MODE} from './lighting/pbr-material/pbr-scene';
 
 export {heightFog} from './lighting/height-fog/height-fog';
