@@ -327,3 +327,20 @@ it('excludes disabled WebGPU features from optional, debug and maximum profile r
     ).toEqual(['shader-f16']);
   }
 });
+
+it.each([
+  'core-max',
+  'compatibility-max'
+] as const)('removes disabled native feature aliases from %s requests', requestedFeatureLevel => {
+  const supported = new Set([
+    'chromium-experimental-snorm16-texture-formats',
+    'texture-compression-bc',
+    'shader-f16'
+  ]) as GPUSupportedFeatures;
+  expect(
+    getWebGPUFeaturesToRequest(supported, {
+      requestedFeatureLevel,
+      disabledFeatures: ['snorm16-renderable-webgl', 'texture-compression-bc5-webgl']
+    })
+  ).toEqual(['shader-f16']);
+});

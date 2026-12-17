@@ -26,6 +26,11 @@ const WEBGPU_NATIVE_FEATURE_ALIASES: Partial<Record<DeviceFeature, string>> = {
   'snorm16-renderable-webgl': 'chromium-experimental-snorm16-texture-formats'
 };
 
+/** Resolve the same WebGPU feature name for both requests and exclusions. */
+function getNativeFeatureName(feature: DeviceFeature): GPUFeatureName {
+  return (WEBGPU_NATIVE_FEATURE_ALIASES[feature] ?? feature) as GPUFeatureName;
+}
+
 const WEBGPU_SUPPORTED_LIMIT_NAMES: readonly WebGPUSupportedLimitName[] = [
   'maxTextureDimension1D',
   'maxTextureDimension2D',
@@ -175,8 +180,7 @@ export function getWebGPUFeaturesToRequest(
         if (supportedFeatures.has(experimental)) requestedFeatures.add(experimental);
         continue;
       }
-      const feature = (WEBGPU_NATIVE_FEATURE_ALIASES[deviceFeature] ??
-        deviceFeature) as GPUFeatureName;
+      const feature = getNativeFeatureName(deviceFeature);
       if (supportedFeatures.has(feature)) requestedFeatures.add(feature);
     }
     if (debug && supportedFeatures.has('timestamp-query')) {
@@ -187,7 +191,7 @@ export function getWebGPUFeaturesToRequest(
   // Apply exclusions after automatic requests from debug mode and maximum profiles.
   for (const feature of disabledFeatures) {
     if (feature !== CORE_FEATURES_AND_LIMITS) {
-      requestedFeatures.delete(feature as GPUFeatureName);
+      requestedFeatures.delete(getNativeFeatureName(feature));
     }
     if (feature === 'sampling-resource-table') {
       requestedFeatures.delete('chromium-experimental-sampling-resource-table' as GPUFeatureName);
