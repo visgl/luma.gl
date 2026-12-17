@@ -14,7 +14,7 @@ import {
   GPURecordBatch,
   GPUTable
 } from '@luma.gl/graph/api';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 // luma.gl
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
@@ -1007,4 +1007,61 @@ it('separates packed vec3 from native storage array stride', () => {
   }
   expect(() => getGPUVectorWGSLLayout('unorm8x4' as any)).toThrow();
   expect(() => getGPUVectorWGSLLayout('unorm10-10-10-2' as any)).toThrow();
+});
+
+// The format cache is module state, and Node tests share modules (`isolate: false`).
+// Load a fresh module so that other tests and test order cannot fill the cache first.
+async function loadFreshFormatModule() {
+  vi.resetModules();
+  const {vertexFormatDecoder: decoder} = await import('@luma.gl/core/api');
+  const {getGPUVectorFormatInfo: getFormatInfo} = await import('@luma.gl/graph/api');
+  return {decoder, getFormatInfo};
+}
+
+it('reuses successful format decodes and isolates each returned record', async () => {
+  const {decoder, getFormatInfo} = await loadFreshFormatModule();
+  const decode = vi.spyOn(decoder, 'getVertexFormatInfo');
+  try {
+    const format = 'fixed-size-list<unorm8x4,17>';
+    const first = getFormatInfo(format);
+    expect(decode, 'decodes the first request').toHaveBeenCalled();
+    expect(first).toMatchObject({
+      listSize: 17,
+      byteLength: 68,
+      normalized: true,
+      primitiveType: 'f32'
+    });
+    first.byteLength = 0;
+    decode.mockClear();
+    const next = getFormatInfo(format);
+    expect(next.byteLength).toBe(68);
+    next.listSize = 1;
+    expect(getFormatInfo(format).listSize).toBe(17);
+    expect(decode).not.toHaveBeenCalled();
+    expect(getFormatInfo('fixed-size-list<unorm8x4,18>').byteLength).toBe(72);
+  } finally {
+    decode.mockRestore();
+    vi.resetModules();
+  }
+});
+
+it('bounds cached formats and rejects invalid or overflowing list sizes on each request', async () => {
+  const {decoder, getFormatInfo} = await loadFreshFormatModule();
+  try {
+    for (let pass = 0; pass < 2; pass++) {
+      expect(() => getFormatInfo('bad-format' as never)).toThrow();
+      expect(() => getFormatInfo('fixed-size-list<float32,9007199254740991>')).toThrow();
+    }
+    for (let size = 100; size < 165; size++)
+      expect(getFormatInfo(`fixed-size-list<float32,${size}>`).byteLength).toBe(size * 4);
+    const decode = vi.spyOn(decoder, 'getVertexFormatInfo');
+    try {
+      for (let size = 100; size < 165; size++) getFormatInfo(`fixed-size-list<float32,${size}>`);
+      expect(decode).toHaveBeenCalled();
+    } finally {
+      decode.mockRestore();
+    }
+  } finally {
+    vi.resetModules();
+  }
 });

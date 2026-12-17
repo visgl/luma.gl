@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {Buffer, Texture, type ShaderLayout} from '@luma.gl/core/api';
 import {GPUVectorModel, getGPUVectorModelBatches, Model} from '@luma.gl/engine/api';
 import {NullDevice} from '@luma.gl/core/test-utils';
@@ -609,5 +609,50 @@ it('Model borrows graph textures, views and exact uniform ranges', () => {
     expect(buffer.destroyed).toBe(false);
     image.destroy();
     scale.destroy();
+  }
+});
+
+it('binds vectors once for a new layout and once for new data in the same layout', () => {
+  const device = new NullDevice({});
+  const model = new GPUVectorModel(device, {
+    vs: VERTEX_SHADER,
+    fs: FRAGMENT_SHADER,
+    shaderLayout: SHADER_LAYOUT,
+    isInstanced: true
+  });
+  const buffers = [0, 1].map(() => device.createBuffer({byteLength: 24}));
+  const indexBuffer = device.createBuffer({usage: Buffer.INDEX, data: new Uint16Array([0, 1])});
+  const bind = vi.spyOn(model, 'setAttributes');
+  try {
+    model.setIndexBuffer(indexBuffer);
+    const original = model.vertexArray;
+    for (const [bufferIndex, buffer] of buffers.entries()) {
+      const positions = new GPUVector({
+        type: 'data',
+        name: 'positions',
+        format: 'float32x2',
+        data: [
+          new GPUData({
+            format: 'float32x2',
+            length: 2,
+            byteOffset: bufferIndex * 8,
+            buffer,
+            bufferOwnership: 'borrow'
+          })
+        ]
+      });
+      const previous = model.vertexArray;
+      model.setAttributeVectors({positions});
+      expect(model.vertexArray).not.toBe(original);
+      if (bufferIndex > 0) expect(model.vertexArray).toBe(previous);
+      expect(model.vertexArray.indexBuffer).toBe(indexBuffer);
+      expect(model.vertexArray.attributes[0]).toBe(buffer);
+      expect(model.vertexArray.attributeByteOffsets[0]).toBe(bufferIndex * 8);
+      expect(bind).toHaveBeenCalledTimes(bufferIndex + 1);
+    }
+  } finally {
+    model.destroy();
+    for (const buffer of buffers) buffer.destroy();
+    indexBuffer.destroy();
   }
 });

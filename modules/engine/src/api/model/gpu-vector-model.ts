@@ -1099,8 +1099,10 @@ export class GPUVectorModel extends Resource {
   private syncVectorBindings(): void {
     const layouts = this.getVectorBufferLayout();
     if (this.vertexArray) {
-      this.applyBufferLayout(layouts);
-      this.applyVectorAttributes();
+      // A layout change already binds the vectors to the new vertex array.
+      if (!this.applyBufferLayout(layouts)) {
+        this.applyVectorAttributes();
+      }
     } else this.bufferLayout = layouts;
   }
 
@@ -1347,13 +1349,14 @@ export class GPUVectorModel extends Resource {
     this.applyBufferLayout(this.getVectorBufferLayout());
   }
 
-  private applyBufferLayout(nextBufferLayout: BufferLayout[]): void {
+  /** Returns true when a new vertex array has received the current vector bindings. */
+  private applyBufferLayout(nextBufferLayout: BufferLayout[]): boolean {
     nextBufferLayout = sortedBufferLayoutByShaderSourceLocations(
       this.pipeline.shaderLayout,
       nextBufferLayout
     );
     if (deepEqual(nextBufferLayout, this.bufferLayout, -1)) {
-      return;
+      return false;
     }
 
     this.bufferLayout = nextBufferLayout;
@@ -1375,6 +1378,7 @@ export class GPUVectorModel extends Resource {
     this._dynamicAttributeBufferSources = {};
     this.applyVectorAttributes();
     if (this.indexBuffer) this.vertexArray.setIndexBuffer(this.indexBuffer);
+    return true;
   }
 
   /**
