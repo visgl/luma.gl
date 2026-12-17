@@ -26,6 +26,17 @@ const project64 = {
 };
 
 describe('ShaderModules', () => {
+  it('rejects removed inject on direct and transitive shader modules', () => {
+    const legacy = {name: 'legacy', inject: {'fs:#main-end': 'discard;'}};
+    for (const entry of [legacy, {name: 'parent', dependencies: [legacy]}]) {
+      expect(() => getShaderModuleDependencies([entry])).toThrow(
+        /legacy.*inject.*ShaderPlugin.injections/
+      );
+    }
+    const current = {name: 'current', inject: undefined};
+    expect(getShaderModuleDependencies([current])).toEqual([current]);
+  });
+
   it('import', () => {
     expect(Boolean(_resolveModules !== undefined), '_resolveModules import successful').toBe(true);
     expect(
