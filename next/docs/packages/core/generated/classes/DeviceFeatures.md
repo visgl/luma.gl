@@ -8,19 +8,21 @@ Set-like class for features (lets apps check for WebGL / WebGPU extensions)
 
 ### Constructor[​](#constructor "Direct link to Constructor")
 
-> **new DeviceFeatures**(`features?`, `disabledFeatures`): `DeviceFeatures`
+> **new DeviceFeatures**(`features?`, `disabledFeatures?`): `DeviceFeatures`
 
 Defined in: [modules/core/src/api/adapter/device.ts:276](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L276)
+
+Snapshot the enabled capabilities so iteration and has() return the same set.
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
 ##### features?[​](#features "Direct link to features?")
 
-[`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md)\[] = `[]`
+readonly [`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md)\[] = `[]`
 
-##### disabledFeatures[​](#disabledfeatures "Direct link to disabledFeatures")
+##### disabledFeatures?[​](#disabledfeatures "Direct link to disabledFeatures?")
 
-`Partial`<`Record`<[`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md), `boolean`>>
+readonly [`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md)\[] = `[]`
 
 #### Returns[​](#returns "Direct link to Returns")
 
@@ -32,7 +34,7 @@ Defined in: [modules/core/src/api/adapter/device.ts:276](https://github.com/visg
 
 > **\[iterator]**(): `IterableIterator`<[`DeviceFeature`](https://luma.gl/next/docs/packages/core/generated/type-aliases/DeviceFeature.md)>
 
-Defined in: [modules/core/src/api/adapter/device.ts:284](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L284)
+Defined in: [modules/core/src/api/adapter/device.ts:286](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L286)
 
 #### Returns[​](#returns-1 "Direct link to Returns")
 
@@ -44,7 +46,7 @@ Defined in: [modules/core/src/api/adapter/device.ts:284](https://github.com/visg
 
 > **has**(`feature`): `boolean`
 
-Defined in: [modules/core/src/api/adapter/device.ts:288](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L288)
+Defined in: [modules/core/src/api/adapter/device.ts:290](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/device.ts#L290)
 
 #### Parameters[​](#parameters-1 "Direct link to Parameters")
 

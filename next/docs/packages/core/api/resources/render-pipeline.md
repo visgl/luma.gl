@@ -8,7 +8,7 @@ A `RenderPipeline` combines a vertex shader, a fragment shader, a [`ShaderLayout
 
 * Creation
 
-  Device.createRenderPipeline() or PipelineFactory
+  Device.createRenderPipeline(), Device.createRenderPipelineAsync() or PipelineFactory
 
 * Ownership
 
@@ -29,6 +29,24 @@ A `RenderPipeline` combines a vertex shader, a fragment shader, a [`ShaderLayout
 * Cost
 
   Pipeline creation can be expensive; never recreate it per frame
+
+## Asynchronous creation[​](#asynchronous-creation "Direct link to Asynchronous creation")
+
+When preparing a scene, start independent pipeline requests together so the backend can overlap work.
+
+```
+const [fill, outline] = await Promise.all([
+
+  device.createRenderPipelineAsync({vs, fs, topology: 'triangle-list'}),
+
+  device.createRenderPipelineAsync({vs, fs, topology: 'line-list'})
+
+]);
+```
+
+The application owns these pipelines and calls `destroy()` on each when finished. For shared pipelines use [PipelineFactory](https://luma.gl/next/docs/packages/core/api/pipeline-factory.md) and release each acquisition.
+
+WebGL waits for linking before it reads the shader layout. With `parallel-shader-compile-webgl` enabled, luma.gl polls for completion between turns of the event loop. Unsupported or disabled devices check status synchronously. The synchronous `createRenderPipeline()` API can block in either case. WebGPU uses its native asynchronous pipeline API.
 
 ## Deprecated pipeline-owned bindings[​](#deprecated-pipeline-owned-bindings "Direct link to Deprecated pipeline-owned bindings")
 

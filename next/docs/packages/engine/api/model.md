@@ -449,7 +449,7 @@ Creates a render model for one device.
 
 ### `Model.createAsync(device: Device, props: ModelProps): Promise<Model>`[​](#modelcreateasyncdevice-device-props-modelprops-promisemodel "Direct link to modelcreateasyncdevice-device-props-modelprops-promisemodel")
 
-Creates the model through the device's asynchronous render-pipeline path and resolves after its pipeline and vertex array are ready. Prefer it during WebGPU loading when multiple independent models can be created with `Promise.all()`. The `new Model(...)` constructor remains the synchronous compatibility path.
+Creates the model through the device's asynchronous render-pipeline path and resolves after its pipeline and vertex array are ready. Use `Promise.all()` to prepare independent models together. WebGL uses [parallel link polling](https://luma.gl/next/docs/packages/core/api/device.md#createrenderpipelineasync) when available. WebGPU uses native asynchronous pipeline creation. The `new Model(...)` constructor and later draw-time pipeline changes remain synchronous.
 
 ### `destroy(): void`[​](#destroy-void "Direct link to destroy-void")
 

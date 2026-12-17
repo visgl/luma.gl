@@ -65,8 +65,14 @@ Properties for a Shader
 ## Members[​](#members "Direct link to Members")
 
 * `device`: `Device` - holds a reference to the
+
 * `handle`: `unknown` - holds the underlying WebGL or WebGPU shader object
+
 * `props`: `ShaderProps` - holds a copy of the `ShaderProps` used to create this `Shader`.
+
+* `compilationStatus` reports `'pending'`, `'success'` or `'error'`.
+
+* Await `shader.asyncCompilationStatus` to check an individual shader before linking.
 
 ## Methods[​](#methods "Direct link to Methods")
 
@@ -78,7 +84,7 @@ Properties for a Shader
 
 Free up any GPU resources associated with this shader immediately (instead of waiting for garbage collection).
 
-### `getInfoLog(): Promise<CompilerMessage[]>`[​](#getinfolog-promisecompilermessage "Direct link to getinfolog-promisecompilermessage")
+### `getCompilationInfo(): Promise<readonly CompilerMessage[]>`[​](#getcompilationinfo-promisereadonly-compilermessage "Direct link to getcompilationinfo-promisereadonly-compilermessage")
 
 Returns an array of CompilerMessage entries containing errors and warnings from the compilation.
 
@@ -94,9 +100,8 @@ Shows the shader log in a popup in the canvas if the debug condition is met `'er
 
 Compiling shaders is usually cheaper than creating complete pipelines, but applications that repeatedly request the same shader source should still prefer [`ShaderFactory`](https://luma.gl/next/docs/packages/core/api/shader-factory.md) over calling `device.createShader()` directly.
 
-## Remarks[​](#remarks "Direct link to Remarks")
+## WebGL compilation[​](#webgl-compilation "Direct link to WebGL compilation")
 
-* Shader compilation is fairly fast, in particular compared to Pipeline linking.
-* In WebGL, checking for shader compile status and pipeline link status is expensive as it forces a GPU sync.
-* Therefore checking is not done unless `luma.log.level > 0`. If your program fails to render, please increase the level.
-* If the `shader-async-status-webgl` feature is available, WebGL will use async shader compilation and pipeline linking.
+In debug mode, `device.createShader()` checks compilation immediately and throws on invalid source. With `debug: false`, compilation can remain pending until a status query or program link settles it. A successful link establishes that both shaders compiled.
+
+When available, `parallel-shader-compile-webgl` enables nonblocking completion queries for `shader.asyncCompilationStatus` and [asynchronous pipeline creation](https://luma.gl/next/docs/packages/core/api/device.md#createrenderpipelineasync). Disabling it can make status checks block while the driver finishes compilation.

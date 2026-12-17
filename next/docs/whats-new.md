@@ -2,6 +2,8 @@
 
 ## Upcoming[​](#upcoming "Direct link to Upcoming")
 
+* [Device creation](https://luma.gl/next/docs/packages/core/api/luma.md#lumacreatedevice) accepts `disabledFeatures` to test fallback paths. WebGL polls for completion by default when creating pipelines asynchronously on browsers with `KHR_parallel_shader_compile`.
+
 * [CanvasContext](https://luma.gl/next/docs/packages/core/api/canvas-context.md) picks up canvas resizes made by other renderers between frames. Attached WebGL overlays no longer need to forward the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target. [Framebuffer.getViewport()](https://luma.gl/next/docs/packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
 
 * [Persistent GPU Graph executables](https://luma.gl/next/docs/packages/graph/api/gpu-graph-executable.md) retain output storage and a compiled schedule across frames. Update scalars, rebind compatible resources and record computation and drawing in one submission.
