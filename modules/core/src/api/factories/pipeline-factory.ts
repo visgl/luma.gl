@@ -140,7 +140,7 @@ export class PipelineFactory {
     }
 
     const hash = this._hashRenderPipeline(props);
-    return await this._createPipelineAsync(
+    const pipeline = await this._createPipelineAsync(
       this._renderPipelineCache,
       this._pendingRenderPipelineCache,
       hash,
@@ -156,6 +156,13 @@ export class PipelineFactory {
         }
       }
     );
+    // A synchronous caller can cache a failed wrapper before or during this request.
+    const error = pipeline.sharedRenderPipeline?.linkError;
+    if (error) {
+      this.release(pipeline);
+      throw error;
+    }
+    return pipeline;
   }
 
   /** Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline if already created. */
@@ -255,6 +262,7 @@ export class PipelineFactory {
     this._releaseSharedProgram(pipeline.sharedRenderPipeline);
   }
 
+  /** Drop one factory reference after wrapper disposal or failed creation, destroying the last one. */
   private _releaseSharedProgram(program: SharedRenderPipeline): void {
     const sharedPipelineHash = this._hashSharedRenderPipeline(program.props);
     const sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
@@ -271,6 +279,7 @@ export class PipelineFactory {
 
   // PRIVATE
 
+  /** Log acquisition and the updated reference count for a created or reused pipeline. */
   private _logPipeline(
     pipeline: RenderPipeline | ComputePipeline,
     count: number,
@@ -279,6 +288,7 @@ export class PipelineFactory {
     log.log(3, `${this}: ${pipeline} ${reused ? 'reused' : 'created'}, count=${count}`)();
   }
 
+  /** Share pending work and reconcile a synchronous cache entry created during compilation. */
   private async _createPipelineAsync<ResourceT extends RenderPipeline | ComputePipeline>(
     cache: Record<string, CacheItem<ResourceT>>,
     pendingCache: Record<string, PendingCacheItem<ResourceT>>,
@@ -321,6 +331,7 @@ export class PipelineFactory {
     return await item.promise;
   }
 
+  /** Return the owning cache only if the wrapper still matches its entry. */
   private _getCache(
     pipeline: RenderPipeline | ComputePipeline
   ): Record<string, CacheItem<RenderPipeline>> | Record<string, CacheItem<ComputePipeline>> {

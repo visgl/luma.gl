@@ -387,6 +387,10 @@ export class WebGLDevice extends Device {
     return new WEBGLRenderPipeline(this, props);
   }
 
+  /**
+   * Await linking before reflection. Release a directly owned program on failure.
+   * The factory releases its own shared program reference when creation rejects.
+   */
   override async createRenderPipelineAsync(
     props: RenderPipelineProps
   ): Promise<WEBGLRenderPipeline> {

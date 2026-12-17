@@ -53,6 +53,7 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
     this.handle.destroyed = true;
   }
 
+  /** Submit the link without querying status or forcing reflection. */
   private _linkShaders(): void {
     const {gl} = this.device;
     gl.attachShader(this.handle, this.vs.handle);
@@ -76,21 +77,11 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
     if (this.destroyed || this.device.isLost) {
       throw new Error('WebGL program unavailable');
     }
-    if (this.linkStatus === 'pending') {
-      // Sampler setup binds the new program. Another render pass may have run while we waited.
-      const previousProgram = gl.getParameter(GL.CURRENT_PROGRAM);
-      try {
-        this.finishLink();
-      } finally {
-        gl.useProgram(previousProgram);
-      }
-    }
-    if (this.linkError) {
-      throw this.linkError;
+    const error = this.finishLink();
+    if (error) {
+      throw error;
     }
   }
-
-  private linkError: Error | null = null;
 
   /** Finalize a shared program exactly once, before any wrapper reads its layout. */
   finishLink(): Error | null {
@@ -110,7 +101,13 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
       }
     }
     if (linked) {
-      this._initializeSamplerUniforms();
+      // Either a synchronous or asynchronous caller can win the race to bind samplers.
+      const previousProgram = gl.getParameter(GL.CURRENT_PROGRAM);
+      try {
+        this._initializeSamplerUniforms();
+      } finally {
+        gl.useProgram(previousProgram);
+      }
       gl.validateProgram(this.handle);
       if (gl.getProgramParameter(this.handle, GL.VALIDATE_STATUS)) {
         this.linkStatus = 'success';

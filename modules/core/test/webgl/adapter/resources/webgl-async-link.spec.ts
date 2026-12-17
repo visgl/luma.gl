@@ -267,3 +267,45 @@ it('rejects a stale release after a pipeline is reacquired under the same key', 
   factory.release(replacement);
   expect(replacement.sharedRenderPipeline?.destroyed).toBe(true);
 });
+
+it('rejects a synchronous cached failure without retaining extra wrapper references', async () => {
+  const report = vi.spyOn(device, 'reportError').mockReturnValue(() => {});
+  const invalid = device.createShader({stage: 'fragment', source: 'invalid shader'});
+  const props = {vs: vertexShader, fs: invalid};
+  const pipeline = factory.createRenderPipeline(props);
+  try {
+    expect(pipeline.linkStatus).toBe('error');
+    const error = report.mock.calls[0][0];
+    expect(error.message).toContain('Link error');
+    await expect(factory.createRenderPipelineAsync(props)).rejects.toBe(error);
+    await expect(factory.createRenderPipelineAsync(props)).rejects.toBe(error);
+    expect(report).toHaveBeenCalledOnce();
+    expect(pipeline.destroyed).toBe(false);
+  } finally {
+    factory.release(pipeline);
+    invalid.destroy();
+  }
+  expect(pipeline.destroyed).toBe(true);
+  expect(pipeline.sharedRenderPipeline?.destroyed).toBe(true);
+});
+
+it('keeps the active program when a synchronous request finishes a pending link', async () => {
+  const {gl} = device;
+  const active = device.createRenderPipeline(getProps());
+  gl.useProgram(active.handle);
+  const {complete} = delayLink();
+  const pending = factory.createRenderPipelineAsync(getProps());
+  const synchronous = factory.createRenderPipeline(getProps());
+  const current = gl.getParameter(GL.CURRENT_PROGRAM);
+  complete();
+  const asynchronous = await pending;
+  try {
+    expect(current).toBe(active.handle);
+    expect(gl.getParameter(GL.CURRENT_PROGRAM)).toBe(active.handle);
+    expect(asynchronous).toBe(synchronous);
+  } finally {
+    factory.release(synchronous);
+    factory.release(asynchronous);
+    active.destroy();
+  }
+});
