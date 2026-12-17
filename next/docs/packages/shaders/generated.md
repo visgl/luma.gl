@@ -161,6 +161,7 @@
 * [pbrContactShadow](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrContactShadow.md)
 * [pbrEnvironmentFilter](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrEnvironmentFilter.md)
 * [pbrMaterial](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrMaterial.md)
+* [pbrMaterialExplicitSurface](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrMaterialExplicitSurface.md)
 * [pbrScene](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrScene.md)
 * [pbrShadow](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrShadow.md)
 * [pbrSurface](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrSurface.md)

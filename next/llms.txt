@@ -1460,6 +1460,7 @@ Assemble reusable WGSL and GLSL shader modules, injection targets, injections, p
 - [Variable: pbrContactShadow](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrContactShadow.md): const pbrContactShadow: ShaderModule\
 - [Variable: pbrEnvironmentFilter](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrEnvironmentFilter.md): const pbrEnvironmentFilter: object
 - [Variable: pbrMaterial](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrMaterial.md): const pbrMaterial: object
+- [Variable: pbrMaterialExplicitSurface](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrMaterialExplicitSurface.md): const pbrMaterialExplicitSurface: object
 - [Variable: pbrScene](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrScene.md): const pbrScene: object
 - [Variable: pbrShadow](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrShadow.md): const pbrShadow: ShaderModule\
 - [Variable: pbrSurface](https://luma.gl/next/docs/packages/shaders/generated/variables/pbrSurface.md): const pbrSurface: ShaderModule\

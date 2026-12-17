@@ -49,7 +49,9 @@ Takes the same three arguments followed by `directionalVisibility`, `pointVisibi
 
 Evaluate the material in the fragment shader with an explicit perspective camera position and an identity shading-to-environment transform. `pbr_filterColorWithCameraAndShadows(vertexColor, cameraPosition, directionalVisibility, pointVisibility, spotVisibility)` also accepts the light visibility factors.
 
-Set the shader define `PBR_USE_EXPLICIT_SURFACE` to omit the `pbrProjection` uniform and the helpers that read it. Use this define when the renderer supplies all surface and camera inputs itself. Without the define, the existing helpers continue to use the matrices and camera from `pbrProjection`.
+When supplying all surface and camera inputs directly, import `pbrMaterialExplicitSurface` from `@luma.gl/shaders/modules` in place of `pbrMaterial`. It sets `PBR_USE_EXPLICIT_SURFACE` and omits the `pbrProjection` dependency so `ShaderInputs` does not allocate an unused uniform buffer. Both variants use the same binding name. Use only one per model, including transitive dependencies.
+
+For modules such as `pbrShadow` that already depend on `pbrMaterial`, keep the standard module. Set the shader define `PBR_USE_EXPLICIT_SURFACE` to omit the `pbrProjection` uniform and the helpers that read it. Use this define when the renderer supplies all surface and camera inputs itself. Without the define, the existing helpers continue to use the matrices and camera from `pbrProjection`.
 
 For shadow receivers using explicit surface inputs, `pbrShadow_filterColorWithCamera(vertexColor, cameraPosition, worldPosition, worldNormal)` evaluates shadow maps. The `pbrShadow_filterColorWithCameraAndDirectionalContact` variant also accepts a directional contact visibility factor as its last argument. Use `pbrContactShadow_filterColorWithCamera(vertexColor, cameraPosition, pixelPosition)` when applying the screen-space contact mask on its own.
 
