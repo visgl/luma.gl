@@ -44,91 +44,80 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
   }
 
   protected override destroyHandle(): void {
-    this.device.gl.useProgram(null);
+    const {gl} = this.device;
+    if (!this.device.isLost && gl.getParameter(GL.CURRENT_PROGRAM) === this.handle) {
+      gl.useProgram(null);
+    }
     this.device.gl.deleteProgram(this.handle);
     // @ts-expect-error
     this.handle.destroyed = true;
   }
 
-  protected async _linkShaders() {
+  /** Submit the link without querying status or forcing reflection. */
+  private _linkShaders(): void {
     const {gl} = this.device;
     gl.attachShader(this.handle, this.vs.handle);
     gl.attachShader(this.handle, this.fs.handle);
     log.time(LOG_PROGRAM_PERF_PRIORITY, `linkProgram for ${this.id}`)();
     gl.linkProgram(this.handle);
     log.timeEnd(LOG_PROGRAM_PERF_PRIORITY, `linkProgram for ${this.id}`)();
-
-    if (!this.device.features.has('compilation-status-async-webgl')) {
-      const status = this._getLinkStatus();
-      this._reportLinkStatus(status);
-      return;
-    }
-
-    log.once(1, 'RenderPipeline linking is asynchronous')();
-    await this._waitForLinkComplete();
-    log.info(2, `RenderPipeline ${this.id} - async linking complete: ${this.linkStatus}`)();
-    const status = this._getLinkStatus();
-    this._reportLinkStatus(status);
   }
 
-  async _reportLinkStatus(status: 'success' | 'link-error' | 'validation-error'): Promise<void> {
-    switch (status) {
-      case 'success':
-        return;
-
-      default:
-        const errorType = status === 'link-error' ? 'Link error' : 'Validation error';
-        switch (this.vs.compilationStatus) {
-          case 'error':
-            this.vs.debugShader();
-            throw new Error(`${this} ${errorType} during compilation of ${this.vs}`);
-          case 'pending':
-            await this.vs.asyncCompilationStatus;
-            this.vs.debugShader();
-            break;
-          case 'success':
-            break;
+  /** A synchronous caller sharing this program can finish linking while we yield. */
+  async waitForLink(): Promise<void> {
+    const {gl} = this.device;
+    if (this.device.features.has('compilation-status-async-webgl')) {
+      while (this.linkStatus === 'pending' && !this.destroyed && !this.device.isLost) {
+        if (gl.getProgramParameter(this.handle, GL.COMPLETION_STATUS_KHR)) {
+          break;
         }
-
-        switch (this.fs?.compilationStatus) {
-          case 'error':
-            this.fs.debugShader();
-            throw new Error(`${this} ${errorType} during compilation of ${this.fs}`);
-          case 'pending':
-            await this.fs.asyncCompilationStatus;
-            this.fs.debugShader();
-            break;
-          case 'success':
-            break;
-        }
-
-        const linkErrorLog = this.device.gl.getProgramInfoLog(this.handle);
-        this.device.reportError(
-          new Error(`${errorType} during ${status}: ${linkErrorLog}`),
-          this
-        )();
-        this.device.debug();
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+    }
+    if (this.destroyed || this.device.isLost) {
+      throw new Error('WebGL program unavailable');
+    }
+    const error = this.finishLink();
+    if (error) {
+      throw error;
     }
   }
 
-  _getLinkStatus(): 'success' | 'link-error' | 'validation-error' {
+  /** Finalize a shared program exactly once, before any wrapper reads its layout. */
+  finishLink(): Error | null {
+    if (this.linkStatus !== 'pending') {
+      return this.linkError;
+    }
     const {gl} = this.device;
     const linked = gl.getProgramParameter(this.handle, GL.LINK_STATUS);
-    if (!linked) {
-      this.linkStatus = 'error';
-      return 'link-error';
+    for (const shader of [this.vs, this.fs]) {
+      if (shader && !shader.destroyed && shader.compilationStatus === 'pending') {
+        // A successful link proves both shaders compiled, without more driver queries.
+        shader.compilationStatus =
+          linked || gl.getShaderParameter(shader.handle, GL.COMPILE_STATUS) ? 'success' : 'error';
+        if (shader.compilationStatus === 'error') {
+          shader.debugShader();
+        }
+      }
     }
-
-    this._initializeSamplerUniforms();
-    gl.validateProgram(this.handle);
-    const validated = gl.getProgramParameter(this.handle, GL.VALIDATE_STATUS);
-    if (!validated) {
-      this.linkStatus = 'error';
-      return 'validation-error';
+    if (linked) {
+      // Either a synchronous or asynchronous caller can win the race to bind samplers.
+      const previousProgram = gl.getParameter(GL.CURRENT_PROGRAM);
+      try {
+        this._initializeSamplerUniforms();
+      } finally {
+        gl.useProgram(previousProgram);
+      }
+      gl.validateProgram(this.handle);
+      if (gl.getProgramParameter(this.handle, GL.VALIDATE_STATUS)) {
+        this.linkStatus = 'success';
+        return null;
+      }
     }
-
-    this.linkStatus = 'success';
-    return 'success';
+    this.linkStatus = 'error';
+    const reason = linked ? 'Validation error' : 'Link error';
+    this.linkError = new Error(`${reason}: ${gl.getProgramInfoLog(this.handle)}`);
+    return this.linkError;
   }
 
   _initializeSamplerUniforms(): void {
@@ -170,24 +159,5 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
 
     gl.uniform1i(location, textureUnit);
     return textureUnit + 1;
-  }
-
-  async _waitForLinkComplete(): Promise<void> {
-    const waitMs = async (ms: number) => await new Promise(resolve => setTimeout(resolve, ms));
-    const DELAY_MS = 10;
-
-    if (!this.device.features.has('compilation-status-async-webgl')) {
-      await waitMs(DELAY_MS);
-      return;
-    }
-
-    const {gl} = this.device;
-    for (;;) {
-      const complete = gl.getProgramParameter(this.handle, GL.COMPLETION_STATUS_KHR);
-      if (complete) {
-        return;
-      }
-      await waitMs(DELAY_MS);
-    }
   }
 }

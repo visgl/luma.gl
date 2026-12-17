@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {Shader, ShaderProps, CompilerMessage, log} from '../../../api/index';
+import {Shader, ShaderProps, CompilerMessage} from '../../../api/index';
 import {GL} from '../../../webgl-constants/index';
 import {parseShaderCompilerLog} from '../helpers/parse-shader-compiler-log';
 import {WebGLDevice} from '../webgl-device';
@@ -34,13 +34,9 @@ export class WEBGLShader extends Shader {
     // default framebuffer handle is null, so we can't set spector metadata...
     device._setWebGLDebugMetadata(this.handle, this, {spector: this.props});
 
-    const compilationStatus = this._compile(this.source);
-    if (compilationStatus && typeof compilationStatus.catch === 'function') {
-      compilationStatus.catch(() => {
-        // Ensure any async compile status errors are consumed.
-        this.compilationStatus = 'error';
-      });
-    }
+    this._compile(this.source)?.catch(() => {
+      this.compilationStatus = 'error';
+    });
   }
 
   protected override destroyHandle(): void {
@@ -50,15 +46,12 @@ export class WEBGLShader extends Shader {
   }
 
   get asyncCompilationStatus(): Promise<'pending' | 'success' | 'error'> {
-    return this._waitForCompilationComplete().then(() => {
-      this._getCompilationStatus();
-      return this.compilationStatus;
-    });
+    return this._waitForCompilationComplete();
   }
 
   override async getCompilationInfo(): Promise<readonly CompilerMessage[]> {
-    await this._waitForCompilationComplete();
-    return this.getCompilationInfoSync();
+    await this.asyncCompilationStatus;
+    return this.destroyed || this.device.isLost ? [] : this.getCompilationInfoSync();
   }
 
   override getCompilationInfoSync(): readonly CompilerMessage[] {
@@ -100,35 +93,29 @@ export class WEBGLShader extends Shader {
     }
 
     // async case
-    log.once(1, 'Shader compilation is asynchronous')();
-    return this._waitForCompilationComplete().then(() => {
-      log.info(2, `Shader ${this.id} - async compilation complete: ${this.compilationStatus}`)();
-      this._getCompilationStatus();
-
-      // The `Shader` base class will determine if debug window should be opened based on this.compilationStatus
-      this.debugShader();
+    return this.asyncCompilationStatus.then(() => {
+      if (!this.destroyed && !this.device.isLost) {
+        this.debugShader();
+      }
     });
   }
 
-  /** Use KHR_parallel_shader_compile extension if available */
-  protected async _waitForCompilationComplete(): Promise<void> {
-    const waitMs = async (ms: number) => await new Promise(resolve => setTimeout(resolve, ms));
-    const DELAY_MS = 10; // Shader compilation is typically quite fast (with some exceptions)
-
-    // If status polling is not available, we can't wait for completion. Just wait a little to minimize blocking
-    if (!this.device.features.has('compilation-status-async-webgl')) {
-      await waitMs(DELAY_MS);
-      return;
-    }
-
+  /** Linking may settle the status while an explicit shader query is waiting. */
+  protected async _waitForCompilationComplete(): Promise<'success' | 'error' | 'pending'> {
     const {gl} = this.device;
-    for (;;) {
-      const complete = gl.getShaderParameter(this.handle, GL.COMPLETION_STATUS_KHR);
-      if (complete) {
-        return;
-      }
-      await waitMs(DELAY_MS);
+    while (
+      this.compilationStatus === 'pending' &&
+      !this.destroyed &&
+      !this.device.isLost &&
+      this.device.features.has('compilation-status-async-webgl') &&
+      !gl.getShaderParameter(this.handle, GL.COMPLETION_STATUS_KHR)
+    ) {
+      await new Promise(resolve => setTimeout(resolve, 10));
     }
+    if (this.compilationStatus === 'pending') {
+      this._getCompilationStatus();
+    }
+    return this.compilationStatus;
   }
 
   /**
@@ -137,6 +124,10 @@ export class WEBGLShader extends Shader {
    * https://gamedev.stackexchange.com/questions/30429/how-to-detect-glsl-warnings
    */
   protected _getCompilationStatus() {
+    if (this.destroyed || this.device.isLost) {
+      this.compilationStatus = 'error';
+      return;
+    }
     this.compilationStatus = this.device.gl.getShaderParameter(this.handle, GL.COMPILE_STATUS)
       ? 'success'
       : 'error';
