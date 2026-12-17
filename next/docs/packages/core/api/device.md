@@ -535,7 +535,7 @@ Creates a [`RenderPipeline`](https://luma.gl/next/docs/packages/core/api/resourc
 createRenderPipelineAsync(props: RenderPipelineProps): Promise<RenderPipeline>
 ```
 
-Creates a render pipeline through the backend's asynchronous compilation path. On WebGPU this uses the native `GPUDevice.createRenderPipelineAsync()` API; synchronous backends return an already resolved promise.
+Creates a render pipeline through the backend's asynchronous compilation path. On WebGPU this uses the native `GPUDevice.createRenderPipelineAsync()` API. WebGL waits for linking before reading the shader layout and rejects on link or validation failure. To allow nonblocking polling on WebGL, pass `_disabledFeatures: {'compilation-status-async-webgl': false}` at device creation. This feature is disabled by default. Without `KHR_parallel_shader_compile` or when disabled, WebGL checks link status synchronously. A synchronous request for a shared program can also block until that program finishes linking.
 
 ### createComputePipeline[​](#createcomputepipeline "Direct link to createComputePipeline")
 

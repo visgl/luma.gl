@@ -14,7 +14,7 @@ Internal base class for backend-specific shared render-pipeline implementations.
 
 > **new SharedRenderPipeline**(`device`, `props`): `SharedRenderPipeline`
 
-Defined in: [modules/core/src/api/adapter/resources/shared-render-pipeline.ts:30](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/shared-render-pipeline.ts#L30)
+Defined in: [modules/core/src/api/adapter/resources/shared-render-pipeline.ts:33](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/shared-render-pipeline.ts#L33)
 
 #### Parameters[​](#parameters "Direct link to Parameters")
 
@@ -75,6 +75,16 @@ props.id, for debugging.
 #### Inherited from[​](#inherited-from "Direct link to Inherited from")
 
 [`DeviceResource`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md).[`id`](https://luma.gl/next/docs/packages/core/generated/classes/DeviceResource.md#id)
+
+***
+
+### linkError[​](#linkerror "Direct link to linkError")
+
+> **linkError**: `Error` | `null` = `null`
+
+Defined in: [modules/core/src/api/adapter/resources/shared-render-pipeline.ts:31](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/adapter/resources/shared-render-pipeline.ts#L31)
+
+Original link or validation failure, retained for later async callers of a cached wrapper.
 
 ***
 

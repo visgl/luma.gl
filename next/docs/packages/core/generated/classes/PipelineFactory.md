@@ -58,7 +58,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:84](https://gith
 
 > **createComputePipeline**(`props`): [`ComputePipeline`](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:158](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L158)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:169](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L169)
 
 Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline if already created.
 
@@ -78,7 +78,7 @@ Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline 
 
 > **createComputePipelineAsync**(`props`): `Promise`<[`ComputePipeline`](https://luma.gl/next/docs/packages/core/generated/classes/ComputePipeline.md)>
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:197](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L197)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:202](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L202)
 
 Asynchronously returns a compute pipeline matching the supplied props.
 
@@ -120,7 +120,7 @@ Return a RenderPipeline matching supplied props. Reuses an equivalent pipeline i
 
 > **createRenderPipelineAsync**(`props`): `Promise`<[`RenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/RenderPipeline.md)>
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:143](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L143)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:137](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L137)
 
 Asynchronously returns a render pipeline matching the supplied props.
 
@@ -142,7 +142,7 @@ Concurrent requests for an equivalent pipeline share one pending backend compila
 
 > **createSharedRenderPipeline**(`props`): [`SharedRenderPipeline`](https://luma.gl/next/docs/packages/core/generated/classes/SharedRenderPipeline.md)
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:239](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L239)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:245](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L245)
 
 #### Parameters[​](#parameters-5 "Direct link to Parameters")
 
@@ -160,7 +160,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:239](https://git
 
 > **release**(`pipeline`): `void`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:216](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L216)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:221](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L221)
 
 #### Parameters[​](#parameters-6 "Direct link to Parameters")
 
@@ -178,7 +178,7 @@ Defined in: [modules/core/src/api/factories/pipeline-factory.ts:216](https://git
 
 > **releaseSharedRenderPipeline**(`pipeline`): `void`
 
-Defined in: [modules/core/src/api/factories/pipeline-factory.ts:251](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L251)
+Defined in: [modules/core/src/api/factories/pipeline-factory.ts:257](https://github.com/visgl/luma.gl/blob/master/modules/core/src/api/factories/pipeline-factory.ts#L257)
 
 #### Parameters[​](#parameters-7 "Direct link to Parameters")
 
