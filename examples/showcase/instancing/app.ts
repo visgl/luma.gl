@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import {Buffer, Device, log} from '@luma.gl/core/api';
 import type {AnimationProps, ModelProps} from '@luma.gl/engine/api';
 import {
@@ -226,6 +227,8 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     picking
   });
 
+  private readonly mouseTracker = new CanvasMouseTracker();
+
   constructor({device, animationLoop}: AnimationProps) {
     super();
 
@@ -301,10 +304,11 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     this.cube.draw(renderPass);
     renderPass.end();
 
-    this.pickInstance(animationProps._mousePosition);
+    this.pickInstance(this.mouseTracker.getPosition(animationProps.canvas));
   }
 
   onFinalize(animationProps: AnimationProps): void {
+    this.mouseTracker.destroy();
     this.settingsPanel.finalize();
     this.panels.finalize();
     this.picker.destroy();

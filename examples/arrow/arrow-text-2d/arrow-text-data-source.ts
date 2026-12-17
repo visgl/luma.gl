@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import type {Device} from '@luma.gl/core/api';
 import {
   ArrowTextRenderer,
@@ -125,6 +126,8 @@ export class ArrowText2DDataSourceController extends AnimationLoopTemplate {
   isFinalized = false;
   animationSeconds = 0;
   lastRenderSeconds: number | null = null;
+
+  private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {
     super();
@@ -290,7 +293,7 @@ export class ArrowText2DDataSourceController extends AnimationLoopTemplate {
     return (TEXT_DATASETS[datasetKind].labelCount / LABEL_COLUMN_COUNT) * LABEL_ROW_SPACING;
   }
 
-  override onRender({device, aspect, time, needsRedraw, _mousePosition}: AnimationProps): void {
+  override onRender({canvas, device, aspect, time, needsRedraw}: AnimationProps): void {
     const seconds = time / 1000;
     if (this.lastRenderSeconds === null) {
       this.lastRenderSeconds = seconds;
@@ -305,7 +308,7 @@ export class ArrowText2DDataSourceController extends AnimationLoopTemplate {
     if (this.animate || Boolean(needsRedraw) || Boolean(textRendererNeedsRedraw)) {
       this.drawTextFrame(device, aspect);
     }
-    this.pickLabel(_mousePosition, {force: this.animate});
+    this.pickLabel(this.mouseTracker.getPosition(canvas), {force: this.animate});
   }
 
   drawTextFrame(device: Device, aspect: number): void {
@@ -340,6 +343,7 @@ export class ArrowText2DDataSourceController extends AnimationLoopTemplate {
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     this.isFinalized = true;
     this.controlPanel?.destroy();
     this.panels.finalize();

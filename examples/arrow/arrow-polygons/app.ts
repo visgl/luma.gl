@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import type {Device} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {AnimationLoopTemplate} from '@luma.gl/engine/api';
@@ -22,6 +23,8 @@ export default class ArrowPolygonAnimationLoopTemplate extends AnimationLoopTemp
   viewState: ArrowPolygonViewState | null = null;
   animationSeconds = 0;
   lastRenderSeconds: number | null = null;
+
+  private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {
     super();
@@ -45,7 +48,7 @@ export default class ArrowPolygonAnimationLoopTemplate extends AnimationLoopTemp
     this.dataSource.initialize(this.layer.device);
   }
 
-  override onRender({aspect, device, time, _mousePosition}: AnimationProps): void {
+  override onRender({canvas, aspect, device, time}: AnimationProps): void {
     const seconds = time / 1000;
     if (this.lastRenderSeconds === null) this.lastRenderSeconds = seconds;
     this.animationSeconds += Math.max(seconds - this.lastRenderSeconds, 0);
@@ -54,10 +57,11 @@ export default class ArrowPolygonAnimationLoopTemplate extends AnimationLoopTemp
     const renderPass = device.beginRenderPass({clearColor: [0.02, 0.04, 0.08, 1]});
     this.layer.draw(renderPass, {aspect});
     renderPass.end();
-    this.layer.pick(_mousePosition, {force: true});
+    this.layer.pick(this.mouseTracker.getPosition(canvas), {force: true});
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     this.dataSource.finalize();
     this.layer.destroy();
   }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import type {Device} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {AnimationLoopTemplate, Timeline} from '@luma.gl/engine/api';
@@ -29,6 +30,8 @@ export class ArrowInstancingDataSourceController extends AnimationLoopTemplate {
   });
   readonly layer: ArrowInstancedMeshRenderer;
   instancesPerSide = DEFAULT_INSTANCES_PER_SIDE;
+
+  private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device, animationLoop}: AnimationProps) {
     super();
@@ -89,10 +92,11 @@ export class ArrowInstancingDataSourceController extends AnimationLoopTemplate {
     });
     renderPass.end();
 
-    this.layer.pick(animationProps._mousePosition, {force: true});
+    this.layer.pick(this.mouseTracker.getPosition(animationProps.canvas), {force: true});
   }
 
   onFinalize(): void {
+    this.mouseTracker.destroy();
     this.controlPanel.destroy();
     this.panels.finalize();
     this.layer.destroy();

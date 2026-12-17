@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import {
   makeVisualSmokeFrame,
   type AtlasMode,
@@ -305,6 +306,8 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   private statusElement: HTMLElement | null = null;
   private loadLidarButtonElement: HTMLButtonElement | null = null;
 
+  private readonly mouseTracker = new CanvasMouseTracker();
+
   constructor({device}: AnimationProps) {
     super();
     if (device.type !== 'webgpu') {
@@ -376,14 +379,8 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
     if (this.taxiPointSource) void this.loadTaxiSource();
   }
 
-  override onRender({
-    animationLoop,
-    device,
-    time,
-    width,
-    height,
-    _mousePosition
-  }: AnimationProps): void {
+  override onRender({canvas, animationLoop, device, time, width, height}: AnimationProps): void {
+    const mousePosition = this.mouseTracker.getPosition(canvas);
     // Mode transitions stop encoding before taking a fence. This guarantees that every command
     // referencing the current resource set is included in the fence before that set is destroyed.
     if (this.requestedMode !== null) return;
@@ -464,11 +461,11 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
       }
     });
 
-    if (_mousePosition && this.pointerDirty && !this.pointerAction && this.frameIndex % 4 === 0) {
+    if (mousePosition && this.pointerDirty && !this.pointerAction && this.frameIndex % 4 === 0) {
       const ticket = this.pickingReadbackRing.tryAcquire();
       if (ticket) {
         const hoverGeneration = this.hoverGeneration;
-        const pixel = this.getPickingPixel(_mousePosition as [number, number], resources);
+        const pixel = this.getPickingPixel(mousePosition, resources);
         const pickingEncoding = resources.pickingGraph.encode(device.commandEncoder, {
           parameters: {viewport: [0, 0, width, height], pixel},
           buffers: {[resources.pickingReadbackIdentifier]: ticket.buffer}
@@ -534,6 +531,7 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     this.finalized = true;
     this.modeTransitionGeneration++;
     this.requestedMode = null;
