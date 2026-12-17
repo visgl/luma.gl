@@ -1,5 +1,15 @@
 # Upgrading
 
+## Device feature exclusions
+
+Replace `_disabledFeatures: {subgroups: true}` with `disabledFeatures: ['subgroups']`.
+Omit entries previously set to `false`. If you construct `DeviceFeatures` directly, its second
+argument now takes a list of names as well.
+
+Rename `compilation-status-async-webgl` to `parallel-shader-compile-webgl` in feature checks.
+WebGL now polls by default during async pipeline creation when the extension is available.
+To retain synchronous status checks, set `disabledFeatures: ['parallel-shader-compile-webgl']`.
+
 ## Float texture capabilities
 
 Remove checks for `float16-filterable-webgl`. WebGL 2 and WebGPU both support linear filtering of 16-bit float textures.

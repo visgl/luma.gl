@@ -667,7 +667,7 @@ export class WebGPUDevice extends Device {
       // WebGPU provides zero-to-one clip depth and polygon depth-bias clamping in core.
       'clip-control-webgl',
       'polygon-offset-clamp-webgl',
-      'compilation-status-async-webgl',
+      'parallel-shader-compile-webgl',
       'float32-renderable-webgl',
       'float16-renderable-webgl',
       'norm16-renderable-webgl',
@@ -690,7 +690,7 @@ export class WebGPUDevice extends Device {
       features.add('html-in-canvas');
     }
 
-    return new DeviceFeatures(Array.from(features), this.props._disabledFeatures);
+    return new DeviceFeatures(Array.from(features), this.props.disabledFeatures);
   }
 
   override _getDeviceSpecificTextureFormatCapabilities(

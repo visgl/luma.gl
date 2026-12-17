@@ -98,6 +98,24 @@ initializing the canvas. If the retry also returns a lost device or finds no ada
 prevent this startup-loss fallback. Explicit `type: 'webgpu'` requests report the failure.
 Rejected device requests and canvas initialization failures propagate in either selection mode.
 
+Use [DeviceProps](./device.md#deviceprops) to select features at creation. For example,
+to test the fallback path on a browser that supports parallel shader compilation:
+
+```ts
+import {luma} from '@luma.gl/core/api';
+import {webgl2Adapter} from '@luma.gl/core/webgl';
+
+const device = await luma.createDevice({
+  type: 'webgl',
+  adapters: [webgl2Adapter],
+  createCanvasContext: true,
+  disabledFeatures: ['parallel-shader-compile-webgl']
+});
+```
+
+Omit `disabledFeatures` for automatic detection. See [DeviceFeatures](./device-features.mdx)
+for how exclusions interact with required and optional features.
+
 When `debug` is enabled in a browser and device creation fails, luma.gl displays the error in a
 browser alert. To enable debugging from a browser URL, including on a mobile device, append the
 `debug` query parameter (for example, `?debug`). An explicit `debug` prop passed to
@@ -120,7 +138,7 @@ This allows applications to use the luma.gl API to "interleave" rendering with o
 
 When attaching a `GPUDevice`:
 
-- `device.limits` and `device.features` come from the `GPUDevice`, so limits and features the application requested are preserved. Creation-time props such as `featureLevel: 'core-max'` and `optionalFeatures` cannot change an existing device.
+- `device.limits` and `device.features` come from the `GPUDevice`, so limits and features the application requested are preserved. When attaching a new wrapper, `disabledFeatures` filters the features luma.gl reports. Creation-time props such as `featureLevel: 'core-max'` and `optionalFeatures` cannot change an existing device.
 - Pass `createCanvasContext: {canvas}` if the device will render to a canvas, for example when passing it to deck.gl's `new Deck({device})`. Unlike WebGL attachment, which wraps the context's own canvas and disables `autoResize` because the application already sizes it, a WebGPU canvas context is only created when requested and uses the same defaults as `luma.createDevice()`. Pass `autoResize: false` if the application sizes the canvas itself.
 - If the application already configured the canvas, luma.gl reconfigures it for rendering and `device.destroy()` restores the application's configuration. Otherwise `device.destroy()` unconfigures the canvas.
 - `device.destroy()` releases luma.gl's canvas context and error listener but does not destroy the `GPUDevice`, which the application still owns. Call `gpuDevice.destroy()` to release it.

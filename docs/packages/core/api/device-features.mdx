@@ -16,6 +16,25 @@ if (device.features.has('html-in-canvas')) {
 }
 ```
 
+## Selecting features
+
+Pass these lists to [luma.createDevice()](./luma.md#lumacreatedevice). They accept the same
+names as `device.features.has()`.
+
+| Option | When to use it |
+| --- | --- |
+| `requiredFeatures` | Creation must fail if the feature is unavailable or disabled. |
+| `optionalFeatures` | Request a feature when available and keep a fallback path. |
+| `disabledFeatures` | Force the fallback even if the device supports the feature or it was requested as optional. |
+
+Disabled features are absent from both `device.features.has(name)` and `Array.from(device.features)`.
+These settings control luma.gl's view of capabilities. They cannot revoke access through a raw
+WebGL context or an existing native GPU device.
+
+On WebGL, `parallel-shader-compile-webgl` lets [asynchronous pipeline creation](./device.md#createrenderpipelineasync)
+poll for link completion without forcing an immediate status check. WebGPU exposes the equivalent
+capability natively. Disabling the WebGL feature does not change WebGPU's native async API.
+
 ## Features and Support
 
 <div className="device-profile-table device-features-table">
@@ -30,7 +49,7 @@ if (device.features.has('html-in-canvas')) {
 | `indirect-first-instance` | <F d="webgpu-core-max" f="indirect-first-instance"/> | <F d="webgpu-core" f="indirect-first-instance"/> | <F d="webgpu-compatibility" f="indirect-first-instance"/> | <F d="webgpu-compatibility-max" f="indirect-first-instance"/> | <F d="webgl" f="indirect-first-instance"/> | First instance from an indirect buffer | — |
 | `timestamp-query` | <F d="webgpu-core-max" f="timestamp-query"/> | <F d="webgpu-core" f="timestamp-query"/> | <F d="webgpu-compatibility" f="timestamp-query"/> | <F d="webgpu-compatibility-max" f="timestamp-query"/> | <F d="webgl" f="timestamp-query"/> | GPU timing queries | `EXT_disjoint_timer_query_webgl2` |
 | **WebGL Extensions** | — | — | — | — | — | — | — |
-| `compilation-status-async-webgl` | <F d="webgpu-core-max" f="compilation-status-async-webgl"/> | <F d="webgpu-core" f="compilation-status-async-webgl"/> | <F d="webgpu-compatibility" f="compilation-status-async-webgl"/> | <F d="webgpu-compatibility-max" f="compilation-status-async-webgl"/> | <F d="webgl" f="compilation-status-async-webgl"/> | Asynchronous shader compilation status | `KHR_parallel_shader_compile` |
+| `parallel-shader-compile-webgl` | <F d="webgpu-core-max" f="parallel-shader-compile-webgl"/> | <F d="webgpu-core" f="parallel-shader-compile-webgl"/> | <F d="webgpu-compatibility" f="parallel-shader-compile-webgl"/> | <F d="webgpu-compatibility-max" f="parallel-shader-compile-webgl"/> | <F d="webgl" f="parallel-shader-compile-webgl"/> | Nonblocking shader and program completion queries | `KHR_parallel_shader_compile` |
 | `clip-control-webgl` | <F d="webgpu-core-max" f="clip-control-webgl"/> | <F d="webgpu-core" f="clip-control-webgl"/> | <F d="webgpu-compatibility" f="clip-control-webgl"/> | <F d="webgpu-compatibility-max" f="clip-control-webgl"/> | <F d="webgl" f="clip-control-webgl"/> | Zero-to-one clip depth | [EXT_clip_control][EXT_clip_control] |
 | `polygon-mode-webgl` | <F d="webgpu-core-max" f="polygon-mode-webgl"/> | <F d="webgpu-core" f="polygon-mode-webgl"/> | <F d="webgpu-compatibility" f="polygon-mode-webgl"/> | <F d="webgpu-compatibility-max" f="polygon-mode-webgl"/> | <F d="webgl" f="polygon-mode-webgl"/> | Wireframe rendering for debugging | `WEBGL_polygon_mode` |
 | `polygon-offset-clamp-webgl` | <F d="webgpu-core-max" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-core" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-compatibility" f="polygon-offset-clamp-webgl"/> | <F d="webgpu-compatibility-max" f="polygon-offset-clamp-webgl"/> | <F d="webgl" f="polygon-offset-clamp-webgl"/> | Nonzero `depthBiasClamp` | `EXT_polygon_offset_clamp` |

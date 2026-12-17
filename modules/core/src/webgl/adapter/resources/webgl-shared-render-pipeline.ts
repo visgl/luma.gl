@@ -66,7 +66,7 @@ export class WEBGLSharedRenderPipeline extends SharedRenderPipeline {
   /** A synchronous caller sharing this program can finish linking while we yield. */
   async waitForLink(): Promise<void> {
     const {gl} = this.device;
-    if (this.device.features.has('compilation-status-async-webgl')) {
+    if (this.device.features.has('parallel-shader-compile-webgl')) {
       while (this.linkStatus === 'pending' && !this.destroyed && !this.device.isLost) {
         if (gl.getProgramParameter(this.handle, GL.COMPLETION_STATUS_KHR)) {
           break;

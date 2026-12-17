@@ -271,14 +271,16 @@ function formatGPUCompilationMessage(value: {
 /** Set-like class for features (lets apps check for WebGL / WebGPU extensions) */
 export class DeviceFeatures {
   protected features: Set<DeviceFeature>;
-  protected disabledFeatures?: Partial<Record<DeviceFeature, boolean>>;
 
+  /** Snapshot the enabled capabilities so iteration and has() return the same set. */
   constructor(
-    features: DeviceFeature[] = [],
-    disabledFeatures: Partial<Record<DeviceFeature, boolean>>
+    features: readonly DeviceFeature[] = [],
+    disabledFeatures: readonly DeviceFeature[] = []
   ) {
-    this.features = new Set<DeviceFeature>(features);
-    this.disabledFeatures = disabledFeatures || {};
+    this.features = new Set(features);
+    for (const feature of disabledFeatures) {
+      this.features.delete(feature);
+    }
   }
 
   *[Symbol.iterator](): IterableIterator<DeviceFeature> {
@@ -286,7 +288,7 @@ export class DeviceFeatures {
   }
 
   has(feature: DeviceFeature): boolean {
-    return !this.disabledFeatures?.[feature] && this.features.has(feature);
+    return this.features.has(feature);
   }
 }
 
@@ -347,7 +349,7 @@ export type WebGPUDeviceFeature =
 
 export type WebGLDeviceFeature =
   // webgl extension features
-  | 'compilation-status-async-webgl' // Non-blocking shader compile/link status query available
+  | 'parallel-shader-compile-webgl' // Non-blocking shader compile/link status query available
   | 'polygon-offset-clamp-webgl'
   | 'provoking-vertex-webgl' // parameters.provokingVertex
   | 'polygon-mode-webgl' // parameters.polygonMode and parameters.polygonOffsetLine
@@ -415,6 +417,8 @@ export type DeviceProps = {
   featureLevel?: WebGPUFeatureLevel;
   /** Device features to enable when supported by the selected backend. */
   optionalFeatures?: readonly DeviceFeature[];
+  /** Hide these features even when supported. A disabled required feature fails device creation. */
+  disabledFeatures?: readonly DeviceFeature[];
   /** Device features that must be available on the created device. Ignored by attach(). */
   requiredFeatures?: readonly DeviceFeature[];
   /** WebGPU only: requests an adapter that can present frames to a WebXR session. */
@@ -473,8 +477,6 @@ export type DeviceProps = {
 
   /** adapter.create() returns the existing Device if the provided canvas' WebGL context is already associated with a Device.  */
   _reuseDevices?: boolean;
-  /** Disable specific features */
-  _disabledFeatures?: Partial<Record<DeviceFeature, boolean>>;
   /** WebGL specific - Initialize all features on startup */
   _initializeFeatures?: boolean;
   /** Enable shader caching (via ShaderFactory) */

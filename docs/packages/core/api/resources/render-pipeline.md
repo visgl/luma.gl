@@ -11,13 +11,32 @@ state into a reusable, immutable pipeline descriptor. Select it on a
 [`RenderPass`](/docs/packages/core/api/resources/render-pass) before drawing.
 
 <DocumentationContract title="RenderPipeline" rows={[
-  {label: 'Creation', value: 'Device.createRenderPipeline() or PipelineFactory'},
+  {label: 'Creation', value: 'Device.createRenderPipeline(), Device.createRenderPipelineAsync() or PipelineFactory'},
   {label: 'Ownership', value: 'Application-owned; factories may cache shared instances'},
   {label: 'Usage', value: 'Select on RenderPass, bind resources, then draw'},
   {label: 'Lifecycle', value: 'Immutable pipeline state; reuse across frames'},
   {label: 'Backend support', value: 'Portable with backend-compatible shaders and features'},
   {label: 'Cost', value: 'Pipeline creation can be expensive; never recreate it per frame'}
 ]} />
+
+## Asynchronous creation
+
+When preparing a scene, start independent pipeline requests together so the backend can overlap work.
+
+```ts
+const [fill, outline] = await Promise.all([
+  device.createRenderPipelineAsync({vs, fs, topology: 'triangle-list'}),
+  device.createRenderPipelineAsync({vs, fs, topology: 'line-list'})
+]);
+```
+
+The application owns these pipelines and calls `destroy()` on each when finished.
+For shared pipelines use [PipelineFactory](../pipeline-factory.md) and release each acquisition.
+
+WebGL waits for linking before it reads the shader layout. With `parallel-shader-compile-webgl`
+enabled, luma.gl polls for completion between turns of the event loop. Unsupported or disabled
+devices check status synchronously. The synchronous `createRenderPipeline()` API can block in
+either case. WebGPU uses its native asynchronous pipeline API.
 
 ## Deprecated pipeline-owned bindings
 

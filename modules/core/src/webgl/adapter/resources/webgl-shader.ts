@@ -34,9 +34,7 @@ export class WEBGLShader extends Shader {
     // default framebuffer handle is null, so we can't set spector metadata...
     device._setWebGLDebugMetadata(this.handle, this, {spector: this.props});
 
-    this._compile(this.source)?.catch(() => {
-      this.compilationStatus = 'error';
-    });
+    this._compile(this.source);
   }
 
   protected override destroyHandle(): void {
@@ -68,7 +66,7 @@ export class WEBGLShader extends Shader {
   // PRIVATE METHODS
 
   /** Compile a shader and get compilation status */
-  protected _compile(source: string): void | Promise<void> {
+  protected _compile(source: string): void {
     source = source.startsWith('#version ') ? source : `#version 300 es\n${source}`;
 
     const {gl} = this.device;
@@ -81,23 +79,12 @@ export class WEBGLShader extends Shader {
       return;
     }
 
-    // Sync case - slower, but advantage is that it throws in the constructor, making break on error more useful
-    if (!this.device.features.has('compilation-status-async-webgl')) {
-      this._getCompilationStatus();
-      // The `Shader` base class will determine if debug window should be opened based on this.compilationStatus
-      this.debugShader();
-      if (this.compilationStatus === 'error') {
-        throw new Error(this._getCompilationErrorMessage(source));
-      }
-      return;
+    // Debug mode deliberately reports errors at the createShader() call site.
+    this._getCompilationStatus();
+    this.debugShader();
+    if (this.compilationStatus === 'error') {
+      throw new Error(this._getCompilationErrorMessage(source));
     }
-
-    // async case
-    return this.asyncCompilationStatus.then(() => {
-      if (!this.destroyed && !this.device.isLost) {
-        this.debugShader();
-      }
-    });
   }
 
   /** Linking may settle the status while an explicit shader query is waiting. */
@@ -107,7 +94,7 @@ export class WEBGLShader extends Shader {
       this.compilationStatus === 'pending' &&
       !this.destroyed &&
       !this.device.isLost &&
-      this.device.features.has('compilation-status-async-webgl') &&
+      this.device.features.has('parallel-shader-compile-webgl') &&
       !gl.getShaderParameter(this.handle, GL.COMPLETION_STATUS_KHR)
     ) {
       await new Promise(resolve => setTimeout(resolve, 10));
