@@ -216,8 +216,7 @@ export class ClusteredLightGrid {
       source: getCompactClusterLightListsSource(
         this.clusterCount,
         lightWordCount,
-        this.maxLightsPerCluster,
-        this.maxLightCount
+        this.maxLightsPerCluster
       ),
       shaderLayout: {
         bindings: [
@@ -442,14 +441,12 @@ fn clusteredLightGrid_getDepthSlice(distance: f32) -> u32 {
 function getCompactClusterLightListsSource(
   clusterCount: number,
   lightWordCount: number,
-  maxLightsPerCluster: number,
-  maxLightCount: number
+  maxLightsPerCluster: number
 ): string {
   return `\
 const CLUSTER_COUNT: u32 = ${clusterCount}u;
 const LIGHT_WORD_COUNT: u32 = ${lightWordCount}u;
 const MAX_LIGHTS_PER_CLUSTER: u32 = ${maxLightsPerCluster}u;
-const MAX_LIGHT_COUNT: u32 = ${maxLightCount}u;
 
 @group(0) @binding(0) var<storage, read_write> clusterLightBitMask: array<atomic<u32>>;
 @group(0) @binding(1) var<storage, read_write> clusterLightCounts: array<u32>;
@@ -466,15 +463,15 @@ const MAX_LIGHT_COUNT: u32 = ${maxLightCount}u;
   let maskOffset = clusterIndex * LIGHT_WORD_COUNT;
   let indexOffset = clusterIndex * MAX_LIGHTS_PER_CLUSTER;
   var lightCount = 0u;
-  for (var lightIndex = 0u; lightIndex < MAX_LIGHT_COUNT; lightIndex++) {
-    let lightWord = atomicLoad(&clusterLightBitMask[maskOffset + lightIndex / 32u]);
-    let lightBit = 1u << (lightIndex % 32u);
-    if ((lightWord & lightBit) != 0u) {
-      if (lightCount < MAX_LIGHTS_PER_CLUSTER) {
-        clusterLightIndices[indexOffset + lightCount] = lightIndex;
-      }
-      lightCount += 1u;
+  // Visit set bits in ascending order. Count overflow even after the list fills.
+  for (var wordIndex = 0u; wordIndex < LIGHT_WORD_COUNT; wordIndex++) {
+    var word = atomicLoad(&clusterLightBitMask[maskOffset + wordIndex]);
+    while (word != 0u && lightCount < MAX_LIGHTS_PER_CLUSTER) {
+      clusterLightIndices[indexOffset + lightCount] = wordIndex * 32u + firstTrailingBit(word);
+      word &= word - 1u;
+      lightCount++;
     }
+    lightCount += countOneBits(word);
   }
   clusterLightCounts[clusterIndex] = lightCount;
 }`;

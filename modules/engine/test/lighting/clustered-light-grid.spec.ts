@@ -228,3 +228,44 @@ it('standalone cluster preview consumes GPU lists without a scene renderer', asy
     readback.destroy();
   }
 });
+
+it('compacts sparse masks in order across word boundaries and changes in active count', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return context.skip('WebGPU unavailable');
+  const visible = [1, 31, 32, 63, 64, 95, 129, 511];
+  const records = new Float32Array(512 * 8);
+  for (let i = 0; i < 512; i++) {
+    records.set([visible.includes(i) ? 0 : 100, 0, -2, 10], i * 8);
+  }
+  const pointLights = device.createBuffer({data: records, usage: Buffer.STORAGE});
+  const grid = new ClusteredLightGrid(device, {
+    clusterDimensions: [1, 1, 1],
+    maxLightsPerCluster: 6
+  });
+  try {
+    for (const pointLightCount of [512, 0, 31, 32, 33, 64, 65, 130, 512]) {
+      grid.encode(device.commandEncoder, {
+        pointLights,
+        pointLightCount,
+        projectionMatrix: new Matrix4().ortho({
+          left: -1,
+          right: 1,
+          bottom: -1,
+          top: 1,
+          near: 0.1,
+          far: 10
+        }),
+        nearPlane: 0.1,
+        farPlane: 10
+      });
+      device.submit();
+      const expected = visible.filter(i => i < pointLightCount);
+      expect(Array.from(await readUnsigned(grid.clusterLightCounts))).toEqual([expected.length]);
+      const ids = await readUnsigned(grid.clusterLightIndices);
+      expect(Array.from(ids.slice(0, expected.length))).toEqual(expected.slice(0, 6));
+    }
+  } finally {
+    grid.destroy();
+    pointLights.destroy();
+  }
+});
