@@ -141,7 +141,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Null-adapter fallback measures 105,356 B minified and 29,723 B gzip.
     // Explicit resource management adds scoped teardown and device queue draining.
     // Canonical render-pipeline keys add 604 B gzip while avoiding per-lookup object copies.
-    maximum: {minified: 107_050, gzip: 30_700, brotli: 26_925},
+    // Opt-in async render pipelines (deferred pipeline cache) add 516 B minified / 104 B gzip / 118 B Brotli.
+    maximum: {minified: 107_050, gzip: 30_800, brotli: 27_050},
     targetGzip: 24_000
   },
   {
@@ -173,7 +174,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    maximum: {minified: 221_875, gzip: 64_900, brotli: 56_775},
+    // Opt-in async render pipelines add about 120 B Brotli.
+    maximum: {minified: 221_875, gzip: 64_900, brotli: 56_875},
     targetGzip: 54_000
   },
   {
