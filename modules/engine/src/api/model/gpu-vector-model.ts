@@ -100,6 +100,7 @@ import {
 const LOG_DRAW_PRIORITY = 2;
 const LOG_DRAW_TIMEOUT = 10000;
 const PIPELINE_INITIALIZATION_FAILED = 'render pipeline initialization failed';
+const PIPELINE_COMPILING = 'waiting for render pipeline compilation';
 const DEPTH_STENCIL_ATTACHMENT_FORMATS: TextureFormatDepthStencil[] = [
   'stencil8',
   'depth16unorm',
@@ -824,6 +825,7 @@ export class GPUVectorModel extends Resource {
     let drawSuccess: boolean;
     let pipelineErrored = this.pipeline.isErrored;
     let pipelineVariant: RenderPipeline | undefined;
+    let pipelineCompiling = false;
     try {
       renderPass.pushDebugGroup(`${this}.draw(${renderPass})`);
       this._logDrawCallStart();
@@ -837,9 +839,18 @@ export class GPUVectorModel extends Resource {
         ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
         : this._getDrawParameters();
       if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
-        pipelineVariant = this.pipelineFactory.createRenderPipeline({
+        const variantProps = {
           ...this.pipeline.props,
           parameters: this._getPipelineParameters(drawParameters)
+        };
+        // The variant is released after this draw. With `_destroyPipelines`, a deferred variant
+        // would be destroyed before it is ready, so that mode keeps the synchronous path.
+        pipelineVariant =
+          this._usesDeferredPipelines() && !this.device.props._destroyPipelines
+            ? this.pipelineFactory.createDeferredRenderPipeline(variantProps)
+            : this.pipelineFactory.createRenderPipeline(variantProps);
+        pipelineVariant._compilation?.then(() => {
+          if (!this.destroyed) this.setNeedsRedraw('render pipeline ready');
         });
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
@@ -849,6 +860,11 @@ export class GPUVectorModel extends Resource {
           LOG_DRAW_PRIORITY,
           `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_INITIALIZATION_FAILED}`
         )();
+        drawSuccess = false;
+      } else if (drawPipeline._compilation) {
+        // A deferred pipeline has no native handle yet. The model redraws when it is ready.
+        log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_COMPILING}`)();
+        pipelineCompiling = true;
         drawSuccess = false;
       } else {
         const drawValidationError = this.vertexArray.getDrawValidationError();
@@ -916,6 +932,8 @@ export class GPUVectorModel extends Resource {
     } else if (pipelineErrored) {
       this._needsRedraw = PIPELINE_INITIALIZATION_FAILED;
       this._drawBlockedReason = PIPELINE_INITIALIZATION_FAILED;
+    } else if (pipelineCompiling) {
+      this._needsRedraw = PIPELINE_COMPILING;
     } else if (this._drawBlockedReason) {
       this._needsRedraw = this._drawBlockedReason;
     } else {
@@ -1742,7 +1760,9 @@ export class GPUVectorModel extends Resource {
     if (update) {
       let pipeline: RenderPipeline;
       try {
-        pipeline = this.pipelineFactory.createRenderPipeline(update.props);
+        pipeline = this._usesDeferredPipelines()
+          ? this.pipelineFactory.createDeferredRenderPipeline(update.props)
+          : this.pipelineFactory.createRenderPipeline(update.props);
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'pipeline creation failed';
@@ -1912,7 +1932,19 @@ export class GPUVectorModel extends Resource {
     };
   }
 
+  /** WebGPU models with `device.props._asyncRenderPipelines` compile pipelines without blocking the queue. */
+  private _usesDeferredPipelines(): boolean {
+    return this.device.type === 'webgpu' && Boolean(this.device.props._asyncRenderPipelines);
+  }
+
   private _finishPipelineUpdate(pipeline: RenderPipeline, request: number): void {
+    pipeline._compilation?.then(() => {
+      if (!this.destroyed && this.pipeline === pipeline) {
+        this.setNeedsRedraw(
+          pipeline.isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
+        );
+      }
+    });
     const previousPipeline = this.pipeline;
     this.pipeline = pipeline;
     this._installedPipelineRequest = request;

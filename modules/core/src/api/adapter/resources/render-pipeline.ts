@@ -139,6 +139,12 @@ export abstract class RenderPipeline extends DeviceResource<RenderPipelineProps>
   hash: string = '';
   /** Optional shared backend implementation */
   sharedRenderPipeline: SharedRenderPipeline | null = null;
+  /**
+   * Settles when a deferred backend compilation finishes. `null` when the pipeline can be used.
+   * Draws must skip a pipeline while this is set.
+   * @internal
+   */
+  _compilation: Promise<void> | null = null;
 
   /** Whether shader or pipeline compilation/linking is still in progress */
   get isPending(): boolean {

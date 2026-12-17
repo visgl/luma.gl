@@ -520,6 +520,60 @@ it('PipelineFactory preserves a synchronous render cache entry when async compil
   }
 });
 
+it('PipelineFactory keeps deferred WebGPU render pipelines apart from synchronous pipelines', async () => {
+  const webgpuDevice = await getWebGPUTestDevice();
+  if (!webgpuDevice?.props._cachePipelines) {
+    return;
+  }
+
+  const pipelineFactory = new PipelineFactory(webgpuDevice);
+  const shader = webgpuDevice.createShader({source: webgpuAsyncRenderSource});
+  const props: RenderPipelineProps = {vs: shader, fs: shader, topology: 'triangle-list'};
+
+  try {
+    const deferredPipeline = pipelineFactory.createDeferredRenderPipeline(props);
+    expect(
+      deferredPipeline._compilation,
+      'deferred pipeline compiles in the background'
+    ).toBeTruthy();
+    expect(deferredPipeline.handle, 'no native handle before compilation').toBeFalsy();
+    expect(pipelineFactory.createDeferredRenderPipeline(props)).toBe(deferredPipeline);
+
+    const synchronousPipeline = pipelineFactory.createRenderPipeline(props);
+    expect(synchronousPipeline, 'synchronous callers never get a compiling pipeline').not.toBe(
+      deferredPipeline
+    );
+    expect(synchronousPipeline._compilation).toBe(null);
+    expect(synchronousPipeline.handle).toBeTruthy();
+
+    await deferredPipeline._compilation;
+    expect(deferredPipeline._compilation).toBe(null);
+    expect(deferredPipeline.linkStatus).toBe('success');
+    expect(deferredPipeline.handle).toBeTruthy();
+
+    pipelineFactory.release(deferredPipeline);
+    pipelineFactory.release(deferredPipeline);
+    pipelineFactory.release(synchronousPipeline);
+  } finally {
+    shader.destroy();
+  }
+});
+
+it('PipelineFactory returns synchronous pipelines for deferred requests on WebGL', async () => {
+  const webglDevice = await getWebGLTestDevice();
+  const pipelineFactory = new PipelineFactory(webglDevice);
+  const vs = webglDevice.createShader({stage: 'vertex', source: vsSource});
+  const fs = webglDevice.createShader({stage: 'fragment', source: fsSource});
+  const props: RenderPipelineProps = {vs, fs, topology: 'triangle-list'};
+  const pipeline = pipelineFactory.createDeferredRenderPipeline(props);
+  expect(pipeline._compilation).toBe(null);
+  expect(pipelineFactory.createRenderPipeline(props)).toBe(pipeline);
+  pipelineFactory.release(pipeline);
+  pipelineFactory.release(pipeline);
+  vs.destroy();
+  fs.destroy();
+});
+
 it('PipelineFactory#caching with explicit WebGPU depth attachments when depth writes are disabled', async () => {
   const webgpuDevice = await getWebGPUTestDevice();
   if (!webgpuDevice) {
