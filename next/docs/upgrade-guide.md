@@ -152,6 +152,10 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
 
+### Move shader module injections to plugins[​](#move-shader-module-injections-to-plugins "Direct link to Move shader module injections to plugins")
+
+Move code from `ShaderModule.inject` to `ShaderPlugin.injections`. GLSL and WGSL assembly now report the first module that still uses the removed field, including nested dependencies. The assembler's top-level `inject` option is unchanged.
+
 ### Update texture transforms[​](#update-texture-transforms "Direct link to Update texture transforms")
 
 Call `TextureTransform.destroy()` in place of `delete()`. Supply vertex buffers through `attributes` and shader resources through `bindings`. The deprecated `inject` and `framebuffer` constructor options have been removed. Use shader modules or plugins for shader injection, and supply `targetTexture` to let the transform create its framebuffer.

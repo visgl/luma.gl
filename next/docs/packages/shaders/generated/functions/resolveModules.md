@@ -2,7 +2,7 @@
 
 > **\_resolveModules**(`modules`): [`ShaderModule`](https://luma.gl/next/docs/packages/shaders/generated/type-aliases/ShaderModule.md)\[]
 
-Defined in: [api/shader-module/shader-module-dependencies.ts:126](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/api/shader-module/shader-module-dependencies.ts#L126)
+Defined in: [api/shader-module/shader-module-dependencies.ts:132](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/api/shader-module/shader-module-dependencies.ts#L132)
 
 Instantiate shader modules and resolve any dependencies
 
