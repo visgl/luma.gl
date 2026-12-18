@@ -157,6 +157,8 @@ export type {
   /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectPass,
   /** @deprecated Import from `@luma.gl/engine/api`. */
+  RenderRegion,
+  /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectRenderOptions,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectRendererProps,
@@ -352,6 +354,8 @@ export {
   VideoTexture,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   DynamicBuffer,
+  /** @deprecated Import from `@luma.gl/engine/api`. */
+  getRenderRegionParameters,
   /** @deprecated Import from `@luma.gl/engine/api`. */
   EffectRenderer,
   /** @deprecated Import from `@luma.gl/engine/api`. */
