@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/test-utils';
 import {luma} from '@luma.gl/core';
 import {webgpuAdapter, type WebGPUDevice} from '@luma.gl/webgpu';
@@ -16,6 +16,33 @@ it('engine#AnimationLoop constructor', async () => {
   const animationLoop = new AnimationLoop({device});
   expect(Boolean(animationLoop), 'AnimationLoop constructor should not throw').toBe(true);
   void 0;
+});
+
+it('engine#AnimationLoop destroy removes its canvas listeners', async () => {
+  const device = await getWebGLTestDevice();
+  const canvas = device.getDefaultCanvasContext().canvas;
+  if (typeof HTMLCanvasElement === 'undefined' || !(canvas instanceof HTMLCanvasElement)) {
+    return;
+  }
+
+  const added = vi.spyOn(canvas, 'addEventListener');
+  const removed = vi.spyOn(canvas, 'removeEventListener');
+  const mouseListeners = (calls: unknown[][]) =>
+    calls
+      .filter(([type]) => type === 'mousemove' || type === 'mouseleave')
+      .map(([type, listener]) => [type, listener]);
+
+  const animationLoop = new AnimationLoop({device});
+  await animationLoop.start();
+  animationLoop.destroy();
+
+  expect(mouseListeners(added.mock.calls), 'AnimationLoop adds mouse listeners').toHaveLength(2);
+  expect(mouseListeners(removed.mock.calls), 'destroy removes the same listeners').toEqual(
+    mouseListeners(added.mock.calls)
+  );
+
+  added.mockRestore();
+  removed.mockRestore();
 });
 
 it('engine#AnimationLoop uses provided stats object', async () => {
