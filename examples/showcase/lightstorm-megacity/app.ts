@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import {Buffer, type Device, type RenderBundle, type TextureFormatColor} from '@luma.gl/core/api';
 import {hdrBloom, ssr, toneMappingEffect} from '@luma.gl/engine/effects';
 import type {AnimationProps} from '@luma.gl/engine/api';
@@ -189,6 +190,9 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
   private thunderStatusElement: HTMLElement | null = null;
   private thunderActivationButton: HTMLButtonElement | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
+  private readonly mouseTracker = new CanvasMouseTracker();
+
   constructor({
     device,
     lightstormCapacity = DEFAULT_CAPACITY
@@ -363,14 +367,8 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
     this.mountThunderActivationButton();
   }
 
-  override onRender({
-    animationLoop,
-    device,
-    time,
-    width,
-    height,
-    _mousePosition
-  }: AnimationProps): void {
+  override onRender({canvas, animationLoop, device, time, width, height}: AnimationProps): void {
+    const mousePosition = this.mouseTracker.getPosition(canvas);
     let resources = this.resources;
     if (!resources) {
       return;
@@ -485,13 +483,8 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
         }
       }
     });
-    if (
-      !this.guidedCamera &&
-      this.pointerDirty &&
-      _mousePosition &&
-      this.pickReadPendingCount < 1
-    ) {
-      const pixel = this.getPickingPixel(_mousePosition as [number, number], resources);
+    if (!this.guidedCamera && this.pointerDirty && mousePosition && this.pickReadPendingCount < 1) {
+      const pixel = this.getPickingPixel(mousePosition, resources);
       const readbackBuffer = device.createBuffer({
         id: `lightstorm-megacity-pick-${this.frameIndex}`,
         byteLength: INDEX_PICKING_READBACK_BYTE_LENGTH,
@@ -519,6 +512,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     if (this.canvas) {
       this.canvas.removeEventListener('pointerdown', this.handleThunderPointerDown, {
         capture: true

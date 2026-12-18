@@ -1,5 +1,14 @@
 # Upgrading
 
+## AnimationLoop mouse tracking
+
+`AnimationLoop` no longer installs canvas mouse listeners or supplies the experimental
+`AnimationProps._mousePosition` field. For hover picking, listen for `mousemove` on
+the canvas and store `[event.offsetX, event.offsetY]` in CSS pixels. Clear the position
+on `mouseleave` and remove both listeners when the application finalizes.
+See [CanvasMouseTracker](https://github.com/visgl/luma.gl/blob/master/examples/canvas-mouse-tracker.ts)
+for an example.
+
 ## Device feature exclusions
 
 Replace `_disabledFeatures: {subgroups: true}` with `disabledFeatures: ['subgroups']`.

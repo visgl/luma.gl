@@ -39,6 +39,7 @@ describe('GPU frustum culling', () => {
       expect(nodeOrder.some(id => id.startsWith('visible-instances-compact'))).toBe(true);
 
       viewer.onRender({
+        canvas: device.getDefaultCanvasContext().canvas,
         device,
         time: 1000,
         width: 800,
