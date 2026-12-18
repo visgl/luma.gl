@@ -31,6 +31,7 @@ export class ArrowInstancingDataSourceController extends AnimationLoopTemplate {
   readonly layer: ArrowInstancedMeshRenderer;
   instancesPerSide = DEFAULT_INSTANCES_PER_SIDE;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device, animationLoop}: AnimationProps) {

@@ -306,6 +306,7 @@ export default class BillionPointSpatialAtlasAnimationLoopTemplate extends Anima
   private statusElement: HTMLElement | null = null;
   private loadLidarButtonElement: HTMLButtonElement | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {

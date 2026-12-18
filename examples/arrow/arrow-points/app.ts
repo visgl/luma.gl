@@ -27,6 +27,7 @@ export default class ArrowPointAnimationLoopTemplate extends AnimationLoopTempla
   currentTimeMilliseconds = 0;
   lastRenderSeconds: number | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {

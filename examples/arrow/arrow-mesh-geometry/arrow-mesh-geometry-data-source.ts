@@ -22,6 +22,7 @@ export class ArrowMeshGeometryDataSourceController extends AnimationLoopTemplate
     descriptionHtml: makeArrowMeshGeometryControlPanelHtml(ARROW_MESH_GEOMETRY_CUBE_COUNT)
   });
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {

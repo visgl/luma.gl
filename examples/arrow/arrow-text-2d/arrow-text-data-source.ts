@@ -127,6 +127,7 @@ export class ArrowText2DDataSourceController extends AnimationLoopTemplate {
   animationSeconds = 0;
   lastRenderSeconds: number | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {

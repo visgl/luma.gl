@@ -190,6 +190,7 @@ export default class LightstormMegacityAnimationLoopTemplate extends AnimationLo
   private thunderStatusElement: HTMLElement | null = null;
   private thunderActivationButton: HTMLButtonElement | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({

@@ -112,6 +112,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
   private statsElement: HTMLElement | null = null;
   private nodesElement: HTMLElement | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({

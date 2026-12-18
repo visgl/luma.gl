@@ -227,6 +227,7 @@ export default class AppAnimationLoopTemplate extends AnimationLoopTemplate {
     picking
   });
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
   private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device, animationLoop}: AnimationProps) {
