@@ -142,7 +142,6 @@ The callbacks `onInitialize`, `onRender`, and `onFinalize` receive an `Animation
 | `needsRedraw`                     | `false \| string`                      | Last redraw reason, if any.                                        |
 | `timeline`                        | `Timeline \| null`                     | Attached timeline, if any.                                         |
 | `animationFrame`                  | `unknown \| null`                      | Experimental frame payload from a custom animation frame provider. |
-| `_mousePosition`                  | `[number, number] \| null`             | Experimental mouse position.                                       |
 
 ## Properties[​](#properties "Direct link to Properties")
 

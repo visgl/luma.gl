@@ -8,14 +8,6 @@ Properties passed to every render frame
 
 ## Properties[​](#properties "Direct link to Properties")
 
-### \_mousePosition?[​](#_mouseposition "Direct link to _mousePosition?")
-
-> `optional` **\_mousePosition?**: \[`number`, `number`] | `null`
-
-Defined in: [modules/engine/src/api/animation-loop/animation-props.ts:34](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-props.ts#L34)
-
-***
-
 ### animationFrame[​](#animationframe "Direct link to animationFrame")
 
 > **animationFrame**: `unknown` | `null`
@@ -86,7 +78,7 @@ Defined in: [modules/engine/src/api/animation-loop/animation-props.ts:16](https:
 
 > `optional` **mobileQuality?**: `Readonly`<`Record`<`string`, `boolean` | `number`>>
 
-Defined in: [modules/engine/src/api/animation-loop/animation-props.ts:37](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-props.ts#L37)
+Defined in: [modules/engine/src/api/animation-loop/animation-props.ts:36](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/animation-loop/animation-props.ts#L36)
 
 Optional application-provided quality settings for adaptive renderers.
 

@@ -1616,9 +1616,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-Device feature exclusions
+AnimationLoop mouse tracking
 
-- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): Device feature exclusions
+- [Upgrading](https://luma.gl/next/docs/upgrade-guide.md): AnimationLoop mouse tracking
 
 ### whats-new
 
