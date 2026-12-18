@@ -13,10 +13,14 @@ in the distance, and at a shallow angle.
 
 ## Sampling
 
+Sampling turns texture coordinates into a value. Zoom in to inspect a single checkerboard square, then pull back to see how neighboring squares blend.
+
 All three comparisons use the same camera on both sides. Drag either side to orbit.
 Hold Command or Ctrl while scrolling to zoom.
 
 ### Filtering
+
+Filtering controls how a sampler combines nearby texels, the individual elements of a texture. Try it on the sharp corners of a checkerboard.
 
 When a texel covers several screen pixels, `magFilter` controls **magnification**.
 On the left, nearest filtering picks one texel. On the right, linear filtering
@@ -41,6 +45,8 @@ checks settle into their average color.
 
 ### Anisotropic filtering
 
+Anisotropic filtering samples a larger distance in one direction than in the other. Use it to keep road markings sharp as they recede into the distance.
+
 At a shallow angle, a screen pixel can cover a long, narrow patch of texture.
 Trilinear filtering on the left can blur stripes that are still wide enough
 to see. On the right, anisotropic filtering takes samples along the longer
@@ -53,6 +59,8 @@ Raise the camera toward a top-down view to reduce the difference. The sampler’
 On WebGPU, set all three filters to `'linear'` when requesting anisotropy above one.
 
 ## Allocate and upload
+
+Allocation reserves space on the GPU, and an upload fills it with data. A photograph needs both steps before a shader can display it.
 
 Choose a texture's dimensions, format, and usage before allocating it. An image sampled by a fragment shader, an offscreen render target, and an array of data values can all use textures, but they have different format and filtering requirements. Check the [texture format reference](/docs/packages/core/shadertypes/texture-formats) and device capabilities when selecting a format.
 
@@ -72,8 +80,27 @@ const texture = device.createTexture({
 texture.copyExternalImage({image: bitmap});
 ```
 
-For compressed image assets, check the device's supported formats before upload.
-Choose a transfer method based on where the pixels live.
+## Sampling in shaders
+
+Sampling reads a texture at coordinates supplied by a shader. To read the center of an image, use coordinates (0.5, 0.5). For a 2D texture,
+normalized coordinates run from zero to one along each axis. The sampler decides
+how to handle coordinates outside that range and how to combine nearby texels.
+
+In GLSL ES 3.00, a `sampler2D` uniform refers to the texture and sampler together.
+
+```glsl
+vec4 color = texture(imageTexture, uv);
+```
+
+In WGSL, pass the texture and sampler separately.
+
+```wgsl
+let color = textureSample(imageTexture, imageSampler, uv);
+```
+
+## Transfer pixels between resources
+
+An upload moves pixels into a texture. Readback moves them into a buffer you can inspect or reuse. Choose the method based on where the pixels live. For compressed images, check the device’s supported formats before uploading.
 
 | Method | Description |
 | --- | --- |
@@ -86,7 +113,7 @@ Choose a transfer method based on where the pixels live.
 
 ### Choosing a texture upload method
 
-Use the texture write method that matches your source data:
+An upload method specifies how source pixels reach the texture. For a browser image, use `copyExternalImage()`. For a typed array, use `writeData()`.
 
 - `copyExternalImage()`:
   - for browser image-like sources such as `ImageBitmap`, `ImageData`, canvases, videos, and images
@@ -112,7 +139,7 @@ For readback, `readBuffer()` is similarly explicit: the destination buffer is ca
 
 ### Texture upload semantics
 
-For non-2D textures, `z` is interpreted by texture dimension:
+An upload origin identifies the first texel to replace. Use its `z` coordinate to update a single layer or slice.
 
 - `cube`: cube face index
 - `2d-array`: array layer index
@@ -128,27 +155,13 @@ Provide explicit layout fields when:
 
 ## Row alignment
 
+Row alignment sets the required spacing between the starts of successive rows. For a 50-pixel row of RGBA8 data, the 200 bytes of pixels may need 56 bytes of padding.
+
 When copying between buffers and textures on WebGPU, explicit row strides may need padding to 256-byte boundaries. Keep the logical image width separate from the padded buffer stride. Check the upload method's layout requirements before reusing a buffer prepared for another backend.
 
-## Sampling in shaders
-
-Sampling reads a texture at coordinates supplied by a shader. For a 2D texture,
-normalized coordinates run from zero to one along each axis. The sampler decides
-how to handle coordinates outside that range and how to combine nearby texels.
-
-In GLSL ES 3.00, a `sampler2D` uniform refers to the texture and sampler together.
-
-```glsl
-vec4 color = texture(imageTexture, uv);
-```
-
-In WGSL, pass the texture and sampler separately.
-
-```wgsl
-let color = textureSample(imageTexture, imageSampler, uv);
-```
-
 ## Filter and mip level settings
+
+Minification reduces many texels to a smaller number of screen pixels. Choose the filters together when a patterned surface extends from the foreground to the horizon.
 
 When a pixel covers several texels, `minFilter` controls **minification** within
 each mip level. Linear filtering requires a filterable format. With transparent
@@ -176,6 +189,8 @@ The sampler's `mipmapFilter` chooses how to combine levels.
 
 ## Video frames
 
+A video texture supplies a changing image to a shader. Use one to play a movie on a curved surface.
+
 Watch the generated video wrap around the cylinder. WebGL 2 copies each frame
 into a texture. WebGPU samples the video directly. Camera input is optional.
 
@@ -184,6 +199,8 @@ into a texture. WebGPU samples the video directly. Camera input is optional.
 </ClientOnlyLiveExample>
 
 ### Choose a video texture
+
+A copied frame is an ordinary texture. An external texture lets a WebGPU shader sample the video source directly.
 
 Use copied sampling when the same shader must run on WebGL 2 and WebGPU. Use an external texture when the WebGPU shader accepts `texture_external` and the frame is consumed immediately.
 

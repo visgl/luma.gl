@@ -4,13 +4,17 @@ import {ShadersDocsTabs} from '@site/src/components/docs/shaders-docs-tabs';
 
 <ShadersDocsTabs group="starting" active="shaders-guide" />
 
-luma.gl applications must provide the shader source code that will ultimately
-run on the GPU. Such code must be provided as WGSL and/or GLSL depending on
-which backend(s) are targeted. luma.gl helps assemble that source, bind its
-inputs, and run it through the engine APIs.
+A **shader** is a program that runs on the GPU. A vertex shader can place a triangle on the screen, and a fragment shader can give it a color. Write WGSL for WebGPU or GLSL for WebGL 2.
 
-For an introduction to modules, plugins, injection targets, injections, and their ownership
-boundaries, start with the [Shaders module overview](/docs/packages/shaders).
+## Reuse shader code
+
+A **shader module** packages a calculation and the inputs it needs. Try [Shader Modules](/docs/tutorials/shader-modules) to see two shapes share a color function while keeping different colors. Then use [Shader Injection](/docs/tutorials/shader-injection) to change where each shape appears.
+
+For a complete lighting example, follow the [Lighting tutorial](/docs/tutorials/lighting). To attach an optional feature to an existing model, try [Shader Plugins](/docs/tutorials/shader-plugins).
+
+## Find a guide or reference
+
+The [shaders package](/docs/packages/shaders) provides the building blocks for assembling a program. Use this table to find the API for a particular task.
 
 | Question | Guide page | Main reference pages |
 | --- | --- | --- |
@@ -27,8 +31,3 @@ Related reference topics:
   bridge from module props to uniform buffers and bindings.
 - [Bind Groups and Bindings](/docs/api-guide/gpu/gpu-bindings) explains named
   shader resources and logical bind groups.
-
-For runnable examples, see the [Shader Modules](/docs/tutorials/shader-modules),
-[Shader Injection](/docs/tutorials/shader-injection),
-[Shader Plugins](/docs/tutorials/shader-plugins), and
-[Lighting](/docs/tutorials/lighting) tutorials.

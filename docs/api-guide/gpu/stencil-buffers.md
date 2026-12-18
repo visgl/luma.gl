@@ -12,11 +12,15 @@ shape of another, reserve bits for independent effects, or count coverage.
 
 ## The River Remembers
 
+A stencil mask marks which samples a draw can change. Here each draggable lens uses a mask to reveal a different layer of a city map.
+
 Drag the survey lenses across the city. One traces the old riverbed and the other exposes the culverts. Overlap them to see where water follows its old course.
 
 <BufferAtlas kind="river" />
 
 ## Clip a draw to a shape
+
+Stencil clipping restricts a draw to samples marked by an earlier draw. Use a circle to cut a round window into a rectangle.
 
 Move the cyan circle across the rectangle. Choose **Unclipped rectangle** to see the
 whole draw, then **Show mask** to see where stencil contains one. Switch between
@@ -26,6 +30,8 @@ outline is a guide drawn after the test.
 <StencilInlineExample />
 
 ## Reserve bits for independent effects
+
+A stencil bit is a single yes-or-no label. Give clipping and selection separate bits so a sample can belong to either region or both.
 
 The cyan circle writes `0x01` and the gold circle writes `0x80`. Each draw updates
 only its own bit. Move the gold circle and watch the striped area where both bits
@@ -39,7 +45,7 @@ the overlap because `0x81` differs from `0x80`.
 
 ## Write and test a circular mask
 
-Imagine a blue image and a red rectangle that should show only through a circular opening.
+A circular stencil mask labels the samples inside a circle. Use it to show a red rectangle through a round opening over a blue image.
 First draw the circle into stencil, replacing the initial zero with one wherever the circle
 covers a sample. Then draw the rectangle with a comparison that accepts only samples marked
 one. The circle draw leaves the blue image intact.
@@ -104,7 +110,61 @@ The pass supplies the initial clear value and the current
 reference. Reuse the framebuffer and pipelines across frames, and destroy owned resources
 when finished.
 
+## Read and write masks
+
+A read mask selects the bits to compare. A write mask selects the bits a draw can change.
+
+Partition the eight bits when several effects share one attachment. For example, reserve bit
+zero for a clip and bit seven for selection. To set the selection bit, use `stencilReference:
+0x80`, `stencilWriteMask: 0x80`, and `stencilPassOperation: 'replace'` with an always-passing
+test. The remaining seven bits retain their previous values.
+
+To read just the selection bit, use `stencilReference: 0x80`, `stencilReadMask: 0x80`, and
+`stencilCompare: 'equal'`. A stored sample of `0x81` passes, even though its clip bit is also
+set. Use a draw with `'zero'` and a write mask of `0x80` to clear only the selection bit. A
+pass-start clear initializes the whole stencil aspect.
+
+Set masks independently. The read mask controls which bits enter the comparison. The write
+mask controls which bits an operation may update. A read mask of zero makes both comparison
+operands zero. A write mask of zero preserves all stored bits. For simple labels, keep the reference and
+values in the range 0–255.
+
+## Preserve a mask across passes
+
+A persistent stencil mask lets later draws reuse a shape written in an earlier pass. Draw a map boundary once and clip several layers to it.
+
+Use the same framebuffer and set `clearStencil: false` on later passes to load the existing
+mask. Set `clearDepth` independently. For instance, you can preserve stencil while clearing
+depth for a new draw sequence. Stencil contents are stored by default. Set
+`stencilStoreOp: 'discard'` when no later pass needs the contents, and clear before reusing
+the discarded stencil aspect.
+
+For a pass that only compares stencil, use `stencilReadOnly: true` with a pipeline that keeps
+stencil values or has a zero write mask, and leave depth writable if the pass needs it. A numeric stencil clear fills the entire writable stencil attachment, regardless of the
+draw scissor, comparison, or write mask. Set `clearDepth: false` when clearing stencil alone
+on a packed depth/stencil attachment. To clear a region or a subset of bits portably, draw the region with
+color and depth writes disabled and the appropriate stencil operation and write mask.
+
+The reference is dynamic pass state. Set it before draws that depend on it,
+including when returning to zero. You can reuse one pipeline for many reference values.
+
+## Diagnose an empty or unmasked draw
+
+A stencil mismatch occurs when the stored label and the draw’s comparison disagree. If a clipped rectangle disappears, check the attachment and its initial value first.
+
+- Confirm the active framebuffer has stencil storage and that the pipeline declares the same format.
+- Clear to a known value and verify the writing draw covers the region with the expected depth comparison.
+- Check that the writing pipeline uses a modifying operation and a mask that includes the intended bits.
+- When changing passes, verify the reader loads stencil and uses the reference and read mask you expect.
+- Visualize a mask by drawing a solid color through the stencil comparison. For a regression test, read back the resulting color pixels.
+
+See also [GPU parameters](/docs/api-guide/gpu/gpu-commands#change-a-viewport-between-draws), the
+[RenderPass API](/docs/packages/core/api/resources/render-pass), and the
+[WebGPU depth/stencil state specification](https://www.w3.org/TR/webgpu/#depth-stencil-state).
+
 ## Follow a sample through the tests
+
+A stencil test decides whether a sample can proceed to the depth test. Follow a sample at the edge of a mask to see which operation changes its label.
 
 The stencil comparison uses the masked reference as its left operand and the masked stored
 value as its right operand. With `'less'`, for example, the draw passes when the masked
@@ -126,50 +186,9 @@ The depth defaults of `depthCompare: 'always'` and disabled depth writes suit a 
 mask. For a mask that respects scene occlusion, use the same depth convention as the scene and
 choose the depth comparison accordingly. See [Depth buffers](/docs/api-guide/gpu/depth-buffers).
 
-## Read and write masks
-
-Partition the eight bits when several effects share one attachment. For example, reserve bit
-zero for a clip and bit seven for selection. To set the selection bit, use `stencilReference:
-0x80`, `stencilWriteMask: 0x80`, and `stencilPassOperation: 'replace'` with an always-passing
-test. The remaining seven bits retain their previous values.
-
-To read just the selection bit, use `stencilReference: 0x80`, `stencilReadMask: 0x80`, and
-`stencilCompare: 'equal'`. A stored sample of `0x81` passes, even though its clip bit is also
-set. Use a draw with `'zero'` and a write mask of `0x80` to clear only the selection bit. A
-pass-start clear initializes the whole stencil aspect.
-
-Set masks independently. The read mask controls which bits enter the comparison. The write
-mask controls which bits an operation may update. A read mask of zero makes both comparison
-operands zero. A write mask of zero preserves all stored bits. For simple labels, keep the reference and
-values in the range 0–255.
-
-## Preserve a mask across passes
-
-Use the same framebuffer and set `clearStencil: false` on later passes to load the existing
-mask. Set `clearDepth` independently. For instance, you can preserve stencil while clearing
-depth for a new draw sequence. Stencil contents are stored by default. Set
-`stencilStoreOp: 'discard'` when no later pass needs the contents, and clear before reusing
-the discarded stencil aspect.
-
-For a pass that only compares stencil, use `stencilReadOnly: true` with a pipeline that keeps
-stencil values or has a zero write mask, and leave depth writable if the pass needs it. A numeric stencil clear fills the entire writable stencil attachment, regardless of the
-draw scissor, comparison, or write mask. Set `clearDepth: false` when clearing stencil alone
-on a packed depth/stencil attachment. To clear a region or a subset of bits portably, draw the region with
-color and depth writes disabled and the appropriate stencil operation and write mask.
-
-The reference is dynamic pass state. Set it before draws that depend on it,
-including when returning to zero. You can reuse one pipeline for many reference values.
-
-## Choose the portable path
-
-| Topic | WebGL2 | WebGPU |
-| --- | --- | --- |
-| Offscreen storage | Use a packed `depth24plus-stencil8` attachment. | Use the same packed format and declare the matching pipeline attachment format. |
-| Canvas storage | The browser context must provide stencil in its default framebuffer. For a supplied context, check its actual attributes. | Stencil comes from a depth/stencil attachment used alongside the canvas color target. |
-| Faces | Native WebGL exposes face-specific comparisons and operations, with restrictions on different effective masks and references. | Native WebGPU exposes face-specific comparisons and operations with shared masks and reference. |
-| Shader reads | Optional [WEBGL_stencil_texturing](https://registry.khronos.org/webgl/extensions/WEBGL_stencil_texturing/) selects the sampled aspect on the texture object. | Native WebGPU has stencil-only views with unsigned-integer shader access. |
-
 ## Count winding with both faces
+
+A winding count tracks how many times a path wraps around a sample. Use it to fill a shape with a hole.
 
 A single draw can add to stencil on front faces and subtract on back faces. For example, draw
 triangulated contours with culling disabled and leave color writes off during counting.
@@ -196,36 +215,30 @@ Use a single color attachment for portable color write masks. With multiple colo
 the WebGL mask applies to all draw buffers and the WebGPU pipeline parameter applies to target
 zero. Color mask bits 0 through 3 select red, green, blue, and alpha respectively.
 
-## Diagnose an empty or unmasked draw
-
-- Confirm the active framebuffer has stencil storage and that the pipeline declares the same format.
-- Clear to a known value and verify the writing draw covers the region with the expected depth comparison.
-- Check that the writing pipeline uses a modifying operation and a mask that includes the intended bits.
-- When changing passes, verify the reader loads stencil and uses the reference and read mask you expect.
-- Visualize a mask by drawing a solid color through the stencil comparison. For a regression test, read back the resulting color pixels.
-
-See also [GPU parameters](/docs/api-guide/gpu/gpu-commands#change-a-viewport-between-draws), the
-[RenderPass API](/docs/packages/core/api/resources/render-pass), and the
-[WebGPU depth/stencil state specification](https://www.w3.org/TR/webgpu/#depth-stencil-state).
-
 ## Read stencil in a shader
 
-On WebGL2, check `device.features.has('stencil-texturing-webgl')`. Create a stencil-only texture view with
+Stencil sampling lets a shader read a stored label as data. Use it to color each mask differently while debugging overlapping regions.
+
+On WebGL 2, check `device.features.has('stencil-texturing-webgl')`. Create a stencil-only texture view with
 `texture.createView({aspect: 'stencil-only'})` from an attachment created with sampling
 usage. Bind it as `texture_2d<u32>` in WGSL or `usampler2D` in GLSL and use integer texel
-loads. WebGPU provides stencil aspect views in core. WebGL2 requires
+loads. WebGPU provides stencil aspect views in core. WebGL 2 requires
 [WEBGL_stencil_texturing](https://registry.khronos.org/webgl/extensions/WEBGL_stencil_texturing/).
-On WebGL2 the selected aspect belongs to the texture object. Use separate draws when
+On WebGL 2 the selected aspect belongs to the texture object. Use separate draws when
 reading depth and stencil from the same packed texture.
 
 ## Allocate stencil without depth
 
+A stencil-only attachment stores labels without storing depth. It suits a flat interface that needs clipping but no depth tests.
+
 Set `depthStencilAttachment: 'stencil8'` when a framebuffer only needs stencil. WebGPU
-allocates a texture. WebGL2 allocates a framebuffer-owned renderbuffer and keeps the
-`depthStencilAttachment` texture view null. The WebGL2 texture capability queries still
+allocates a texture. WebGL 2 allocates a framebuffer-owned renderbuffer and keeps the
+`depthStencilAttachment` texture view null. The WebGL 2 texture capability queries still
 report `stencil8` as unsupported because they describe texture storage.
 
 ## Use multisampled stencil
+
+Multisampled stencil stores a separate label for each sample within a pixel. This lets a curved clip boundary cover only part of an edge pixel.
 
 Start with [the offscreen multisampling workflow](/docs/api-guide/gpu/gpu-antialiasing#explicit-multisampling).
 
@@ -234,3 +247,14 @@ For offscreen rendering, create a framebuffer with `samples: 4` and a packed
 drawing into it. The pass resolves color into the public single-sample color attachments.
 Depth and stencil remain in multisampled storage for subsequent passes on the same
 framebuffer. Only the resolved color attachments are portable sampling targets. Clear either aspect independently with the usual render-pass properties.
+
+## Choose the portable path
+
+Portable stencil operations work on both WebGL 2 and WebGPU. For a shared clipping effect, start with a combined depth and stencil attachment.
+
+| Topic | WebGL 2 | WebGPU |
+| --- | --- | --- |
+| Offscreen storage | Use a packed `depth24plus-stencil8` attachment. | Use the same packed format and declare the matching pipeline attachment format. |
+| Canvas storage | The browser context must provide stencil in its default framebuffer. For a supplied context, check its actual attributes. | Stencil comes from a depth/stencil attachment used alongside the canvas color target. |
+| Faces | Native WebGL exposes face-specific comparisons and operations, with restrictions on different effective masks and references. | Native WebGPU exposes face-specific comparisons and operations with shared masks and reference. |
+| Shader reads | Optional [WEBGL_stencil_texturing](https://registry.khronos.org/webgl/extensions/WEBGL_stencil_texturing/) selects the sampled aspect on the texture object. | Native WebGPU has stencil-only views with unsigned-integer shader access. |
