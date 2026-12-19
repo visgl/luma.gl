@@ -802,28 +802,6 @@ fn encodeLinearSRGB(linearColor: vec3f) -> vec3f {
   );
 }
 
-fn toneMapKhronosPBRNeutral(inputColor: vec3f) -> vec3f {
-  let startCompression = 0.76;
-  let darkestChannel = min(inputColor.r, min(inputColor.g, inputColor.b));
-  let offset = select(
-    0.04,
-    darkestChannel - 6.25 * darkestChannel * darkestChannel,
-    darkestChannel < 0.08
-  );
-  var color = inputColor - vec3f(offset);
-  let peak = maxComponent(color);
-  if (peak < startCompression) {
-    return color;
-  }
-
-  let compressionRange = 1.0 - startCompression;
-  let compressedPeak = 1.0 - compressionRange * compressionRange /
-    (peak + compressionRange - startCompression);
-  color *= compressedPeak / max(peak, 0.0001);
-  let desaturation = 1.0 - 1.0 / (0.15 * (peak - compressedPeak) + 1.0);
-  return mix(color, vec3f(compressedPeak), desaturation);
-}
-
 fn applySceneColorManagement(sceneColor: vec3f) -> vec3f {
 #ifdef USE_SCENE_COLOR_MANAGEMENT
   var color = max(sceneColor, vec3f(0.0)) * max(pbrScene.exposure, 0.0);

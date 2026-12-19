@@ -46,6 +46,8 @@ export {
   storageColors
 } from './color/float-colors';
 
+export {toneMappingFunctions} from './color/tone-mapping-functions';
+
 // engine shader modules
 
 export type {PickingProps, PickingUniforms} from './engine/picking/picking';
