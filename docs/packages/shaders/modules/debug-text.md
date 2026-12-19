@@ -168,8 +168,8 @@ Returns `true` when the pixel is on a glyph. Use it to write your own text color
 fn debugText_lineHeight(scale: f32) -> f32
 ```
 
-Returns the line height in pixels (8 font pixels). Add it to the y of `origin` to start the next
-line.
+Returns the line height in pixels (8 font pixels). To start the next line, add it to the y of
+`origin` in WGSL, or subtract it in GLSL (`gl_FragCoord.y` increases upward).
 
 ## Remarks
 

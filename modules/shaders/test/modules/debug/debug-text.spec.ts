@@ -81,6 +81,9 @@ const TEST_CASES: DebugTextCase[] = [
   {calls: [printFloat(0x33d6bf95, 3)], expected: '1.000E-7'},
   {calls: [printFloat(0x33d6bd62, 3)], expected: '1.000E-7'},
   {calls: [printFloat(0xb3d6bf95, 2)], expected: '-1.00E-7'},
+  // The smallest normal f32. Its power of ten (1e-38) is subnormal.
+  {calls: [printFloat(0x00800000, 3)], expected: '1.175E-38'},
+  {calls: [printFloat(0x7f7fffff, 3)], expected: '3.403E38'},
   {calls: [printFloat(0x7fc00000, 3)], expected: 'NAN'},
   {calls: [printFloat(0x7f800000, 3)], expected: 'INF'},
   {calls: [printFloat(0xff800000, 3)], expected: '-INF'},

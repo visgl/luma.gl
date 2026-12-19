@@ -218,7 +218,13 @@ fn debugText_float(pen: ptr<function, DebugTextPen>, value: f32, decimals: u32) 
   let useExponent = magnitude >= 1.0e7 || (magnitude > 0.0 && magnitude * f32(fractionScale) < 0.5);
   if (useExponent) {
     exponent = i32(floor(log2(magnitude) * 0.30103));
-    mantissa = magnitude / pow(10.0, f32(exponent));
+    // Divide in two steps outside 1e-30..1e30. pow(10.0, -38.0) is subnormal, and a GPU can
+    // flush it to 0. pow() is also less accurate near the ends of the f32 range.
+    var scaled = magnitude;
+    var scaledExponent = exponent;
+    if (exponent < -30) { scaled = magnitude * 1.0e30; scaledExponent = exponent + 30; }
+    if (exponent > 30) { scaled = magnitude * 1.0e-30; scaledExponent = exponent - 30; }
+    mantissa = scaled / pow(10.0, f32(scaledExponent));
     if (mantissa >= 10.0) { mantissa = mantissa / 10.0; exponent = exponent + 1; }
     if (mantissa < 1.0) { mantissa = mantissa * 10.0; exponent = exponent - 1; }
   }
@@ -431,7 +437,11 @@ void debugText_float(inout DebugTextPen pen, float value, uint decimals) {
   bool useExponent = magnitude >= 1.0e7 || (magnitude > 0.0 && magnitude * float(fractionScale) < 0.5);
   if (useExponent) {
     exponent = int(floor(log2(magnitude) * 0.30103));
-    mantissa = magnitude / pow(10.0, float(exponent));
+    float scaled = magnitude;
+    int scaledExponent = exponent;
+    if (exponent < -30) { scaled = magnitude * 1.0e30; scaledExponent = exponent + 30; }
+    if (exponent > 30) { scaled = magnitude * 1.0e-30; scaledExponent = exponent - 30; }
+    mantissa = scaled / pow(10.0, float(scaledExponent));
     if (mantissa >= 10.0) { mantissa /= 10.0; exponent += 1; }
     if (mantissa < 1.0) { mantissa *= 10.0; exponent -= 1; }
   }
