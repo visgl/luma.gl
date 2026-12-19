@@ -9,6 +9,13 @@ on `mouseleave` and remove both listeners when the application finalizes.
 See [CanvasMouseTracker](https://github.com/visgl/luma.gl/blob/master/examples/canvas-mouse-tracker.ts)
 for an example.
 
+## Gaussian splat footprints
+
+`SplatRenderer` and `projectSplatCovarianceToScreen` now project splat covariance with the EWA
+Jacobian. Before, they used the screen offset from the center to the end of each one-sigma
+axis. Large splats near the camera and splats near the image edge change size and shape a little.
+Update reference images of splat scenes. No API changes.
+
 ## Device feature exclusions
 
 Replace `_disabledFeatures: {subgroups: true}` with `disabledFeatures: ['subgroups']`.

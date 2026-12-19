@@ -25,33 +25,30 @@ export type SplatCovarianceProjectionProps = {
 
 const MIN_AXIS_PIXELS = 1e-3;
 
-/** Projects one rotated 3D Gaussian into a finite, clamped 2D covariance ellipse. */
+/**
+ * Projects one rotated 3D Gaussian into a finite, clamped 2D covariance ellipse.
+ * Uses the EWA approximation: the projection Jacobian at the Gaussian center maps each axis.
+ */
 export function projectSplatCovarianceToScreen(
   props: SplatCovarianceProjectionProps
 ): ProjectedSplatCovariance {
-  const center = projectWorldPositionToScreen(
-    props.modelViewProjectionMatrix,
-    props.viewportSize,
-    props.position
-  );
+  const matrix = props.modelViewProjectionMatrix;
+  const clipCenter = transformSplatPosition(matrix, props.position);
+  const inverseW = clipCenter[3] !== 0 ? 1 / clipCenter[3] : 0;
+  const halfViewportWidth = (props.viewportSize?.[0] || 1) * 0.5;
+  const halfViewportHeight = (props.viewportSize?.[1] || 1) * 0.5;
   const axes = getQuaternionScaledAxes(props.rotation, props.scale);
   let covariance00 = 0;
   let covariance01 = 0;
   let covariance11 = 0;
 
   for (const axis of axes) {
-    const endpoint: [number, number, number] = [
-      props.position[0] + axis[0],
-      props.position[1] + axis[1],
-      props.position[2] + axis[2]
-    ];
-    const projectedEndpoint = projectWorldPositionToScreen(
-      props.modelViewProjectionMatrix,
-      props.viewportSize,
-      endpoint
-    );
-    const deltaX = projectedEndpoint[0] - center[0];
-    const deltaY = projectedEndpoint[1] - center[1];
+    // Clip-space direction of the axis. The perspective divide adds the -clip.xy * w' / w term.
+    const clipAxis = transformSplatDirection(matrix, axis);
+    const deltaX =
+      (clipAxis[0] - clipCenter[0] * clipAxis[3] * inverseW) * inverseW * halfViewportWidth;
+    const deltaY =
+      -(clipAxis[1] - clipCenter[1] * clipAxis[3] * inverseW) * inverseW * halfViewportHeight;
     if (Number.isFinite(deltaX) && Number.isFinite(deltaY)) {
       covariance00 += deltaX * deltaX;
       covariance01 += deltaX * deltaY;
@@ -147,6 +144,23 @@ export function transformSplatPosition(
     matrix[1] * positionX + matrix[5] * positionY + matrix[9] * positionZ + matrix[13],
     matrix[2] * positionX + matrix[6] * positionY + matrix[10] * positionZ + matrix[14],
     matrix[3] * positionX + matrix[7] * positionY + matrix[11] * positionZ + matrix[15]
+  ];
+}
+
+/** Transforms an XYZ direction (w = 0) by an optional column-major homogeneous matrix. */
+function transformSplatDirection(
+  matrix: readonly number[] | undefined,
+  direction: readonly [number, number, number]
+): readonly [number, number, number, number] {
+  const [directionX, directionY, directionZ] = direction;
+  if (!matrix) {
+    return [directionX, directionY, directionZ, 0];
+  }
+  return [
+    matrix[0] * directionX + matrix[4] * directionY + matrix[8] * directionZ,
+    matrix[1] * directionX + matrix[5] * directionY + matrix[9] * directionZ,
+    matrix[2] * directionX + matrix[6] * directionY + matrix[10] * directionZ,
+    matrix[3] * directionX + matrix[7] * directionY + matrix[11] * directionZ
   ];
 }
 
