@@ -439,6 +439,101 @@ it('SplatRenderer WebGL composites unsorted rows across interleaved source batch
   void 0;
 });
 
+it('SplatRenderer keeps the major axis of a near-diagonal screen covariance on WebGPU and WebGL2', async () => {
+  const devices = await getTestDevices(['webgpu', 'webgl']);
+  expect(Boolean(devices.length > 0), 'at least one browser graphics backend is available').toBe(
+    true
+  );
+  const textureSize = 128;
+  const pixelsPerClipUnit = textureSize / 2;
+  const gaussianSupportRadius = 4;
+  // Pixel moments of a Gaussian cut at 4 sigma are 0.997 of the full moments.
+  const truncatedVarianceScale = (1 - Math.exp(-8) * 9) / (1 - Math.exp(-8));
+  // Axis-aligned Gaussians with a wider X axis. With the identity camera the screen covariance is
+  // diagonal and covariance00 > covariance11; Float32 rounding of the largest eigenvalue must not
+  // turn the major axis onto screen Y.
+  const scales: [number, number, number][] = [
+    [0.12, 0.05, 0.05],
+    [0.118, 0.05, 0.05],
+    [0.12, 0.035, 0.035],
+    [0.085, 0.03, 0.03]
+  ];
+  const failures: string[] = [];
+
+  for (const device of devices) {
+    if (isSoftwareBackedDevice(device)) {
+      void 0;
+      continue;
+    }
+
+    const colorTexture = device.createTexture({
+      width: textureSize,
+      height: textureSize,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER_ATTACHMENT | Texture.COPY_SRC
+    });
+    const framebuffer = device.createFramebuffer({
+      width: textureSize,
+      height: textureSize,
+      colorAttachments: [colorTexture],
+      depthStencilAttachment: 'depth24plus'
+    });
+    const layout = colorTexture.computeMemoryLayout({width: textureSize, height: textureSize});
+    const readback = device.createBuffer({
+      byteLength: layout.byteLength,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+
+    for (const scale of scales) {
+      const prepared = makeGPUSplatData(device, {
+        positions: new Float32Array([0, 0, 0]),
+        scales: new Float32Array(scale),
+        rotations: new Float32Array([1, 0, 0, 0]),
+        colors: new Uint8Array([255, 255, 255, 255]),
+        opacities: new Float32Array([1])
+      });
+      const renderer = new SplatRenderer(device, {
+        data: prepared,
+        viewportSize: [textureSize, textureSize],
+        gaussianSupportRadius,
+        kernel2DSize: 0,
+        alphaCutoff: 0
+      });
+      renderer.predraw(device.commandEncoder);
+      const renderPass = device.beginRenderPass({
+        framebuffer,
+        clearColor: [0, 0, 0, 0],
+        clearDepth: 1
+      });
+      renderer.draw(renderPass);
+      renderPass.end();
+      device.submit();
+      colorTexture.readBuffer({width: textureSize, height: textureSize}, readback);
+      const pixels = await readback.readAsync(0, layout.byteLength);
+      const measured = getAlphaWeightedPixelMoments(pixels, layout.bytesPerRow, textureSize);
+      const expectedVarianceX = (scale[0] * pixelsPerClipUnit) ** 2 * truncatedVarianceScale;
+      const expectedVarianceY = (scale[1] * pixelsPerClipUnit) ** 2 * truncatedVarianceScale;
+      const label = `${device.type}, scale ${scale.join(',')}`;
+      const errorX = Math.abs(Math.sqrt(measured.varianceX / expectedVarianceX) - 1);
+      const errorY = Math.abs(Math.sqrt(measured.varianceY / expectedVarianceY) - 1);
+      // The negated form also rejects NaN, which a blank image gives (zero weight sum).
+      if (!(measured.weightSum > 0) || !(errorX < 0.04) || !(errorY < 0.04)) {
+        failures.push(
+          `${label}: sigma differs from the Gaussian by ${(errorX * 100).toFixed(1)}% (X) and ${(errorY * 100).toFixed(1)}% (Y)`
+        );
+      }
+      renderer.destroy();
+      prepared.destroy();
+    }
+
+    readback.destroy();
+    framebuffer.destroy();
+    colorTexture.destroy();
+  }
+
+  expect(failures, 'rendered footprints match the axis-aligned Gaussians').toEqual([]);
+});
+
 it('SplatRenderer composites mixed mesh scenes against a shared WebGPU or WebGL depth buffer', async () => {
   const devices = await getTestDevices(['webgpu', 'webgl']);
   expect(Boolean(devices.length > 0), 'at least one browser graphics backend is available').toBe(
@@ -686,6 +781,38 @@ function isSoftwareBackedDevice(device: Device): boolean {
   return (
     device.info.gpu === 'software' || device.info.gpuType === 'cpu' || Boolean(device.info.fallback)
   );
+}
+
+/** Returns the alpha-weighted variance of the pixel positions of an RGBA8 image along X and Y. */
+function getAlphaWeightedPixelMoments(
+  pixels: Uint8Array,
+  bytesPerRow: number,
+  textureSize: number
+): {weightSum: number; varianceX: number; varianceY: number} {
+  let weightSum = 0;
+  let sumX = 0;
+  let sumY = 0;
+  let sumXX = 0;
+  let sumYY = 0;
+  for (let row = 0; row < textureSize; row++) {
+    for (let column = 0; column < textureSize; column++) {
+      const weight = pixels[row * bytesPerRow + column * 4 + 3];
+      const pixelX = column + 0.5;
+      const pixelY = row + 0.5;
+      weightSum += weight;
+      sumX += weight * pixelX;
+      sumY += weight * pixelY;
+      sumXX += weight * pixelX * pixelX;
+      sumYY += weight * pixelY * pixelY;
+    }
+  }
+  const meanX = sumX / weightSum;
+  const meanY = sumY / weightSum;
+  return {
+    weightSum,
+    varianceX: sumXX / weightSum - meanX * meanX,
+    varianceY: sumYY / weightSum - meanY * meanY
+  };
 }
 
 function makeBrowserSplatSource(depth: number, rowIndex: number): SplatSource {
