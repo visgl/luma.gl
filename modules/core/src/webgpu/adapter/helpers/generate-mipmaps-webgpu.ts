@@ -55,7 +55,12 @@ const COMPUTE_2D_WORKGROUP_SIZE = 16;
 const COMPUTE_2D_LEVELS_PER_DISPATCH = 4;
 
 /** Cached shaders, pipelines, samplers and constant buffers for each device. */
-const mipmapResourceCaches = new WeakMap<WebGPUDevice, Map<string, unknown>>();
+const mipmapResourceCaches = new WeakMap<WebGPUDevice, Map<string, CachedMipmapResource>>();
+
+type DestroyableResource = {destroy(): void};
+
+/** A cached resource and the resources that it owns (for example the shaders of a pipeline). */
+type CachedMipmapResource = {resource: DestroyableResource; ownedResources: DestroyableResource[]};
 
 const RENDER_SOURCE_SAMPLER_LAYOUT: SamplerBindingLayout = {
   type: 'sampler',
@@ -132,17 +137,45 @@ export function getMipmapPath2D(device: WebGPUDevice, texture: Texture): MipmapP
   return capabilities.filter && capabilities.store ? 'compute' : 'render';
 }
 
-/** Returns a resource that is created once for each device and key. */
-function getCachedResource<T>(device: WebGPUDevice, key: string, createResource: () => T): T {
+/**
+ * Returns a resource that is created once for each device and key.
+ * `createResource` can add resources that the new resource owns to `ownedResources`.
+ */
+function getCachedResource<T extends DestroyableResource>(
+  device: WebGPUDevice,
+  key: string,
+  createResource: (ownedResources: DestroyableResource[]) => T
+): T {
   let cache = mipmapResourceCaches.get(device);
   if (!cache) {
     cache = new Map();
     mipmapResourceCaches.set(device, cache);
   }
-  if (!cache.has(key)) {
-    cache.set(key, createResource());
+  let entry = cache.get(key);
+  if (!entry) {
+    const ownedResources: DestroyableResource[] = [];
+    entry = {resource: createResource(ownedResources), ownedResources};
+    cache.set(key, entry);
   }
-  return cache.get(key) as T;
+  return entry.resource as T;
+}
+
+/**
+ * Destroys the cached mipmap shaders, pipelines, samplers and buffers of a device.
+ * The device calls this when it is destroyed.
+ */
+export function destroyMipmapResourcesWebGPU(device: WebGPUDevice): void {
+  const cache = mipmapResourceCaches.get(device);
+  if (!cache) {
+    return;
+  }
+  mipmapResourceCaches.delete(device);
+  for (const {resource, ownedResources} of cache.values()) {
+    resource.destroy();
+    for (const ownedResource of ownedResources) {
+      ownedResource.destroy();
+    }
+  }
 }
 
 function isPowerOfTwo(value: number): boolean {
@@ -212,7 +245,7 @@ function getComputePipeline2D(
   format: TextureFormatColor,
   levelCount: number
 ): ComputePipeline {
-  return getCachedResource(device, `compute-2d:${format}:${levelCount}`, () => {
+  return getCachedResource(device, `compute-2d:${format}:${levelCount}`, ownedResources => {
     const bindings: Array<TextureBindingLayout | StorageTextureBindingLayout> = [
       {
         type: 'texture',
@@ -240,6 +273,7 @@ function getComputePipeline2D(
       language: 'wgsl',
       stage: 'compute'
     });
+    ownedResources.push(shader);
     return device.createComputePipeline({
       id: `mipmap-generation-compute-2d:${format}:${levelCount}`,
       shader,
@@ -330,46 +364,51 @@ function getRenderPipeline(
   viewDimension: RenderTextureViewDimension,
   colorAttachmentFormat: TextureFormatColor
 ): RenderPipeline {
-  return getCachedResource(device, `render:${viewDimension}:${colorAttachmentFormat}`, () => {
-    const shaderSource = getRenderMipmapWGSL(viewDimension);
-    const sourceTextureLayout: TextureBindingLayout = {
-      type: 'texture',
-      name: 'sourceTexture',
-      group: 0,
-      location: 1,
-      viewDimension,
-      sampleType: 'float'
-    };
-    const uniformsLayout: UniformBufferBindingLayout = {
-      type: 'uniform',
-      name: 'uniforms',
-      group: 0,
-      location: 2
-    };
-    const vertexShader = device.createShader({
-      id: 'mipmap-generation-render-vs',
-      source: shaderSource,
-      language: 'wgsl',
-      stage: 'vertex'
-    });
-    const fragmentShader = device.createShader({
-      id: 'mipmap-generation-render-fs',
-      source: shaderSource,
-      language: 'wgsl',
-      stage: 'fragment'
-    });
-    return device.createRenderPipeline({
-      id: `mipmap-generation-render:${viewDimension}:${colorAttachmentFormat}`,
-      vs: vertexShader,
-      fs: fragmentShader,
-      shaderLayout: {
-        attributes: [],
-        bindings: [RENDER_SOURCE_SAMPLER_LAYOUT, sourceTextureLayout, uniformsLayout]
-      },
-      colorAttachmentFormats: [colorAttachmentFormat],
-      topology: 'triangle-list'
-    });
-  });
+  return getCachedResource(
+    device,
+    `render:${viewDimension}:${colorAttachmentFormat}`,
+    ownedResources => {
+      const shaderSource = getRenderMipmapWGSL(viewDimension);
+      const sourceTextureLayout: TextureBindingLayout = {
+        type: 'texture',
+        name: 'sourceTexture',
+        group: 0,
+        location: 1,
+        viewDimension,
+        sampleType: 'float'
+      };
+      const uniformsLayout: UniformBufferBindingLayout = {
+        type: 'uniform',
+        name: 'uniforms',
+        group: 0,
+        location: 2
+      };
+      const vertexShader = device.createShader({
+        id: 'mipmap-generation-render-vs',
+        source: shaderSource,
+        language: 'wgsl',
+        stage: 'vertex'
+      });
+      const fragmentShader = device.createShader({
+        id: 'mipmap-generation-render-fs',
+        source: shaderSource,
+        language: 'wgsl',
+        stage: 'fragment'
+      });
+      ownedResources.push(vertexShader, fragmentShader);
+      return device.createRenderPipeline({
+        id: `mipmap-generation-render:${viewDimension}:${colorAttachmentFormat}`,
+        vs: vertexShader,
+        fs: fragmentShader,
+        shaderLayout: {
+          attributes: [],
+          bindings: [RENDER_SOURCE_SAMPLER_LAYOUT, sourceTextureLayout, uniformsLayout]
+        },
+        colorAttachmentFormats: [colorAttachmentFormat],
+        topology: 'triangle-list'
+      });
+    }
+  );
 }
 
 /** Returns a uniform buffer that holds the layer index. The contents never change. */

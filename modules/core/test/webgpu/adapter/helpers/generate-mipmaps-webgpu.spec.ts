@@ -6,7 +6,11 @@ import {expect, it} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
 import type {TextureFormat} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {getMipmapPath2D} from '../../../../src/webgpu/adapter/helpers/generate-mipmaps-webgpu';
+import {webgpuAdapter} from '@luma.gl/core/webgpu';
+import {
+  destroyMipmapResourcesWebGPU,
+  getMipmapPath2D
+} from '../../../../src/webgpu/adapter/helpers/generate-mipmaps-webgpu';
 import type {WebGPUDevice} from '../../../../src/webgpu/adapter/webgpu-device';
 
 type CompareFormat = 'rgba8unorm' | 'rgba16float';
@@ -140,6 +144,40 @@ it('generateMipmapsWebGPU keeps the render path for sizes that are not a power o
   }
 });
 
+it('WebGPUDevice#destroy destroys the cached mipmap resources', async context => {
+  if (typeof navigator === 'undefined' || !navigator.gpu) {
+    context.skip();
+    return;
+  }
+  let device: WebGPUDevice;
+  try {
+    device = await webgpuAdapter.create({createCanvasContext: {width: 1, height: 1}});
+  } catch {
+    context.skip();
+    return;
+  }
+  const getResourceCount = () =>
+    device.statsManager.getStats('Resource Counts').get('Resources Active').count;
+
+  const data = createRandomTextureData('rgba8unorm', 64, 64);
+  const renderTexture = createTestTexture(device, 'rgba8unorm', 64, 64, RENDER_USAGE, data);
+  const computeTexture = createTestTexture(device, 'rgba8unorm', 64, 64, COMPUTE_USAGE, data);
+  const countBeforeMipmaps = getResourceCount();
+  device.generateMipmapsWebGPU(renderTexture);
+  device.generateMipmapsWebGPU(computeTexture);
+  // Render path: pipeline, 2 shaders, sampler, layer buffer. Compute path: pipeline, shader.
+  expect(getResourceCount() - countBeforeMipmaps, 'cached resources').toBeGreaterThanOrEqual(7);
+  renderTexture.destroy();
+  computeTexture.destroy();
+  const countBeforeDestroy = getResourceCount();
+
+  device.destroy();
+  const countAfterDestroy = getResourceCount();
+  expect(countBeforeDestroy - countAfterDestroy, 'destroyed resources').toBeGreaterThanOrEqual(7);
+  destroyMipmapResourcesWebGPU(device);
+  expect(getResourceCount(), 'the device left no cached resource').toBe(countAfterDestroy);
+});
+
 function createTestTexture(
   device: WebGPUDevice,
   format: CompareFormat,
@@ -159,7 +197,11 @@ function createTestTexture(
   return texture;
 }
 
-/** Random texels. Half floats are made from bits: values in [2^-14, 1). */
+/**
+ * Random texels. Half floats are made from bits: values in [2^-14, 1).
+ * Only the high bits of the generator are used. Its low bits repeat after a short period, which
+ * would give equal rows.
+ */
 function createRandomTextureData(
   format: CompareFormat,
   width: number,
@@ -172,11 +214,11 @@ function createRandomTextureData(
   };
   const texelCount = width * height * 4;
   if (format === 'rgba8unorm') {
-    return Uint8Array.from({length: texelCount}, () => random() & 0xff);
+    return Uint8Array.from({length: texelCount}, () => random() >>> 24);
   }
   return Uint16Array.from({length: texelCount}, () => {
-    const exponent = 1 + (random() % 14);
-    const mantissa = random() & 0x3ff;
+    const exponent = 1 + ((random() >>> 16) % 14);
+    const mantissa = random() >>> 22;
     return (exponent << 10) | mantissa;
   });
 }
