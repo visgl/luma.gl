@@ -598,28 +598,6 @@ vec3 encodeLinearSRGB(vec3 linearColor)
   );
 }
 
-vec3 toneMapKhronosPBRNeutral(vec3 color)
-{
-  const float startCompression = 0.76;
-  float darkestChannel = min(color.r, min(color.g, color.b));
-  float offset = darkestChannel < 0.08
-    ? darkestChannel - 6.25 * darkestChannel * darkestChannel
-    : 0.04;
-  color -= vec3(offset);
-
-  float peak = maxComponent(color);
-  if (peak < startCompression) {
-    return color;
-  }
-
-  float compressionRange = 1.0 - startCompression;
-  float compressedPeak = 1.0 - compressionRange * compressionRange /
-    (peak + compressionRange - startCompression);
-  color *= compressedPeak / max(peak, 0.0001);
-  float desaturation = 1.0 - 1.0 / (0.15 * (peak - compressedPeak) + 1.0);
-  return mix(color, vec3(compressedPeak), desaturation);
-}
-
 vec3 applySceneColorManagement(vec3 sceneColor)
 {
 #ifdef USE_SCENE_COLOR_MANAGEMENT

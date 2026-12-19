@@ -16,6 +16,7 @@ import {fs, vs} from './pbr-material-glsl';
 import {source} from './pbr-material-wgsl';
 import {pbrProjection} from './pbr-projection';
 import {pbrScene} from './pbr-scene';
+import {toneMappingFunctions} from '../../color/tone-mapping-functions';
 
 /** Non-uniform block bindings for pbr module */
 export type PBRMaterialBindings<TextureT = unknown> = {
@@ -346,7 +347,7 @@ export const pbrMaterial = {
     {name: 'pbr_multiscatterColorSampler', group: 3}
   ],
   // GLSL requires scene uniforms to be declared before the material functions that use them.
-  dependencies: [lighting, areaLighting, ibl, pbrProjection, pbrScene],
+  dependencies: [lighting, areaLighting, ibl, pbrProjection, pbrScene, toneMappingFunctions],
   source,
   vs,
   fs,
