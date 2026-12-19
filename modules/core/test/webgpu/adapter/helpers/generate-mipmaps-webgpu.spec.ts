@@ -18,7 +18,14 @@ type CompareFormat = 'rgba8unorm' | 'rgba16float';
 const RENDER_USAGE = Texture.SAMPLE | Texture.RENDER | Texture.COPY_DST | Texture.COPY_SRC;
 // No RENDER usage: if the compute path is not selected, the render path cannot write the levels.
 const COMPUTE_USAGE = Texture.SAMPLE | Texture.STORAGE | Texture.COPY_DST | Texture.COPY_SRC;
-const MAXIMUM_DIFFERENCE = 1 / 255;
+/**
+ * Largest accepted difference between the two paths. The render path rounds each level to the
+ * texture format before it makes the next level. The compute path makes up to four levels from
+ * one source level without that rounding. Thus the paths can differ by a few 8-bit steps at the
+ * deeper levels (2/255 on the CI software GPU). A read of a wrong texel gives a much larger
+ * difference at the first levels of random data.
+ */
+const MAXIMUM_DIFFERENCE = 3 / 255;
 
 it('generateMipmapsWebGPU selects the 2D compute path only for supported textures', async context => {
   const device = await getWebGPUTestDevice();
@@ -51,7 +58,7 @@ it('generateMipmapsWebGPU selects the 2D compute path only for supported texture
   expect(getPath('rgba8unorm', 64, 64, COMPUTE_USAGE, '2d-array'), '2d-array').toBe('render');
 });
 
-it('generateMipmapsWebGPU compute path matches the render path within 1/255', async context => {
+it('generateMipmapsWebGPU compute path matches the render path within 3/255', async context => {
   const device = await getWebGPUTestDevice();
   if (!device) {
     context.skip();
