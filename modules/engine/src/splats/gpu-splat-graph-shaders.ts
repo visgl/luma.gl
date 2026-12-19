@@ -261,10 +261,13 @@ fn main(@builtin(global_invocation_id) globalInvocationId: vec3<u32>) {
   let discriminant = sqrt(max(halfDifference * halfDifference + covariance01 * covariance01, 0.0));
   let firstEigenvalue = max(halfTrace + discriminant, 0.0);
   let secondEigenvalue = max(halfTrace - discriminant, 0.0);
-  var firstDirection = vec2<f32>(covariance01, firstEigenvalue - covariance00);
-  if (length(firstDirection) <= MINIMUM_PROJECTABLE_W) {
-    firstDirection = vec2<f32>(firstEigenvalue - covariance11, covariance01);
-  }
+  // Use the eigenvector form without cancellation: subtracting nearly equal terms leaves rounding
+  // noise that can turn the major axis of a near-diagonal covariance by 90 degrees.
+  var firstDirection = select(
+    vec2<f32>(covariance01, discriminant - halfDifference),
+    vec2<f32>(discriminant + halfDifference, covariance01),
+    halfDifference >= 0.0
+  );
   if (length(firstDirection) <= MINIMUM_PROJECTABLE_W) {
     firstDirection = vec2<f32>(1.0, 0.0);
   }
