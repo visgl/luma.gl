@@ -12,7 +12,11 @@ import {
   getGPUBucketPartitionCommandNodes
 } from '../../../src/api/scene/gpu-bucket-partition';
 
-const LIMITS = {maxComputeWorkgroupsPerDimension: 65535, maxStorageBuffersPerShaderStage: 8};
+const LIMITS = {
+  maxComputeWorkgroupsPerDimension: 65535,
+  maxStorageBuffersPerShaderStage: 8,
+  maxStorageBufferBindingSize: 134217728
+};
 
 describe('GPUBucketPartition', () => {
   test('is exported from the graph API', () => {
@@ -46,6 +50,55 @@ describe('GPUBucketPartition', () => {
       });
       const nodes = getGPUBucketPartitionCommandNodes(partition, graph, LIMITS);
       expect(nodes.map(node => node.id)).toEqual(['empty-clear']);
+    } finally {
+      device.destroy();
+    }
+  });
+
+  test('accepts an empty output slice at the end of its buffer for zero rows', () => {
+    const {device, graph, view} = createFixture();
+    try {
+      const outputs = graph.createTransientBuffer({
+        id: 'outputs',
+        byteLength: 16,
+        usage: Buffer.STORAGE
+      });
+      const partition = new GPUBucketPartition({
+        id: 'empty-slice',
+        keys: view('keys', 0),
+        outputs: [graph.createDataView(outputs, {format: 'uint32', length: 0, byteOffset: 16})],
+        counts: [view('count', 1)]
+      });
+      const nodes = getGPUBucketPartitionCommandNodes(partition, graph, LIMITS);
+      expect(nodes.map(node => node.id)).toEqual(['empty-slice-clear']);
+    } finally {
+      device.destroy();
+    }
+  });
+
+  test('rejects a shared output binding larger than the storage binding size limit', () => {
+    const {device, graph, view} = createFixture();
+    try {
+      const outputs = graph.createTransientBuffer({
+        id: 'outputs',
+        byteLength: 3 * 100 * 4,
+        usage: Buffer.STORAGE
+      });
+      const partition = new GPUBucketPartition({
+        id: 'large',
+        keys: view('keys', 100),
+        outputs: [0, 1, 2].map(bucket =>
+          graph.createDataView(outputs, {format: 'uint32', length: 100, byteOffset: bucket * 400})
+        ),
+        counts: [view('count-a', 1), view('count-b', 1), view('count-c', 1)]
+      });
+      // Each 400-byte list fits the limit. The shared 1,200-byte binding does not.
+      expect(() =>
+        getGPUBucketPartitionCommandNodes(partition, graph, {
+          ...LIMITS,
+          maxStorageBufferBindingSize: 1024
+        })
+      ).toThrow(/large outputs share a 1200-byte binding.*separate buffers/);
     } finally {
       device.destroy();
     }

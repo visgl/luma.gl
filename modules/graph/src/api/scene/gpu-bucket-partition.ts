@@ -65,6 +65,7 @@ export type GPUBucketPartitionProps = {
 export type GPUBucketPartitionLimits = {
   maxComputeWorkgroupsPerDimension: number;
   maxStorageBuffersPerShaderStage: number;
+  maxStorageBufferBindingSize: number;
 };
 
 /**
@@ -203,8 +204,20 @@ export function getGPUBucketPartitionCommandNodes<Parameters>(
     }
   }
 
-  const outputGroups = groupViewsByBuffer(graph, partition.outputs, 'outputIndices');
-  const countGroups = groupViewsByBuffer(graph, partition.counts, 'outputCounts');
+  // Zero rows need only the clear pass, which does not bind the outputs. An empty output slice
+  // can then be at the end of its buffer.
+  const outputGroups =
+    rowCount === 0
+      ? []
+      : groupViewsByBuffer(graph, id, partition.outputs, 'outputs', 'outputIndices', limits);
+  const countGroups = groupViewsByBuffer(
+    graph,
+    id,
+    partition.counts,
+    'counts',
+    'outputCounts',
+    limits
+  );
   const storageBufferCount = inputViews.length + outputGroups.length + countGroups.length;
   if (storageBufferCount > limits.maxStorageBuffersPerShaderStage) {
     throw new Error(
@@ -397,8 +410,11 @@ type GPUBucketPartitionBindingGroup = {
  */
 function groupViewsByBuffer<Parameters>(
   graph: GPUCommandGraph<Parameters>,
+  id: string,
   views: readonly GPUGraphDataView<'uint32'>[],
-  prefix: string
+  role: 'outputs' | 'counts',
+  prefix: string,
+  limits: GPUBucketPartitionLimits
 ): GPUBucketPartitionBindingGroup[] {
   const ranges = new Map<GPUGraphBufferHandle, {start: number; end: number}>();
   for (const view of views) {
@@ -412,12 +428,18 @@ function groupViewsByBuffer<Parameters>(
   }
   return [...ranges.entries()].map(([buffer, {start, end}], index) => {
     const byteOffset = Math.floor(start / STORAGE_BINDING_ALIGNMENT) * STORAGE_BINDING_ALIGNMENT;
+    const byteLength = end - byteOffset;
+    if (byteLength > limits.maxStorageBufferBindingSize) {
+      throw new Error(
+        `${id} ${role} share a ${byteLength}-byte binding; the limit is ${limits.maxStorageBufferBindingSize} bytes; put them in separate buffers`
+      );
+    }
     return {
       name: `${prefix}${index}`,
       buffer,
       view: graph.createDataView(buffer, {
         format: 'uint32',
-        length: (end - byteOffset) / UINT32_BYTE_LENGTH,
+        length: byteLength / UINT32_BYTE_LENGTH,
         byteOffset
       })
     };

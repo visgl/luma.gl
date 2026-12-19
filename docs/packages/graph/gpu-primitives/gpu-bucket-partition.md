@@ -114,6 +114,10 @@ and the K counts in one `DrawCommandBuffer`, to use only three storage buffer bi
 operation rejects a layout that needs more storage buffers than the device limit
 `maxStorageBuffersPerShaderStage`.
 
+One binding covers all ranges that share a buffer. The operation rejects a shared binding that is
+larger than the device limit `maxStorageBufferBindingSize`. Put the lists in separate buffers then.
+With zero source rows, the partition only clears the counts and does not bind the outputs.
+
 ## Performance
 
 One pass reads each key or metric once and writes each accepted row once. The global atomic
