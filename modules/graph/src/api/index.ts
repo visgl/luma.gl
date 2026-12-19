@@ -175,6 +175,11 @@ export type {GPUSceneRecord} from './scene/gpu-scene';
 export {GPUSceneResourceGroups} from './scene/gpu-scene-resource-groups';
 export {GPUVirtualGeometrySelection} from './scene/gpu-virtual-geometry-selection';
 export {GPURowSelection, type GPURowSelectionProps} from './scene/gpu-row-selection';
+export {
+  GPUBucketPartition,
+  GPU_BUCKET_PARTITION_MAX_BUCKETS,
+  type GPUBucketPartitionProps
+} from './scene/gpu-bucket-partition';
 export type {GPURowSelectionMask} from './graph/utils/graph-data-view-utils';
 export {GPUVisibilityWorkflow} from './scene/gpu-visibility-workflow';
 export type {GPUVisibilityWorkflowProps} from './scene/gpu-visibility-workflow';

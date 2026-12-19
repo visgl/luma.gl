@@ -187,6 +187,18 @@
       "notices": [
         "modules/engine/licenses/deck-community.txt"
       ]
+    },
+    {
+      "files": [
+        "modules/graph/src/api/scene/gpu-bucket-partition.ts"
+      ],
+      "markers": [
+        "nvpro-samples/gl_dynamic_lod",
+        "GL-DYNAMIC-LOD-LICENSE.txt"
+      ],
+      "notices": [
+        "modules/graph/src/api/scene/GL-DYNAMIC-LOD-LICENSE.txt"
+      ]
     }
   ],
   "auditedBaseCommit": "3f83f06f0"

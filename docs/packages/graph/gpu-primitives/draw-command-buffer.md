@@ -45,6 +45,8 @@ Import once with `const records = commands.importToGraph(graph)`.
 its type, buffer handle, byte offset and a packed one-word `instanceCount` view.
 Write that word with [GPURowSelection](gpu-visibility-workflow.md#share-a-row-selection)
 and pass the same record as `GPURenderInputs.indirect` to a graph-managed Model draw.
+To fill K records in one pass, for example one record for each LOD, use
+[GPUBucketPartition](gpu-bucket-partition.md).
 
 Supported layouts are:
 

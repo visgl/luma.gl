@@ -11,6 +11,10 @@
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.
   [Framebuffer.getViewport()](./packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
 
+- [GPUBucketPartition](./packages/graph/gpu-primitives/gpu-bucket-partition.md) splits rows
+  into K index lists and K indirect draw counts in one WebGPU compute pass, for example for
+  instance LOD lists.
+
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
