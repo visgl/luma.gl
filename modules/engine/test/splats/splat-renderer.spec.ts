@@ -516,7 +516,8 @@ it('SplatRenderer keeps the major axis of a near-diagonal screen covariance on W
       const label = `${device.type}, scale ${scale.join(',')}`;
       const errorX = Math.abs(Math.sqrt(measured.varianceX / expectedVarianceX) - 1);
       const errorY = Math.abs(Math.sqrt(measured.varianceY / expectedVarianceY) - 1);
-      if (errorX >= 0.04 || errorY >= 0.04) {
+      // The negated form also rejects NaN, which a blank image gives (zero weight sum).
+      if (!(measured.weightSum > 0) || !(errorX < 0.04) || !(errorY < 0.04)) {
         failures.push(
           `${label}: sigma differs from the Gaussian by ${(errorX * 100).toFixed(1)}% (X) and ${(errorY * 100).toFixed(1)}% (Y)`
         );
@@ -787,7 +788,7 @@ function getAlphaWeightedPixelMoments(
   pixels: Uint8Array,
   bytesPerRow: number,
   textureSize: number
-): {varianceX: number; varianceY: number} {
+): {weightSum: number; varianceX: number; varianceY: number} {
   let weightSum = 0;
   let sumX = 0;
   let sumY = 0;
@@ -808,6 +809,7 @@ function getAlphaWeightedPixelMoments(
   const meanX = sumX / weightSum;
   const meanY = sumY / weightSum;
   return {
+    weightSum,
     varianceX: sumXX / weightSum - meanX * meanX,
     varianceY: sumYY / weightSum - meanY * meanY
   };

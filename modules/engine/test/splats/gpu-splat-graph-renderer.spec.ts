@@ -477,9 +477,11 @@ it('GPUSplatGraphRenderer keeps the major axis of a near-diagonal screen covaria
         12
       );
       const axisRatio = Math.hypot(axis0X, axis0Y) / Math.hypot(axis1X, axis1Y);
+      // The negated forms also reject NaN and zero-length axes.
       if (
-        Math.abs(axis0Y) > Math.abs(axis0X) * 1e-3 ||
-        Math.abs(axisRatio / (scale[0] / scale[1]) - 1) > 1e-3
+        !(Math.hypot(axis0X, axis0Y) > 0) ||
+        !(Math.abs(axis0Y) <= Math.abs(axis0X) * 1e-3) ||
+        !(Math.abs(axisRatio / (scale[0] / scale[1]) - 1) <= 1e-3)
       ) {
         failures.push(
           `scale ${scale.join(',')}: axis0 (${axis0X}, ${axis0Y}), axis1 (${axis1X}, ${axis1Y})`
