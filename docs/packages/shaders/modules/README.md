@@ -16,3 +16,4 @@ const modules = [sampleCount > 1 ? multisampledDepthInterval : depthInterval];
 - [Geometry](../api/sections/geometry.md)
 - [Projection](./sections/projection.md)
 - [Interaction](../api/sections/interaction.md)
+- [Debug](./sections/debug.md)

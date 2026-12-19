@@ -15,6 +15,10 @@
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
 
+- The [debugText](./packages/shaders/modules/debug-text.md) shader module prints numbers and short
+  labels into the image from a WGSL or GLSL fragment shader. It is compiled out unless the
+  `SHADER_DEBUG` define is set.
+
 ## Version 10.0
 
 - **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.
