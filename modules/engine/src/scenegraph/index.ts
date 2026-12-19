@@ -123,3 +123,9 @@ export {
   type ScenegraphMesh,
   type ScenegraphView
 } from './scenegraph';
+
+export {
+  createScenegraphAssetFromGeometry,
+  type GeometryDrawGroup
+} from './create-scenegraph-asset-from-geometry';
+export type {GeometryAssetOptions, GeometryMaterial} from './geometry-plan';
