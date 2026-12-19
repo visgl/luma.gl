@@ -1271,7 +1271,7 @@ Copyright (c) 2025, Parcels team. RKF45 stages and controller in `src/gpu-simula
 
 # Third-party notices: @luma.gl/shaders
 
-Shader composition by vis.gl contributors; historical Khronos PBR shaders, three.js half-float conversion, and Uber geospatial shader contributions.
+Shader composition by vis.gl contributors; historical Khronos PBR shaders, three.js half-float conversion, NVIDIA MathLib debug-text font, and Uber geospatial shader contributions.
 
 The [repository license](./LICENSE) retains historical project notices.
 See [Attribution](https://luma.gl/docs/references-and-credits) for people, research, standards, and assets.
@@ -1300,6 +1300,40 @@ Revision: historical import revision unknown unless explicitly identified below.
 Adaptation: src/modules/math/fp16/fp16-utils.ts adapts half-float conversion to TypeScript and math.gl clamp.
 
 Full terms: [three](./licenses/three.txt).
+
+## NVIDIA MathLib
+
+Copyright (c) 2021, NVIDIA CORPORATION. All rights reserved.
+
+Source: [NVIDIA MathLib](https://github.com/NVIDIA-RTX/MathLib), `ml.hlsli`, namespace `Text`.
+
+Revision: commit `f8a21ea270`.
+
+Adaptation: src/modules/debug/debug-text/debug-text.ts uses the 5x6 glyph bitmaps and the pen state with a foreground and a background. The WGSL and GLSL code is new: left-to-right layout, one glyph lookup per pixel, and new number formats.
+
+Full terms: [mathlib](./licenses/mathlib.txt).
+
+===== modules/shaders/licenses/mathlib.txt =====
+
+Copyright (c) 2021, NVIDIA CORPORATION. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ===== modules/shaders/licenses/pbr.txt =====
 

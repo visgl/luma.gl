@@ -308,6 +308,17 @@
               "type": "doc",
               "id": "packages/shaders/api/sections/interaction"
             }
+          },
+          {
+            "type": "category",
+            "label": "Debug",
+            "items": [
+              "packages/shaders/modules/debug-text"
+            ],
+            "link": {
+              "type": "doc",
+              "id": "packages/shaders/modules/sections/debug"
+            }
           }
         ],
         "link": {
