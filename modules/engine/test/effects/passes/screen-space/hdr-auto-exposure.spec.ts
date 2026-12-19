@@ -26,7 +26,8 @@ it.each(SCENES)('hdrAutoExposure $name without a dead band', async ({
   luminance,
   targetExposure
 }, context) => {
-  const device = await getWebGPUTestDevice();
+  // The `core` device has no optional features, so a filtered read of r32float would fail here.
+  const device = await getWebGPUTestDevice('core');
   if (!device) return context.skip();
 
   const size = 16;
