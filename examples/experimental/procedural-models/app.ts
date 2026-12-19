@@ -7,6 +7,7 @@ import {Matrix4} from '@math.gl/core/matrix';
 import {
   Scenegraph,
   createScenegraphAssetFromGeometry,
+  type GeometryAssetOptions,
   type GroupNode
 } from '@luma.gl/engine/scenegraph';
 import {vessel} from './vessel';
@@ -31,7 +32,9 @@ async function start() {
   const strategy = document.querySelector<HTMLSelectElement>('#strategy')!;
   const explode = document.querySelector<HTMLInputElement>('#explode')!;
 
-  const controls = {count, pitch, detail, paint, strategy, explode};
+  const scanner = document.querySelector<HTMLSelectElement>('#scanner')!;
+  const bearing = document.querySelector<HTMLInputElement>('#bearing')!;
+  const controls = {count, pitch, detail, paint, strategy, explode, scanner, bearing};
   for (const [key, control] of Object.entries(controls)) {
     const value = url.searchParams.get(key);
     if (
@@ -71,37 +74,62 @@ async function start() {
   const placements: GroupNode[] = [];
   let graph = new Scenegraph();
   let asset: ReturnType<typeof createScenegraphAssetFromGeometry> | undefined;
+  const scanners: GroupNode[] = [];
+  let scannerAsset: typeof asset;
+  let scannerPivot: [number, number, number] = [0, 0, 0];
   let frame = 0,
     retries = 0,
     dirty = true;
 
   /** Swap assets after snapshotting the whole hierarchy. */
   function rebuild() {
-    const {root, materials} = vessel(
+    const {
+      root,
+      materials,
+      scanner: scannerRoot,
+      scannerPivot: pivot
+    } = vessel(
       Number(detail.value),
       Number(explode.value) / 100,
       paint.value,
-      strategy.value === 'parts'
+      strategy.value === 'parts',
+      scanner.value === 'movable'
     );
     try {
-      const next = createScenegraphAssetFromGeometry(device, root, {
+      const options: GeometryAssetOptions = {
         capacity: 128,
         strategy: strategy.value === 'merge-static' ? 'merge-static' : 'instance',
         getMaterial: node => materials.get(node)
-      });
+      };
+      const next = createScenegraphAssetFromGeometry(device, root, options);
+      let nextScanner: typeof asset;
+      try {
+        if (scannerRoot)
+          nextScanner = createScenegraphAssetFromGeometry(device, scannerRoot, options);
+      } catch (error) {
+        next.destroy();
+        throw error;
+      }
       graph.destroy();
+      scannerAsset?.destroy();
       asset?.destroy();
+      scannerAsset = nextScanner;
+      scannerPivot = pivot;
+      scanners.length = 0;
+      bearing.disabled = !scannerAsset;
       graph = new Scenegraph();
       asset = next;
       placements.length = 0;
       document.querySelector('#parts')!.textContent = String(materials.size);
-      const bytes = asset.groups.reduce((total, group) => total + group.geometryBytes, 0);
+      const groups = [...asset.groups, ...(scannerAsset?.groups ?? [])];
+      const bytes = groups.reduce((total, group) => total + group.geometryBytes, 0);
       document.body.dataset.meshBytes = String(bytes);
-      const reserved = asset.groups.reduce((n, g) => n + g.instanceBytes, 0);
+      const reserved = groups.reduce((n, g) => n + g.instanceBytes, 0);
       document.body.dataset.instanceBytes = String(reserved);
       document.querySelector('#reserved')!.textContent = (reserved / 1024).toFixed(1) + ' KiB';
       document.querySelector('#bytes')!.textContent = (bytes / 1024).toFixed(1) + ' KiB';
     } finally {
+      scannerRoot?.destroy();
       root.destroy();
     }
   }
@@ -118,6 +146,13 @@ async function start() {
       const total = Number(count.value);
       while (placements.length < total) placements.push(graph.instantiate(asset));
       while (placements.length > total) placements.pop()!.destroy();
+      if (scannerAsset) {
+        while (scanners.length < total) scanners.push(graph.instantiate(scannerAsset));
+        while (scanners.length > total) scanners.pop()!.destroy();
+      }
+      document.querySelector('#degrees')!.textContent = scannerAsset
+        ? bearing.value + '°'
+        : 'Fixed';
       const ratio = Math.min(2, window.devicePixelRatio);
       const width = Math.max(1, Math.round(canvas.clientWidth * ratio)),
         height = Math.max(1, Math.round(canvas.clientHeight * ratio));
@@ -141,6 +176,11 @@ async function start() {
           .rotateY(yaw)
           .translate([0, -1.02 - Number(explode.value) * 0.004, 0]);
         node.setMatrix(matrix);
+        // The rigid hull and its scanner are siblings. Compose the parent transform explicitly.
+        if (scanners[i]) {
+          const angle = i === 0 ? (Number(bearing.value) * Math.PI) / 180 : 0;
+          scanners[i].setMatrix(new Matrix4(matrix).translate(scannerPivot).rotateY(angle));
+        }
       });
       const pass = device.beginRenderPass({clearColor: [0.886, 0.929, 0.945, 1], clearDepth: 1});
       let draws = 0;
@@ -159,12 +199,13 @@ async function start() {
       }
       if (context && (context.getError() || context.isContextLost()))
         throw Error('WebGL draw failed');
-      if (draws !== asset.groups.length) {
+      const groups = [...asset.groups, ...(scannerAsset?.groups ?? [])];
+      if (draws !== groups.length) {
         if (++retries > 180) throw Error('Pipelines did not become ready');
         frame = requestAnimationFrame(draw);
         return;
       }
-      const triangles = total * asset.groups.reduce((sum, g) => sum + g.triangles, 0);
+      const triangles = total * groups.reduce((sum, g) => sum + g.triangles, 0);
       document.querySelector('#draws')!.textContent = String(draws);
       document.querySelector('#triangles')!.textContent = triangles.toLocaleString('en-US');
       document.body.dataset.ready = 'true';
@@ -179,12 +220,12 @@ async function start() {
     document.body.dataset.ready = 'false';
     if (!frame) frame = requestAnimationFrame(draw);
   }
-  for (const control of [paint, strategy, detail, explode])
+  for (const control of [paint, strategy, detail, explode, scanner])
     control.oninput = () => {
       dirty = true;
       schedule();
     };
-  count.oninput = pitch.oninput = schedule;
+  count.oninput = pitch.oninput = bearing.oninput = schedule;
   canvas.onpointerdown = event => canvas.setPointerCapture(event.pointerId);
   canvas.onpointermove = event => {
     if (!canvas.hasPointerCapture(event.pointerId)) return;
@@ -210,6 +251,7 @@ async function start() {
     resize.disconnect();
     cancelAnimationFrame(frame);
     graph.destroy();
+    scannerAsset?.destroy();
     asset?.destroy();
     device.destroy();
   });

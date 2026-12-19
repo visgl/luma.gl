@@ -86,6 +86,14 @@ asset.destroy();
 
 With `strategy: 'instance'`, the hulls share one draw and the support uses a second draw. Set `strategy: 'merge-static'` to combine all three parts in one draw. They have the same material. Both strategies keep the three part paths.
 
+### Separate rigid placements at a joint
+
+The example can separate the scanner from the vessel before it creates the assets.
+Each vessel has one hull placement and one scanner placement. All scanners share a second asset.
+The application sets each scanner matrix to the vessel matrix times the pivot translation times the local rotation.
+This also works when the fixed parts use `merge-static`. The angle control changes only the first scanner.
+The factory needs no mutable part paths or animation API. The additional asset has its own draw group and instance buffer.
+
 ### Input and lifetime
 
 - Accept a `GroupNode` tree with `GeometryNode` leaves. Use indexed or unindexed triangle lists. Initially support float32 positions and normals with three components each. The material callback supplies an opaque linear base color, metallic factor and roughness. Reject missing materials and unsupported shader inputs with the part path.

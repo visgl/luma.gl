@@ -26,7 +26,13 @@ const paints: Record<string, GeometryMaterial> = {
 type Triple = [number, number, number];
 
 /** Build a survey catamaran with the bow on positive X. */
-export function vessel(segments: number, explode: number, paint: string, individual = false) {
+export function vessel(
+  segments: number,
+  explode: number,
+  paint: string,
+  individual = false,
+  movableScanner = false
+) {
   const box = new Geometry(new BoxGeometry());
   const cylinder = new Geometry(
     new CylinderGeometry({height: 1, radiusTop: 0.5, radiusBottom: 0.5, nradial: segments})
@@ -123,7 +129,7 @@ export function vessel(segments: number, explode: number, paint: string, individ
       radar,
       name + '-aerial',
       cylinder,
-      [0.05, 2.12, side * 0.48],
+      [0.05, 2.12, side * 0.75],
       [0.028, 0.74, 0.028],
       'steel'
     );
@@ -135,11 +141,21 @@ export function vessel(segments: number, explode: number, paint: string, individ
   add(bridge, 'roof', box, [0.49, 1.65, 0], [2.65, 0.13, 1.86], paint);
   add(bridge, 'canopy', box, [0.49, 1.75, 0], [2.56, 0.08, 1.78], 'ice');
   add(radar, 'pedestal', cylinder, [0.42, 2, 0], [0.21, 0.47, 0.21], 'steel');
-  add(radar, 'scanner', box, [0.42, 2.25, 0], [0.21, 0.14, 1.34], 'ice');
+  // Keep both aerials outside the swept radius of the scanner.
+  const scanner = movableScanner ? new GroupNode({id: 'scannerPivot'}) : null;
+  const scannerPivot: Triple = [0.42, 2.25 + 1.3 * explode, 0];
+  add(
+    scanner ?? radar,
+    'scanner',
+    box,
+    scanner ? [0, 0, 0] : [0.42, 2.25, 0],
+    [0.21, 0.14, 1.34],
+    'ice'
+  );
   add(radar, 'mast', cylinder, [-0.36, 2.14, 0], [0.085, 0.78, 0.085], 'navy');
   add(radar, 'dome', sphere, [-0.36, 2.6, 0], [0.34, 0.34, 0.34], 'ice');
   add(deck, 'hatch', box, [2.25, 0.46, 0], [0.73, 0.19, 1.07], 'steel');
-  return {root, materials};
+  return {root, materials, scanner, scannerPivot};
 
   /** Each leaf has its own name and material, but shares a mesh. */
   function add(
