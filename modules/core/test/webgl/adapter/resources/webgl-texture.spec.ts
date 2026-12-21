@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
+import {GL} from '@luma.gl/core/webgl-constants';
 import {expect, it} from 'vitest';
 
 it('WEBGLTexture keeps borrowed handles read-only', async () => {
@@ -95,5 +96,36 @@ it('rejects a non-identity swizzle before allocating a WebGL texture or view', a
     ).toThrow();
   } finally {
     texture.destroy();
+  }
+});
+
+it('limits compressed WebGL textures to their allocated mip levels', async () => {
+  const device = await getWebGLTestDevice();
+  const format = (['bc1-rgb-unorm-webgl', 'etc2-rgb8unorm', 'astc-4x4-unorm'] as const).find(
+    candidate => device.isTextureFormatSupported(candidate)
+  );
+  if (!format) {
+    return;
+  }
+  const {gl} = device;
+
+  // A compressed chain stops at the block size, so a 16x16 texture has 16, 8 and 4 pixel levels.
+  for (const mipLevels of [1, 3]) {
+    const texture = device.createTexture({
+      format,
+      width: 16,
+      height: 16,
+      mipLevels,
+      sampler: {minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear'}
+    });
+    try {
+      gl.bindTexture(GL.TEXTURE_2D, texture.handle);
+      expect(gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL), `${mipLevels} levels`).toBe(
+        mipLevels - 1
+      );
+    } finally {
+      gl.bindTexture(GL.TEXTURE_2D, null);
+      texture.destroy();
+    }
   }
 });
