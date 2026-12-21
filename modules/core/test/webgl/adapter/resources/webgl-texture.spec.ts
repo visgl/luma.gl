@@ -4,6 +4,7 @@
 
 import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 import {GL} from '@luma.gl/core/webgl-constants';
+import {withGLParameters} from '@luma.gl/core/webgl';
 import {expect, it} from 'vitest';
 
 it('WEBGLTexture keeps borrowed handles read-only', async () => {
@@ -160,61 +161,74 @@ void main() {
   const vertexBuffer = gl.createBuffer();
   const renderbuffer = gl.createRenderbuffer();
   const framebuffer = gl.createFramebuffer();
-  gl.bindVertexArray(vertexArray);
-  gl.bindBuffer(GL.ARRAY_BUFFER, vertexBuffer);
-  gl.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), GL.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0);
-  gl.bindRenderbuffer(GL.RENDERBUFFER, renderbuffer);
-  gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 4, 4);
-  gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
-  gl.framebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, renderbuffer);
-
   try {
-    // A compressed chain stops at the block size, so a 16x16 texture has 16, 8 and 4 pixel levels.
-    // Drawing it into 4x4 pixels samples the smallest level.
-    for (const mipLevels of [1, 3]) {
-      const texture = device.createTexture({
-        format,
-        width: 16,
-        height: 16,
-        mipLevels,
-        data: getRedBlocks(16),
-        sampler: {minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear'}
-      });
-      try {
-        for (let mipLevel = 1; mipLevel < mipLevels; mipLevel++) {
-          const size = 16 >> mipLevel;
-          texture.writeData(getRedBlocks(size), {width: size, height: size, mipLevel});
-        }
-
-        // Sample through the texture's own parameters, not a sampler left on unit 0.
-        gl.activeTexture(GL.TEXTURE0);
-        gl.bindSampler(0, null);
-        gl.bindTexture(GL.TEXTURE_2D, texture.handle);
-        expect(gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL), `${mipLevels} levels`).toBe(
-          mipLevels - 1
+    // The device is shared between tests: withGLParameters restores the viewport, clear color
+    // and bindings this test changes, so the deletes below leave no stale tracked binding.
+    withGLParameters(
+      gl,
+      {[GL.VIEWPORT]: [0, 0, 4, 4], [GL.COLOR_CLEAR_VALUE]: [0, 0, 1, 1]},
+      () => {
+        gl.bindVertexArray(vertexArray);
+        gl.bindBuffer(GL.ARRAY_BUFFER, vertexBuffer);
+        gl.bufferData(
+          GL.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+          GL.STATIC_DRAW
+        );
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, GL.FLOAT, false, 0, 0);
+        gl.bindRenderbuffer(GL.RENDERBUFFER, renderbuffer);
+        gl.renderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, 4, 4);
+        gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+        gl.framebufferRenderbuffer(
+          GL.FRAMEBUFFER,
+          GL.COLOR_ATTACHMENT0,
+          GL.RENDERBUFFER,
+          renderbuffer
         );
 
-        gl.viewport(0, 0, 4, 4);
-        gl.useProgram(program);
-        gl.uniform1i(gl.getUniformLocation(program, 'colorTexture'), 0);
-        gl.clearColor(0, 0, 1, 1);
-        gl.clear(GL.COLOR_BUFFER_BIT);
-        gl.drawArrays(GL.TRIANGLE_STRIP, 0, 4);
-        const pixel = new Uint8Array(4);
-        gl.readPixels(2, 2, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
-        expect(pixel[0], `${mipLevels} levels sample red, not black`).toBeGreaterThan(200);
-        expect(pixel[1], `${mipLevels} levels sample red, not black`).toBeLessThan(32);
-      } finally {
-        gl.bindTexture(GL.TEXTURE_2D, null);
-        texture.destroy();
+        // A compressed chain stops at the block size, so a 16x16 texture has 16, 8 and 4 pixel levels.
+        // Drawing it into 4x4 pixels samples the smallest level.
+        for (const mipLevels of [1, 3]) {
+          const texture = device.createTexture({
+            format,
+            width: 16,
+            height: 16,
+            mipLevels,
+            data: getRedBlocks(16),
+            sampler: {minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear'}
+          });
+          try {
+            for (let mipLevel = 1; mipLevel < mipLevels; mipLevel++) {
+              const size = 16 >> mipLevel;
+              texture.writeData(getRedBlocks(size), {width: size, height: size, mipLevel});
+            }
+
+            // Sample through the texture's own parameters, not a sampler left on unit 0.
+            gl.activeTexture(GL.TEXTURE0);
+            gl.bindSampler(0, null);
+            gl.bindTexture(GL.TEXTURE_2D, texture.handle);
+            expect(
+              gl.getTexParameter(GL.TEXTURE_2D, GL.TEXTURE_MAX_LEVEL),
+              `${mipLevels} levels`
+            ).toBe(mipLevels - 1);
+
+            gl.useProgram(program);
+            gl.uniform1i(gl.getUniformLocation(program, 'colorTexture'), 0);
+            gl.clear(GL.COLOR_BUFFER_BIT);
+            gl.drawArrays(GL.TRIANGLE_STRIP, 0, 4);
+            const pixel = new Uint8Array(4);
+            gl.readPixels(2, 2, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
+            expect(pixel[0], `${mipLevels} levels sample red, not black`).toBeGreaterThan(200);
+            expect(pixel[1], `${mipLevels} levels sample red, not black`).toBeLessThan(32);
+          } finally {
+            gl.bindTexture(GL.TEXTURE_2D, null);
+            texture.destroy();
+          }
+        }
       }
-    }
+    );
   } finally {
-    gl.bindFramebuffer(GL.FRAMEBUFFER, null);
-    gl.bindVertexArray(null);
-    gl.useProgram(null);
     gl.deleteFramebuffer(framebuffer);
     gl.deleteRenderbuffer(renderbuffer);
     gl.deleteBuffer(vertexBuffer);
