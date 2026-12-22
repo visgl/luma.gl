@@ -282,6 +282,55 @@ it('gltf#parseGLTF - quantized.glb (snorm8x3 + uint16x3)', async () => {
   void 0;
 });
 
+it('gltf#parseGLTF - quantized.glb repacked to float32 by default', async () => {
+  const webglDevice = await getWebGLTestDevice();
+
+  try {
+    const rawGLTF = await load('test/data/quantized.glb', GLTFLoader, {
+      gltf: {repackWebGPUVertexAttributes: false}
+    });
+    const defaultGLTF = await load('test/data/quantized.glb', GLTFLoader);
+    const rawPrimitive = postProcessGLTF(rawGLTF).meshes?.[0]?.primitives?.[0];
+    const processedGLTF = postProcessGLTF(defaultGLTF);
+    const primitive = processedGLTF.meshes?.[0]?.primitives?.[0];
+    const result = createScenegraphsFromGLTF(webglDevice, processedGLTF);
+
+    for (const attributeName of ['POSITION', 'NORMAL']) {
+      const rawAccessor = rawPrimitive?.attributes?.[attributeName];
+      const accessor = primitive?.attributes?.[attributeName];
+      expect(accessor?.value, `${attributeName} should be float32x3`).toBeInstanceOf(Float32Array);
+      expect(Boolean(accessor?.normalized), `${attributeName} should not be normalized`).toBe(
+        false
+      );
+      expect(rawAccessor?.count).toBeGreaterThan(0);
+      expect(accessor?.count).toBe(rawAccessor?.count);
+      const expectedValues = decodeAccessorComponents(rawAccessor);
+      const values = Array.from(accessor?.value as Float32Array).slice(0, expectedValues.length);
+      for (let index = 0; index < expectedValues.length; index++) {
+        expect(values[index], `${attributeName}[${index}]`).toBeCloseTo(expectedValues[index], 5);
+      }
+    }
+    expect(collectVertexCounts(result.scenes)[0], 'Vertex count should be 3072').toBe(3072);
+  } finally {
+    webglDevice.destroy();
+  }
+});
+
+/** Decodes a tightly packed VEC3 accessor into the float values glTF defines for it. */
+function decodeAccessorComponents(accessor: any): number[] {
+  const value = accessor.value as Int8Array | Uint8Array | Int16Array | Uint16Array;
+  const componentCount = accessor.count * 3;
+  const components = Array.from(value.slice(0, componentCount));
+  if (!accessor.normalized) {
+    return components;
+  }
+  // KHR_mesh_quantization normalized integers decode as in the glTF specification.
+  const maximum = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}[
+    accessor.componentType as 5120 | 5121 | 5122 | 5123
+  ];
+  return components.map(component => Math.max(component / maximum, -1));
+}
+
 it('gltf#parseGLTF resolves extension textures for shared materials', () => {
   const material = {
     id: 'material-0',
