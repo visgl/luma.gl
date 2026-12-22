@@ -99,6 +99,12 @@ Resolves when the `PresentationContext` has observed its initial size.
 
 Becomes `true` once the initial size is known.
 
+### `drawingBufferWidth: number`
+
+### `drawingBufferHeight: number`
+
+Reading either field returns the matching value from `getDrawingBufferSize()`. Assigning either field requests a resize through `setDrawingBufferSize()`, as on [`CanvasContext`](./canvas-context.md#drawingbufferwidth-number).
+
 ## Methods
 
 ### `device.createPresentationContext(props?: PresentationContextProps): PresentationContext`
