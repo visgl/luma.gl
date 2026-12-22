@@ -174,7 +174,10 @@ it('gltf#parseGLTF - KHR_mesh_quantization point cloud', async () => {
   const webglDevice = await getWebGLTestDevice();
 
   try {
-    const gltf = await load('test/data/quantized-point-cloud.glb', GLTFLoader);
+    // Keep the raw quantized accessors instead of loaders.gl's WebGPU float32 repack.
+    const gltf = await load('test/data/quantized-point-cloud.glb', GLTFLoader, {
+      gltf: {repackWebGPUVertexAttributes: false}
+    });
     const processedGLTF = gltf.json ? postProcessGLTF(gltf) : gltf;
     const extensions = processedGLTF.extensionsUsed || [];
     const mesh = processedGLTF.meshes?.[0];
@@ -241,7 +244,10 @@ it('gltf#parseGLTF - quantized.glb (snorm8x3 + uint16x3)', async () => {
   const webglDevice = await getWebGLTestDevice();
 
   try {
-    const gltf = await load('test/data/quantized.glb', GLTFLoader);
+    // Keep the raw quantized accessors instead of loaders.gl's WebGPU float32 repack.
+    const gltf = await load('test/data/quantized.glb', GLTFLoader, {
+      gltf: {repackWebGPUVertexAttributes: false}
+    });
     const processedGLTF = gltf.json ? postProcessGLTF(gltf) : gltf;
     const extensions = processedGLTF.extensionsUsed || [];
     const mesh = processedGLTF.meshes?.[0];
