@@ -109,6 +109,12 @@ Resolves when the `PresentationContext` has observed its initial size.
 
 Becomes `true` once the initial size is known.
 
+### `drawingBufferWidth: number`[​](#drawingbufferwidth-number "Direct link to drawingbufferwidth-number")
+
+### `drawingBufferHeight: number`[​](#drawingbufferheight-number "Direct link to drawingbufferheight-number")
+
+Reading either field returns the matching value from `getDrawingBufferSize()`. Assigning either field requests a resize through `setDrawingBufferSize()`, as on [`CanvasContext`](https://luma.gl/next/docs/packages/core/api/canvas-context.md#drawingbufferwidth-number).
+
 ## Methods[​](#methods "Direct link to Methods")
 
 ### `device.createPresentationContext(props?: PresentationContextProps): PresentationContext`[​](#devicecreatepresentationcontextprops-presentationcontextprops-presentationcontext "Direct link to devicecreatepresentationcontextprops-presentationcontextprops-presentationcontext")

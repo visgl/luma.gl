@@ -1,5 +1,11 @@
 # Upgrading
 
+## Drawing buffer size fields[​](#drawing-buffer-size-fields "Direct link to Drawing buffer size fields")
+
+`CanvasContext` and `PresentationContext` expose `drawingBufferWidth` and `drawingBufferHeight` as accessors. Reading them returns the same value as `getDrawingBufferSize()`.
+
+Since v10.0.6, assigning them requests a resize. Before, assigning one changed what `getDrawingBufferSize()` reported without resizing the canvas. Code that wrote to these fields to track a size it applied elsewhere should stop writing to them. Code that wanted a resize can call `setDrawingBufferSize(width, height)`, which sets both dimensions at once.
+
 ## AnimationLoop mouse tracking[​](#animationloop-mouse-tracking "Direct link to AnimationLoop mouse tracking")
 
 `AnimationLoop` no longer installs canvas mouse listeners or supplies the experimental `AnimationProps._mousePosition` field. For hover picking, listen for `mousemove` on the canvas and store `[event.offsetX, event.offsetY]` in CSS pixels. Clear the position on `mouseleave` and remove both listeners when the application finalizes. See [CanvasMouseTracker](https://github.com/visgl/luma.gl/blob/master/examples/canvas-mouse-tracker.ts) for an example.
