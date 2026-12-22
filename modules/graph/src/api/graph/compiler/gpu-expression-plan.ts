@@ -493,7 +493,8 @@ export class GPUExpressionProgram {
           chunkLengths
         });
       } else {
-        const output = allocateVector(device, name, chunkLengths, format);
+        const usage = this.slotUsages.get(name);
+        const output = allocateVector(device, name, chunkLengths, format, usage);
         owned.add(output);
         values.set(name, output);
       }
@@ -657,7 +658,8 @@ export class GPUExpressionProgram {
             values.set(name, target);
             continue;
           }
-          const output = allocateVector(device, name, [1], declaration.format);
+          const usage = this.slotUsages.get(name);
+          const output = allocateVector(device, name, [1], declaration.format, usage);
           owned.add(output);
           values.set(name, output);
         }
