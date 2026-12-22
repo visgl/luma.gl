@@ -242,6 +242,18 @@ Resolves on the first HTML size measurement, including a hidden element, even wi
 
 Becomes `true` when the initial size is known. A measured canvas can still have zero width or height.
 
+### `drawingBufferWidth: number`
+
+### `drawingBufferHeight: number`
+
+Reading either field returns the matching value from `getDrawingBufferSize()`: the pending size while a resize request still applies, otherwise the current drawing buffer size.
+
+Assigning either field calls `setDrawingBufferSize()`. It keeps the other dimension from the pending request, or from the canvas if none is pending. The resize is deferred like any other request, so reading the field back can return a different value. This happens if the canvas owner resizes the canvas before the next frame, or if WebGL allocates a smaller buffer. If the resulting size equals the canvas size, the pending request is canceled.
+
+```typescript
+canvasContext.drawingBufferWidth = 640; // same as setDrawingBufferSize(640, height)
+```
+
 ## Methods
 
 ### constructor
