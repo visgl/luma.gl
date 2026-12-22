@@ -924,6 +924,59 @@ it('returns index and indirect streams selected as outputs', async ({skip}) => {
   }
 });
 
+it('copies state read as index and indirect streams with those usages', async ({skip}) => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return skip();
+  const graph = new GPUGraph();
+  graph.addState('elements', {type: 'vector', format: 'uint32'});
+  graph.addState('records', {type: 'vector', format: 'uint32'});
+  graph.add(gpuUpload, {output: 'colors', format: 'float32', data: new Float32Array([1, 1, 1])});
+  graph.add(colorModel, {
+    id: 'indexed-state',
+    attributes: {colorValue: {source: 'colors'}},
+    indices: 'elements',
+    indirect: {source: 'records', type: 'draw-indexed', index: 0},
+    colors: [{output: 'result', format: 'rgba8unorm', extent: {width: 4, height: 4}}]
+  });
+  const compiled = graph.compile<{result: Texture}>(device, {outputs: ['result']});
+  const makeSource = (values: number[]) =>
+    new GPUVector({
+      type: 'data',
+      format: 'uint32',
+      ownsData: true,
+      data: [
+        new GPUData({
+          format: 'uint32',
+          length: values.length,
+          buffer: device.createBuffer({
+            data: new Uint32Array(values),
+            usage: Buffer.STORAGE | Buffer.COPY_SRC
+          })
+        })
+      ]
+    });
+  const elements = makeSource([0, 1, 2]);
+  const records = makeSource([3, 1, 0, 0, 0]);
+  const output = makeTarget(device);
+  // Copied state gets new buffers, which need the usages the draw declared.
+  const state = compiled.createState({elements, records}, {copy: true});
+  try {
+    const elementBuffer = state.values.elements.data[0].buffer as Buffer;
+    const recordBuffer = state.values.records.data[0].buffer as Buffer;
+    expect(elementBuffer.usage & Buffer.INDEX).toBe(Buffer.INDEX);
+    expect(elementBuffer.indexType).toBe('uint32');
+    expect(recordBuffer.usage & Buffer.INDIRECT).toBe(Buffer.INDIRECT);
+    await compiled.run({state}, {outputTargets: {result: output}});
+    expect(await readFirstPixel(output)).toEqual([255, 0, 0, 255]);
+  } finally {
+    state.destroy();
+    elements.destroy();
+    records.destroy();
+    compiled.destroy();
+    output.destroy();
+  }
+});
+
 it('preserves byte offsets and stride and rejects implicit chunk packing', async ({skip}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return skip();
