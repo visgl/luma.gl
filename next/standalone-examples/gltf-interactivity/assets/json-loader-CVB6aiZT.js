@@ -1,0 +1,1 @@
+import{t as e}from"./json-loader-B8W6IaHC.js";export{e as JSONLoader};

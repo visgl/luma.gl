@@ -1,0 +1,1 @@
+import{i as e}from"./float16-BuWlxeGc.js";import{r as t,t as n}from"./parse-draco-BsxTwZUu.js";var{preload:r,...i}=e,a={...i,parse:async(e,r,i)=>await n(e,r,async()=>await t(o(r)),i)};function o(e){let t=e?.modules?.draco3d;if(!t)throw Error(`DracoLoader: backend "draco3d" requires options.modules.draco3d`);return t}export{a as Draco3DLoaderWithParser};
