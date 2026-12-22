@@ -2,6 +2,13 @@
 
 ## v10.0
 
+### v10.0.7
+
+- Reuse WGSL assembly results for repeated shader inputs, and scan WGSL comments in one pass. Creating many models with the same shaders on WebGPU no longer spends milliseconds per model in assembly.
+- Assign WGSL `@binding(auto)` slots independently for each shader. Resource locations can differ between shader variants; see the [upgrade guide](docs/upgrade-guide.md).
+- Share GPU row selections with indirect Model draws, add opt-in graph-native Model draws, and integrate GPU scene capture and temporal effects.
+- Move GPU Graph budgeting and diagnostics to standalone helpers. Breaking change for `inspect()`, `explain()`, `runWithReport()` and execution-plan calls; see the [upgrade guide](docs/upgrade-guide.md).
+
 ### v10.0.6
 
 - Reuse GPU Graph schedules, framebuffers, and scratch storage. Redraw incremental frames from cached GPU batches and skip unused expression work.
