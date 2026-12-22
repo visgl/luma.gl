@@ -4,12 +4,12 @@
 
 import {
   Layer,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import type {RenderPass} from '@luma.gl/core/api';
 import type {Model, ModelProps} from '@luma.gl/engine/api';
 import {TextRenderer, type GPUTextData} from '@luma.gl/engine/text/2d';
 import {getTextRendererModel} from '@luma.gl/engine/text/experimental';
@@ -60,8 +60,12 @@ export class GPUTextLayer extends Layer<GPUTextLayerProps> {
     return renderer ? [getTextRendererModel(renderer)] : [];
   }
 
-  override draw({renderPass}: {renderPass: RenderPass}): void {
-    (this.state as GPUTextLayerState).renderer?.draw(renderPass);
+  override draw(options: LayerDrawOptions): void {
+    const renderer = (this.state as GPUTextLayerState).renderer;
+    if (!renderer) return;
+    // TextRenderer.draw() takes no draw options, so draw its model with deck.gl's draw state.
+    const model = getTextRendererModel(renderer);
+    model.draw(options.renderPass, this.getModelDrawOptions(model, options));
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {

@@ -7,12 +7,12 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import type {RenderPass} from '@luma.gl/core/api';
 import type {Model} from '@luma.gl/engine/api';
 import {GPUConstant, type GPUVector, type VertexList} from '@luma.gl/graph/api';
 import {PolygonAttributeModel} from '@luma.gl/engine/models';
@@ -96,8 +96,9 @@ export class GPUSolidPolygonLayer extends Layer<GPUSolidPolygonLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({renderPass}: {renderPass: RenderPass}): void {
-    (this.state as GPUSolidPolygonLayerState).model?.draw(renderPass);
+  override draw(options: LayerDrawOptions): void {
+    const model = (this.state as GPUSolidPolygonLayerState).model;
+    model?.draw(options.renderPass, this.getModelDrawOptions(model, options));
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {

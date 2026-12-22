@@ -6,6 +6,7 @@ import {ArrowTextLayer, type ArrowTextLayerProps} from '@deck.gl-community/arrow
 import {type ArrowTextRenderer} from '@luma.gl/engine/arrow';
 import {Buffer, type RenderPass} from '@luma.gl/core/api';
 import {DrawCommandBuffer} from '@luma.gl/graph/api';
+import type {ModelDrawOptions} from '@luma.gl/engine/api';
 import type {TextStorageModel} from '@luma.gl/engine/text/experimental';
 
 export type GPUCulledTextDraw = {
@@ -58,11 +59,15 @@ export class GPUCulledArrowTextLayer extends ArrowTextLayer {
     };
   }
 
-  protected override drawTextRenderer(renderer: ArrowTextRenderer, renderPass: RenderPass): void {
+  protected override drawTextRenderer(
+    renderer: ArrowTextRenderer,
+    renderPass: RenderPass,
+    drawOptions?: ModelDrawOptions
+  ): void {
     if (!this.culledDraw || renderer.resolvedModel !== 'storage-row-indexed') return;
     const model = renderer.model;
     model.setAttributes({compactGlyphVertexData: this.culledDraw.selectedGlyphRecords});
-    model.drawIndirect(renderPass, this.culledDraw.drawCommands.buffer);
+    model.drawIndirect(renderPass, this.culledDraw.drawCommands.buffer, 0, drawOptions);
   }
 }
 

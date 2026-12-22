@@ -8,6 +8,7 @@ import {
   picking,
   project32,
   type LayerContext,
+  type LayerDrawOptions,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
@@ -25,7 +26,7 @@ import {
   type ShaderLayout,
   type TypedArray
 } from '@luma.gl/core/api';
-import {ShaderInputs, type Model} from '@luma.gl/engine/api';
+import {ShaderInputs, type Model, type ModelDrawOptions} from '@luma.gl/engine/api';
 import type {GPUTextData} from '@luma.gl/engine/text/2d';
 import {
   makeTextGlyphAlphaGlsl,
@@ -458,7 +459,8 @@ export class ArrowTextLayer extends Layer<ArrowTextLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({renderPass, context}: Parameters<Layer<ArrowTextLayerProps>['draw']>[0]): void {
+  override draw(options: LayerDrawOptions): void {
+    const {renderPass, context} = options;
     const renderer = this.getRendererOrNull();
     if (!renderer) {
       return;
@@ -489,15 +491,22 @@ export class ArrowTextLayer extends Layer<ArrowTextLayerProps> {
         }
       } as never);
     }
-    this.drawTextRenderer(renderer, renderPass);
+    this.drawTextRenderer(renderer, renderPass, this.getModelDrawOptions(renderer.model, options));
   }
 
-  /** Draw hook for WebGPU-only example layers that replace the normal instance draw. */
+  /**
+   * Draw hook for WebGPU-only example layers that replace the normal instance draw.
+   * @param renderer Text renderer prepared for this frame.
+   * @param renderPass Active deck.gl render pass.
+   * @param drawOptions deck.gl draw state for the renderer's model.
+   */
   protected drawTextRenderer(
     renderer: ArrowTextRenderer,
-    renderPass: Parameters<Layer<ArrowTextLayerProps>['draw']>[0]['renderPass']
+    renderPass: LayerDrawOptions['renderPass'],
+    drawOptions?: ModelDrawOptions
   ): void {
-    renderer.draw(renderPass);
+    // ArrowTextRenderer.draw() takes no draw options, so draw its model with deck.gl's draw state.
+    renderer.model.draw(renderPass, drawOptions);
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): ArrowLayerPickingInfo {
