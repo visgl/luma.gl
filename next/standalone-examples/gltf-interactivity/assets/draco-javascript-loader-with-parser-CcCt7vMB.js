@@ -1,0 +1,1 @@
+import{t as e}from"./draco-loader-types-DVuUawHv.js";import{n as t,t as n}from"./parse-draco-Bc4ZI9sC.js";import{n as r}from"./initialize-wasm-module-C-2V6X15.js";var{preload:i,...a}=e,o={...a,parse:async(e,i,a)=>await n(e,i,async()=>await t(r({core:i?.core,modules:i?.modules}),`js`),a)};export{o as DracoJavaScriptLoaderWithParser};

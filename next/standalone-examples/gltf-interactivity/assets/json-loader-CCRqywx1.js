@@ -1,0 +1,1 @@
+import"./preload-helper-CsDwTcdT.js";var e={dataType:null,batchType:null,name:`JSON`,id:`json`,module:`json`,version:`5.0.5`,encoding:`json`,format:`json`,extensions:[`json`,`geojson`],mimeTypes:[`application/json`],category:`json`,text:!0,options:{}};({...e});var t={...e,parseTextSync:n,parse:async e=>n(new TextDecoder().decode(e))};function n(e){return JSON.parse(e)}export{t};

@@ -1,0 +1,1 @@
+import{t as e}from"./json-loader-CCRqywx1.js";export{e as JSONLoader};
