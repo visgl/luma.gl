@@ -300,10 +300,13 @@ export class GPUSpatialPointLayer extends Layer<GPUSpatialPointLayerProps> {
         this.props.highlightRadiusScale ?? 1
       ])
     );
-    model.setInstanceCount(0);
-    if (model.draw(renderPass, this.getModelDrawOptions(model, options))) {
-      this.props.drawCommands.draw(renderPass, this.props.commandIndex ?? 0);
-    }
+    // The indirect record supplies the point count, so deck.gl's draw options cover the real draw.
+    model.drawCommand(
+      renderPass,
+      this.props.drawCommands,
+      this.props.commandIndex ?? 0,
+      this.getModelDrawOptions(model, options)
+    );
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {
