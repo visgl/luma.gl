@@ -1,5 +1,11 @@
 # Upgrading
 
+## Drawing buffer size fields
+
+`CanvasContext` and `PresentationContext` expose `drawingBufferWidth` and `drawingBufferHeight` as accessors. Reading them returns the same value as `getDrawingBufferSize()`.
+
+Since v10.0.6, assigning them requests a resize. Before, assigning one changed what `getDrawingBufferSize()` reported without resizing the canvas. Code that wrote to these fields to track a size it applied elsewhere should stop writing to them. Code that wanted a resize can call `setDrawingBufferSize(width, height)`, which sets both dimensions at once.
+
 ## AnimationLoop mouse tracking
 
 `AnimationLoop` no longer installs canvas mouse listeners or supplies the experimental
