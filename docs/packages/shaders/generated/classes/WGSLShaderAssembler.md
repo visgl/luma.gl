@@ -1,6 +1,6 @@
 # Class: WGSLShaderAssembler
 
-Defined in: [wgsl/wgsl-shader-assembler.ts:19](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L19)
+Defined in: [wgsl/wgsl-shader-assembler.ts:22](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L22)
 
 Stateful assembler for unified WGSL shaders.
 
@@ -28,7 +28,7 @@ Stateful assembler for unified WGSL shaders.
 
 > `readonly` **shaderLanguage**: `"wgsl"` = `'wgsl'`
 
-Defined in: [wgsl/wgsl-shader-assembler.ts:20](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L20)
+Defined in: [wgsl/wgsl-shader-assembler.ts:25](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L25)
 
 Shader language accepted by this assembler.
 
@@ -142,7 +142,7 @@ Register or replace the compiler for one input language.
 
 > **assembleWGSLShader**(`props`): `object`
 
-Defined in: [wgsl/wgsl-shader-assembler.ts:29](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L29)
+Defined in: [wgsl/wgsl-shader-assembler.ts:32](https://github.com/visgl/luma.gl/blob/master/modules/shaders/src/wgsl/wgsl-shader-assembler.ts#L32)
 
 Assemble a WGSL unified shader.
 
@@ -150,7 +150,7 @@ Assemble a WGSL unified shader.
 
 ##### props[​](#props "Direct link to props")
 
-`AssembleShaderProps`
+`AssembleShaderOptions` & `object` & `object`
 
 WGSL source, platform information, shader modules, defines, and injections.
 

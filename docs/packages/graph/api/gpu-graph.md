@@ -33,7 +33,7 @@ Here the named output `doubled` connects the two operations. The [getting starte
 
 ## Typed inputs[​](#typed-inputs "Direct link to Typed inputs")
 
-For a fixed set of inputs, declare them together so TypeScript checks the names and formats on `run()`, `runWithReport()` and `createInvocation()`. Declare mutable vectors in the optional `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled schemas. TypeScript cannot track later mutations of the declaration maps.
+For a fixed set of inputs, declare them together so TypeScript checks the names and formats on `run()`, `runGPUGraphWithReport()` and `createInvocation()`. Declare mutable vectors in the optional `state` map alongside `inputs`. Use the imperative methods below for dynamically assembled schemas. TypeScript cannot track later mutations of the declaration maps.
 
 ```
 const pipeline = new GPUGraph({
@@ -151,7 +151,7 @@ pipeline.addSubgraph('first', affine, {source: 'values', result: 'next'});
 pipeline.addSubgraph('second', affine, {source: 'next', result: 'result'});
 ```
 
-The result is `4 * values + 3`. Inspect `compiled.inspect().hierarchy` to see the two instances. The scheduler can execute all four expressions in one GPU stage. Port types check the mapping keys. Compilation checks the referenced values and expression formats.
+The result is `4 * values + 3`. Inspect `inspectCompiledGPUGraph(compiled).hierarchy` to see the two instances. The scheduler can execute all four expressions in one GPU stage. Port types check the mapping keys. Compilation checks the referenced values and expression formats.
 
 ## Reusable scopes[​](#reusable-scopes "Direct link to Reusable scopes")
 

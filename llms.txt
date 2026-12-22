@@ -636,7 +636,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: GPUTableGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableGeometry.md): Defined in30
 - [Class: GPUTableModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUTableModel.md): Defined in86
 - [Class: GPUVectorGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorGeometry.md): Defined in27
-- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in214
+- [Class: GPUVectorModel](https://luma.gl/docs/packages/engine/generated/api/classes/GPUVectorModel.md): Defined in215
 - [Class: HTMLTexture](https://luma.gl/docs/packages/engine/generated/api/classes/HTMLTexture.md): Defined in44
 - [Class: IcoSphereGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/IcoSphereGeometry.md): Defined in99
 - [Class: Interactivity](https://luma.gl/docs/packages/engine/generated/api/classes/Interactivity.md): Defined in128
@@ -665,6 +665,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Class: TorusGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/TorusGeometry.md): Defined in27
 - [Class: TruncatedConeGeometry](https://luma.gl/docs/packages/engine/generated/api/classes/TruncatedConeGeometry.md): Defined in106
 - [Class: VideoTexture](https://luma.gl/docs/packages/engine/generated/api/classes/VideoTexture.md): Defined in35
+- [Function: addSceneCapturePass()](https://luma.gl/docs/packages/engine/generated/api/functions/addSceneCapturePass.md): addSceneCapturePass\(graph, definition, options): void
 - [Function: applyMorphTargets()](https://luma.gl/docs/packages/engine/generated/api/functions/applyMorphTargets.md): applyMorphTargets(baseAttributes, targets, weights): MorphTargetAttributes
 - [Function: bakeScenegraphGPUAnimation()](https://luma.gl/docs/packages/engine/generated/api/functions/bakeScenegraphGPUAnimation.md): bakeScenegraphGPUAnimation(namedParameters): ScenegraphGPUAnimationPlayback
 - [Function: cancelAnimationFramePolyfill()](https://luma.gl/docs/packages/engine/generated/api/functions/cancelAnimationFramePolyfill.md): cancelAnimationFramePolyfill(timerId): void
@@ -680,6 +681,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Function: getScenegraphGPUPlaybackClip()](https://luma.gl/docs/packages/engine/generated/api/functions/getScenegraphGPUPlaybackClip.md): getScenegraphGPUPlaybackClip(clip): AnimationClip
 - [Function: getTextureTransformDeltaMatrix()](https://luma.gl/docs/packages/engine/generated/api/functions/getTextureTransformDeltaMatrix.md): getTextureTransformDeltaMatrix(baseTransform, currentTransform): number[]
 - [Function: getTextureTransformMatrix()](https://luma.gl/docs/packages/engine/generated/api/functions/getTextureTransformMatrix.md): getTextureTransformMatrix(transform): number[]
+- [Function: gpuModel()](https://luma.gl/docs/packages/engine/generated/api/functions/gpuModel.md): gpuModel(props): GPUDrawOperation
 - [Function: loadImage()](https://luma.gl/docs/packages/engine/generated/api/functions/loadImage.md): loadImage(url, opts?): Promise\
 - [Function: loadImageBitmap()](https://luma.gl/docs/packages/engine/generated/api/functions/loadImageBitmap.md): loadImageBitmap(url, opts?): Promise\
 - [Function: makeAdapterAnimationBinding()](https://luma.gl/docs/packages/engine/generated/api/functions/makeAdapterAnimationBinding.md): makeAdapterAnimationBinding(adapter, pointer): AnimationBinding
@@ -753,6 +755,7 @@ Render models with geometry and shader inputs, manage redraw and interaction, an
 - [Type Alias: GeometryAttributeInput](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GeometryAttributeInput.md): GeometryAttributeInput = GeometryAttribute \| TypedArray
 - [Type Alias: GeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GeometryProps.md): GeometryProps = MathGeometryProps & object
 - [Type Alias: GPUGeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUGeometryProps.md): GPUGeometryProps = ResourceProps & object
+- [Type Alias: GPUModelProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUModelProps.md): GPUModelProps = Pick\
 - [Type Alias: GPUTableGeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableGeometryProps.md): GPUTableGeometryProps = object
 - [Type Alias: GPUTableModelCount](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableModelCount.md): GPUTableModelCount = "instance" \| "vertex" \| "none"
 - [Type Alias: GPUTableModelDrawBatchesOptions](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableModelDrawBatchesOptions.md): GPUTableModelDrawBatchesOptions = object
@@ -1268,7 +1271,7 @@ Assemble reusable WGSL and GLSL shader modules, injection targets, injections, p
 - [@luma.gl/shaders generated API](https://luma.gl/docs/packages/shaders/generated.md): Classes
 - [Class: GLSLShaderAssembler](https://luma.gl/docs/packages/shaders/generated/classes/GLSLShaderAssembler.md): Defined in14
 - [Abstract Class: ShaderAssembler](https://luma.gl/docs/packages/shaders/generated/classes/ShaderAssembler.md): Defined in21
-- [Class: WGSLShaderAssembler](https://luma.gl/docs/packages/shaders/generated/classes/WGSLShaderAssembler.md): Defined in19
+- [Class: WGSLShaderAssembler](https://luma.gl/docs/packages/shaders/generated/classes/WGSLShaderAssembler.md): Defined in22
 - [Function: assembleGLSLShaderPair()](https://luma.gl/docs/packages/shaders/generated/functions/assembleGLSLShaderPair.md): assembleGLSLShaderPair(options): object
 - [Function: capitalize()](https://luma.gl/docs/packages/shaders/generated/functions/capitalize.md): capitalize(str): string
 - [Function: checkShaderModuleDeprecations()](https://luma.gl/docs/packages/shaders/generated/functions/checkShaderModuleDeprecations.md): checkShaderModuleDeprecations(shaderModule, shaderSource, log): void
@@ -1610,9 +1613,9 @@ Plain-language definitions for the GPU, rendering, shader, and command-graph ter
 
 ### upgrade-guide
 
-Empty canvas targets
+GPU Graph budgeting and diagnostics
 
-- [Upgrading](https://luma.gl/docs/upgrade-guide.md): Empty canvas targets
+- [Upgrading](https://luma.gl/docs/upgrade-guide.md): GPU Graph budgeting and diagnostics
 
 ### whats-new
 

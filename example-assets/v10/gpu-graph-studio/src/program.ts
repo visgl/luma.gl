@@ -4,6 +4,8 @@
 
 import {Buffer, Texture, type Device} from '@luma.gl/core/api';
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   GPUGraph,
   GPUVector,
   GPUData,
@@ -223,7 +225,7 @@ export class StudioProgram {
     });
     try {
       if (scenario !== 'texture') {
-        for (const {name, kind, format} of this.compiled.inspect().values) {
+        for (const {name, kind, format} of inspectCompiledGPUGraph(this.compiled).values) {
           if (
             ['wave', 'field', 'result'].includes(name) &&
             (kind !== 'vector' || format !== 'float32')
@@ -281,7 +283,9 @@ export class StudioProgram {
           inputs: {radius: this.fields['radius'], axis: this.fields['axis'], gain, phase},
           state: this.fields['previous'] ? {previous: this.fields['previous']} : undefined
         };
-    const {outputs, report} = await this.compiled.runWithReport(bindings, {gpuTiming: profile});
+    const {outputs, report} = await runGPUGraphWithReport(this.compiled, bindings, {
+      gpuTiming: profile
+    });
     this.releaseOutputs();
     this.outputs = outputs;
     if (this.frames.length <= 1024) this.frames.push({gain, phase, profile});

@@ -145,7 +145,7 @@ Inputs, caller-provided targets and state stay caller-owned. Automatically alloc
 * `inspect()` returns the persistent execution mode, lowering decisions, fusion decisions and the physical command graph memory plan without submitting commands.
 * `getStats()` reports successful encodings, direct submissions, command graph compilations, committed resource patches, parameter buffers, writes and bytes, and graph readbacks. It excludes application submissions, draws outside the graph and diagnostic reads.
 * `residentOutputBytes` counts backing allocations for the active outputs, including supplied targets. `residentScratchBytes` is the physical transient command graph estimate. These figures exclude staging, driver overhead and separately retained intermediate allocations.
-* `resetStats()` resets counters while preserving storage, parameters and state. After warmup, check that the compilation count stays zero. For optional device timestamps, use a profiled command encoder or [runWithReport](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md).
+* `resetStats()` resets counters while preserving storage, parameters and state. After warmup, check that the compilation count stays zero. For optional device timestamps, use a profiled command encoder or [runGPUGraphWithReport](https://luma.gl/docs/packages/graph/api/gpu-graph-compilation.md).
 
 ## Supported work[​](#supported-work "Direct link to Supported work")
 

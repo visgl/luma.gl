@@ -228,6 +228,96 @@ try {
 * Sampled textures require `Texture.SAMPLE` and storage textures require `Texture.STORAGE`, including when binding a view. Each attribute must have a single source.
 * The model borrows every graph resource, including textures. Keep the producer and its resources live through submission. Destroy the model before releasing the executable. The application owns the encoder and submission. No intermediate readback is required.
 
+### Define a graph-native draw[​](#define-a-graph-native-draw "Direct link to Define a graph-native draw")
+
+Use `gpuModel` from `@luma.gl/engine/api` to reuse shader and pipeline state across graph draws. Creating the definition allocates no GPU resources. A compiled draw owns its internal model. The application still owns imported resources and any separate `Model` instances.
+
+```
+import {gpuModel} from '@luma.gl/engine/api';
+
+import {GPUGraph, gpuExpression, gpuUpload} from '@luma.gl/graph/api';
+
+
+
+// The vertex shader reads a float attribute named intensity at location 0.
+
+// Supply source for WebGPU or vs and fs for WebGL 2.
+
+const triangle = gpuModel({
+
+  source, vs, fs, topology: 'triangle-list',
+
+  shaderLayout: {
+
+    attributes: [{name: 'intensity', location: 0, type: 'f32'}],
+
+    bindings: []
+
+  }
+
+});
+
+const graph = new GPUGraph();
+
+graph.add(gpuUpload, {
+
+  output: 'values', format: 'float32', data: new Float32Array([0.25, 0.5, 0.25])
+
+});
+
+graph.add(gpuExpression, {output: 'brightness', expression: 'values * 2'});
+
+graph.add(triangle, {
+
+  id: 'draw-triangle',
+
+  attributes: {intensity: {source: 'brightness'}},
+
+  draw: {vertexCount: 3},
+
+  colors: [{output: 'image', format: 'rgba8unorm', extent: {width, height}}]
+
+});
+
+const compiled = graph.compile(device, {outputs: ['image']});
+
+try {
+
+  await compiled.run({}, {outputTargets: {image: target}});
+
+} finally {
+
+  compiled.destroy();
+
+}
+```
+
+The graph derives dependencies from the draw. Use `stepMode: 'instance'` on an attribute for instancing. A named vector must have one chunk. For multiple chunks, declare a draw per chunk with explicit views or pack the data first. Output colors follow shader location order. Each starts at transparent black unless `clear` supplies a color. Use `depth` for an optional depth attachment with the same extent. Its default clear depth is 1.
+
+On WebGPU, replace `draw` with `indirect: {source: 'records', type: 'draw', index: 1}` to select the second packed record of a uint32 vector. Each draw record contains four words. Indexed records use five words and `type: 'draw-indexed'`. Supply `indices` as a packed uint32 vector for indexed draws. For direct indexed drawing use `draw: {indexCount: 3}`. Indirect draws use the record's first index relative to the beginning of the index buffer.
+
+With a `GPUCommandGraph`, pass concrete views and an existing `DrawCommandView`. For example, a selection can write directly into `command.instanceCount`.
+
+```
+const command = commands.importToGraph(commandGraph).getCommand(1);
+
+commandGraph.add(triangle, {
+
+  id: 'visible',
+
+  attributes: {intensity: {source: brightnessView}},
+
+  indirect: command,
+
+  colors: [{output: colorView, clear: [0, 0, 0, 1]}]
+
+});
+```
+
+Concrete index views can use uint16 or uint32. Set the buffer's `indexType` to match. Concrete attachments also accept `clear: false` to load existing contents. Shader inputs use the same names as `GPURenderInputs`, including `textures`, `samplers`, `uniforms` and WebGPU `storage`. WebGL 2 supports direct draws with full 2D color textures. On WebGL, upload or import indices. Transform feedback cannot write an element buffer, so generating indices with `gpuExpression` requires WebGPU.
+
+Keep using `new Model(device, props)` and `model.draw(pass)` for imperative rendering. Use `addSceneCapturePass` for custom draws inside the same graph.
+
 ### Render inside a graph[​](#render-inside-a-graph "Direct link to Render inside a graph")
 
 Use the same `GPURenderInputs` instance for a render node's `inputs` and `Model.createRenderExecutable(device, inputs, props)`. The node derives dependencies from that plan. The helper adds its attribute layouts to the model, resolves current resources and calls `predraw` before the graph opens the pass. The compiled node owns the model.
@@ -388,6 +478,12 @@ Draws once into the supplied render pass. The model selects its pipeline, bindin
 `options.pipelineParameters` accepts fixed overrides such as blend enable and culling, applied over the model's effective parameters. WebGPU selects a pipeline variant. For WebGPU point and line models, pipeline selection omits depth bias, slope scale, and clamp. WebGL applies the overrides as draw state. Both options apply across all of the draw's internal batches.
 
 Dynamic overrides cannot be recorded into a render bundle. Set them on the executing render pass instead. Native-handle parameter mutations bypass luma's state tracking.
+
+### `drawCommand(renderPass, commands, commandIndex = 0, options?: ModelDrawOptions): boolean`[​](#drawcommandrenderpass-commands-commandindex--0-options-modeldrawoptions-boolean "Direct link to drawcommandrenderpass-commands-commandindex--0-options-modeldrawoptions-boolean")
+
+Draw one record from a borrowed [DrawCommandBuffer](https://luma.gl/docs/packages/graph/gpu-primitives/draw-command-buffer.md). Pass a record index. The model checks the indexed or non-indexed layout and resolves the byte offset. One record drives one physical batch. The instance count can come directly from a [GPU row selection](https://luma.gl/docs/packages/graph/gpu-primitives/gpu-visibility-workflow.md#share-a-row-selection).
+
+For graph-managed passes, supply `indirect: commands.importToGraph(graph).getCommand(0)` in the node's `GPURenderInputs` and use `Model.createRenderExecutable`. This declares indirect access to the command buffer and resolves the current buffer during encoding.
 
 ### `drawIndirect(renderPass, buffer, byteOffset = 0, options?: ModelDrawOptions): boolean`[​](#drawindirectrenderpass-buffer-byteoffset--0-options-modeldrawoptions-boolean "Direct link to drawindirectrenderpass-buffer-byteoffset--0-options-modeldrawoptions-boolean")
 

@@ -2,7 +2,7 @@
 
 > `const` **AsyncTexture**: *typeof* [`DynamicTexture`](https://luma.gl/docs/packages/engine/generated/api/classes/DynamicTexture.md) = `DynamicTexture`
 
-Defined in: [modules/engine/src/api/index.ts:259](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/index.ts#L259)
+Defined in: [modules/engine/src/api/index.ts:261](https://github.com/visgl/luma.gl/blob/master/modules/engine/src/api/index.ts#L261)
 
 ## Deprecated[​](#deprecated "Direct link to Deprecated")
 

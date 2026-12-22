@@ -113,6 +113,7 @@
 * [GeometryAttributeInput](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GeometryAttributeInput.md)
 * [GeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GeometryProps.md)
 * [GPUGeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUGeometryProps.md)
+* [GPUModelProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUModelProps.md)
 * [GPUTableGeometryProps](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableGeometryProps.md)
 * [GPUTableModelCount](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableModelCount.md)
 * [GPUTableModelDrawBatchesOptions](https://luma.gl/docs/packages/engine/generated/api/type-aliases/GPUTableModelDrawBatchesOptions.md)
@@ -214,6 +215,7 @@
 
 ## Functions[​](#functions "Direct link to Functions")
 
+* [addSceneCapturePass](https://luma.gl/docs/packages/engine/generated/api/functions/addSceneCapturePass.md)
 * [applyMorphTargets](https://luma.gl/docs/packages/engine/generated/api/functions/applyMorphTargets.md)
 * [bakeScenegraphGPUAnimation](https://luma.gl/docs/packages/engine/generated/api/functions/bakeScenegraphGPUAnimation.md)
 * [cancelAnimationFramePolyfill](https://luma.gl/docs/packages/engine/generated/api/functions/cancelAnimationFramePolyfill.md)
@@ -229,6 +231,7 @@
 * [getScenegraphGPUPlaybackClip](https://luma.gl/docs/packages/engine/generated/api/functions/getScenegraphGPUPlaybackClip.md)
 * [getTextureTransformDeltaMatrix](https://luma.gl/docs/packages/engine/generated/api/functions/getTextureTransformDeltaMatrix.md)
 * [getTextureTransformMatrix](https://luma.gl/docs/packages/engine/generated/api/functions/getTextureTransformMatrix.md)
+* [gpuModel](https://luma.gl/docs/packages/engine/generated/api/functions/gpuModel.md)
 * [~~loadImage~~](https://luma.gl/docs/packages/engine/generated/api/functions/loadImage.md)
 * [loadImageBitmap](https://luma.gl/docs/packages/engine/generated/api/functions/loadImageBitmap.md)
 * [makeAdapterAnimationBinding](https://luma.gl/docs/packages/engine/generated/api/functions/makeAdapterAnimationBinding.md)
