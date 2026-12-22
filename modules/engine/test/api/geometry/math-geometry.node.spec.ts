@@ -136,7 +136,8 @@ test('remaining primitive adapters preserve dimensions, subdivisions, caps, and 
         topCap: true,
         bottomCap: true
       });
-      expect(uncapped.vertexCount).toBe(96);
+      // math.gl 5.0.7 omits the zero-area triangles at a cone's tip ring.
+      expect(uncapped.vertexCount).toBe(Primitive === ConeGeometry ? 72 : 96);
       expect(capped.vertexCount).toBeGreaterThan(uncapped.vertexCount);
       const axisIndex = {x: 0, y: 1, z: 2}[verticalAxis];
       const positions = uncapped.attributes['POSITION'].value;
