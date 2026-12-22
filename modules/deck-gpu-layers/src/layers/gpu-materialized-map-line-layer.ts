@@ -8,13 +8,14 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
 import type {MaterializedMapPointSource} from '../projection/materialized-map-frame';
-import {type Buffer, type RenderPass} from '@luma.gl/core/api';
+import {type Buffer} from '@luma.gl/core/api';
 import {GPUVectorModel} from '@luma.gl/engine/api';
 import type {GPUVector} from '@luma.gl/graph/api';
 import {
@@ -269,7 +270,7 @@ export class GPUMaterializedMapLineLayer extends Layer<GPUMaterializedMapLineLay
       this.initializeState(this.context);
     }
   }
-  override draw({renderPass}: {renderPass: RenderPass}): void {
+  override draw(options: LayerDrawOptions): void {
     this.validateViewport();
     const {model} = this.state as MaterializedLineState;
     const {styleBuffer: previousStyleBuffer} = this.state as MaterializedLineState;
@@ -302,22 +303,26 @@ export class GPUMaterializedMapLineLayer extends Layer<GPUMaterializedMapLineLay
       this.props.widthMaxPixels ?? 1e9
     ]);
     uints.set([colors ? 1 : 0, widths ? 1 : 0, 0, 0], 8);
-    model.drawBatches(renderPass, {
-      vectors: {
-        sourcePositions: this.props.start.positions,
-        targetPositions: this.props.end.positions,
-        colors,
-        widths,
-        sourceValidity: this.props.start.validity,
-        targetValidity: this.props.end.validity
+    model.drawBatches(
+      options.renderPass,
+      {
+        vectors: {
+          sourcePositions: this.props.start.positions,
+          targetPositions: this.props.end.positions,
+          colors,
+          widths,
+          sourceValidity: this.props.start.validity,
+          targetValidity: this.props.end.validity
+        },
+        onBatch: batch => {
+          uints[10] = batch.rowIndexOffset;
+          const binding = getGPUVectorStyleBufferBinding(styleBuffer, 48, batch.batchIndex);
+          styleBuffer.write(new Uint8Array(bytes), binding.offset);
+          model.setBindings({lineStyle: binding});
+        }
       },
-      onBatch: batch => {
-        uints[10] = batch.rowIndexOffset;
-        const binding = getGPUVectorStyleBufferBinding(styleBuffer, 48, batch.batchIndex);
-        styleBuffer.write(new Uint8Array(bytes), binding.offset);
-        model.setBindings({lineStyle: binding});
-      }
-    });
+      this.getModelDrawOptions(model, options)
+    );
   }
   override getPickingInfo({info}: {info: PickingInfo}): GPUMaterializedMapLinePickingInfo {
     const pickingInfo: GPUMaterializedMapLinePickingInfo = info;

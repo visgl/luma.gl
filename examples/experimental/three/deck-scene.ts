@@ -58,7 +58,7 @@ export function createDeckLayers(scene: ReturnType<typeof createDeckScene>, reve
     billboard: false,
     stroked: false,
     parameters: {depthWriteEnabled: true, depthCompare: 'less-equal'},
-    getPolygonOffset: () => [0, 0]
+    autoDepthBias: false
   });
   return reverseOrder ? [disks, meshes] : [meshes, disks];
 }

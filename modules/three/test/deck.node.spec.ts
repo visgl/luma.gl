@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, test, vi} from 'vitest';
-import {OrbitViewport, WebMercatorViewport, _GlobeViewport, type LayerContext} from '@deck.gl/core';
+import {OrbitViewport, WebMercatorViewport, GlobeViewport, type LayerContext} from '@deck.gl/core';
 import {
   Camera,
   Group,
@@ -142,7 +142,7 @@ test('geographic camera explicitly rejects globe projection', () => {
   expect(() =>
     synchronizeThreeCamera(
       new Camera(),
-      new _GlobeViewport({width: 128, height: 128}),
+      new GlobeViewport({width: 128, height: 128}),
       WebGPUCoordinateSystem,
       [0, 0, 0]
     )
