@@ -488,3 +488,53 @@ it('ShaderInputs calls a module that changes its input on every update', () => {
   inputs.setProps(props);
   expect(inputs.getUniformValues().test?.['point']).toEqual([2, 1]);
 });
+
+it('ShaderInputs keeps nested uniform values that did not change', () => {
+  const shaderInputs = new ShaderInputs<{lighting: LightingProps}>({lighting});
+  const getProps = (pointColor: [number, number, number]): {lighting: LightingProps} => ({
+    lighting: {
+      lights: [
+        {type: 'point', color: pointColor, position: [1, 2, 3]},
+        {type: 'directional', color: [0, 255, 0], direction: [0, 1, 0]}
+      ]
+    }
+  });
+  const seen: Record<string, number> = {};
+  shaderInputs.setProps(getProps([255, 0, 0]));
+  expect(Object.keys(shaderInputs.getChangedUniformValues(seen))).toEqual(['lighting']);
+  const first = shaderInputs.moduleUniforms.lighting;
+
+  shaderInputs.setProps(getProps([255, 0, 0]));
+  expect(shaderInputs.moduleUniforms.lighting, 'equal lights keep the values').toBe(first);
+  expect(shaderInputs.getChangedUniformValues(seen), 'equal lights are not uploaded').toEqual({});
+
+  shaderInputs.setProps(getProps([0, 0, 255]));
+  const {lights, ...others} = shaderInputs.getChangedUniformValues(seen).lighting as any;
+  const {lights: firstLights, ...firstOthers} = first as any;
+  expect(lights[0].color, 'the changed light is uploaded').toEqual([0, 0, 1]);
+  expect(firstLights[0].color, 'the earlier values stay as they were').toEqual([1, 0, 0]);
+  expect(lights[0].position).toBe(firstLights[0].position);
+  expect(lights[1]).toBe(firstLights[1]);
+  expect(others).toEqual(firstOthers);
+});
+
+it('ShaderInputs merges declared values as uniforms and other values as bindings', () => {
+  const inputs = new ShaderInputs<{test: any}>({
+    test: {name: 'test', uniformTypes: {light: {position: 'vec3<f32>', range: 'f32'}}}
+  });
+  const texture = {texture: true};
+  inputs.setProps({test: {light: {position: [1, 2, 3], range: 10}, scale: 2, texture}});
+  expect(inputs.moduleUniforms.test).toEqual({light: {position: [1, 2, 3], range: 10}, scale: 2});
+  expect(inputs.moduleBindings.test).toEqual({texture});
+
+  const uniforms = inputs.moduleUniforms.test;
+  const bindings = inputs.moduleBindings.test;
+  inputs.setProps({test: {light: undefined, texture}});
+  expect(inputs.moduleUniforms.test).toBe(uniforms);
+  expect(inputs.moduleBindings.test).toBe(bindings);
+
+  // A partial struct keeps the other fields. An explicit `undefined` clears a binding.
+  inputs.setProps({test: {light: {range: 20}, texture: undefined}});
+  expect(inputs.moduleUniforms.test).toEqual({light: {position: [1, 2, 3], range: 20}, scale: 2});
+  expect(inputs.moduleBindings.test).toEqual({texture: undefined});
+});

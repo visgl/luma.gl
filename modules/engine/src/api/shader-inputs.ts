@@ -10,7 +10,7 @@ import {
   ShaderModule,
   ShaderModuleUniformValue
 } from '@luma.gl/shaders';
-import {splitUniformsAndBindings} from './model/split-uniforms-and-bindings';
+import {isUniformValue} from './model/split-uniforms-and-bindings';
 import type {_TextureBindingSource as TextureBindingSource} from '@luma.gl/graph/api';
 
 /** Shader binding accepted by ShaderInputs, including deferred texture binding sources. */
@@ -132,21 +132,12 @@ export class ShaderInputs<
         }
       } else {
         const oldUniforms = this.moduleUniforms[moduleName];
-        const oldBindings = this.moduleBindings[moduleName];
-        const uniformsAndBindings =
-          module.getUniforms?.(moduleProps, oldUniforms) || (moduleProps as any);
-
-        const {uniforms, bindings} = splitUniformsAndBindings(
-          uniformsAndBindings,
+        const values = module.getUniforms?.(moduleProps, oldUniforms) || (moduleProps as any);
+        this._mergeModuleValues(
+          moduleName,
+          values,
           module.uniformTypes as Readonly<Record<string, CompositeShaderType>>
         );
-        this.moduleUniforms[moduleName] = mergeModuleUniforms(
-          oldUniforms as Record<string, ShaderModuleUniformValue>,
-          uniforms,
-          module.uniformTypes as Readonly<Record<string, CompositeShaderType>>
-        );
-        this.moduleBindings[moduleName] = {...oldBindings, ...bindings};
-        this._bumpUniformVersion(moduleName as string);
       }
 
       // console.log(`setProps(${String(moduleName)}`, moduleName, this.moduleUniforms[moduleName])
@@ -255,36 +246,57 @@ export class ShaderInputs<
   _addModule(module: ShaderInputsModule): void {
     const moduleName = module.name as keyof ShaderPropsT;
     // Get default uniforms from module
-    this.moduleUniforms[moduleName] = mergeModuleUniforms(
+    this.moduleUniforms[moduleName] = mergeModuleUniformValue(
       {},
-      (module.defaultUniforms || {}) as Record<string, ShaderModuleUniformValue>,
-      module.uniformTypes as Readonly<Record<string, CompositeShaderType>>
-    );
+      (module.defaultUniforms || {}) as ShaderModuleUniformValue,
+      (module.uniformTypes || {}) as CompositeShaderType
+    ) as Record<string, ShaderModuleUniformValue>;
     this.moduleBindings[moduleName] = {};
     this._bumpUniformVersion(moduleName as string);
+  }
+
+  /** Routes module values to uniforms and bindings. Keeps the current objects when nothing changed. */
+  private _mergeModuleValues(
+    moduleName: keyof ShaderPropsT,
+    values: Record<string, ShaderInputBinding | ShaderModuleUniformValue>,
+    uniformTypes: Readonly<Record<string, CompositeShaderType>> = {}
+  ): void {
+    const currentUniforms = this.moduleUniforms[moduleName] as Record<
+      string,
+      ShaderModuleUniformValue
+    >;
+    const currentBindings: Record<string, ShaderInputBinding> = this.moduleBindings[moduleName];
+    let uniforms = currentUniforms;
+    let bindings = currentBindings;
+    for (const key in values) {
+      if (!Object.hasOwn(values, key)) continue;
+      const value = values[key];
+      if (Object.hasOwn(uniformTypes, key) || isUniformValue(value)) {
+        if (value === undefined) continue;
+        const merged = mergeModuleUniformValue(
+          currentUniforms[key],
+          value as ShaderModuleUniformValue,
+          uniformTypes[key]
+        );
+        if (!Object.is(merged, currentUniforms[key])) {
+          if (uniforms === currentUniforms) uniforms = {...currentUniforms};
+          uniforms[key] = merged;
+        }
+      } else if (currentBindings[key] !== value || !(key in currentBindings)) {
+        if (bindings === currentBindings) bindings = {...currentBindings};
+        bindings[key] = value as ShaderInputBinding;
+      }
+    }
+    if (uniforms !== currentUniforms) {
+      this.moduleUniforms[moduleName] = uniforms;
+      this._bumpUniformVersion(moduleName as string);
+    }
+    this.moduleBindings[moduleName] = bindings;
   }
 
   private _bumpUniformVersion(moduleName: string): void {
     this.moduleUniformVersions[moduleName] = (this.moduleUniformVersions[moduleName] || 0) + 1;
   }
-}
-
-function mergeModuleUniforms(
-  currentUniforms: Record<string, ShaderModuleUniformValue> = {},
-  nextUniforms: Record<string, ShaderModuleUniformValue> = {},
-  uniformTypes: Readonly<Record<string, CompositeShaderType>> = {}
-): Record<string, ShaderModuleUniformValue> {
-  let mergedUniforms = currentUniforms;
-  for (const key in nextUniforms) {
-    if (!Object.hasOwn(nextUniforms, key)) continue;
-    const value = nextUniforms[key];
-    if (value === undefined || matchesModuleValue(currentUniforms[key], value)) continue;
-    if (mergedUniforms === currentUniforms) {
-      mergedUniforms = {...currentUniforms};
-    }
-    mergedUniforms[key] = mergeModuleUniformValue(currentUniforms[key], value, uniformTypes[key]);
-  }
-  return mergedUniforms;
 }
 
 /** Arrays up to `mat4` are compared by value. Longer arrays are copied, as in core's `arrayEqual`. */
@@ -307,51 +319,56 @@ function matchesModuleValue(current: unknown, next: unknown): boolean {
   return true;
 }
 
+/** Merges a value into the current one. Returns the current value when nothing changed. */
 function mergeModuleUniformValue(
   currentValue: ShaderModuleUniformValue | undefined,
   nextValue: ShaderModuleUniformValue,
   uniformType: CompositeShaderType | undefined
 ): ShaderModuleUniformValue {
-  if (!uniformType || typeof uniformType === 'string') {
-    return cloneModuleUniformValue(nextValue);
-  }
-
   if (Array.isArray(uniformType)) {
-    if (isPackedUniformArrayValue(nextValue) || !Array.isArray(nextValue)) {
-      return cloneModuleUniformValue(nextValue);
+    if (!isPackedUniformArrayValue(nextValue) && Array.isArray(nextValue)) {
+      const elementType = uniformType[0] as CompositeShaderType;
+      const currentArray: Array<ShaderModuleUniformValue | undefined> =
+        Array.isArray(currentValue) && !isPackedUniformArrayValue(currentValue) ? currentValue : [];
+      let mergedArray = currentArray;
+      for (let index = 0; index < nextValue.length; index++) {
+        const elementValue = nextValue[index];
+        if (elementValue !== undefined) {
+          const element = mergeModuleUniformValue(currentArray[index], elementValue, elementType);
+          if (!Object.is(element, currentArray[index])) {
+            if (mergedArray === currentArray) mergedArray = [...currentArray];
+            mergedArray[index] = element;
+          }
+        }
+      }
+      return mergedArray as ShaderModuleUniformValue;
     }
-
-    const currentArray: Array<ShaderModuleUniformValue | undefined> =
-      Array.isArray(currentValue) && !isPackedUniformArrayValue(currentValue)
-        ? [...currentValue]
-        : [];
-    const mergedArray = currentArray.slice();
-    for (let index = 0; index < nextValue.length; index++) {
-      const elementValue = nextValue[index];
-      if (elementValue !== undefined) {
-        mergedArray[index] = mergeModuleUniformValue(
-          currentArray[index],
-          elementValue,
-          uniformType[0] as CompositeShaderType
-        );
+  } else if (
+    uniformType &&
+    typeof uniformType !== 'string' &&
+    !Array.isArray(uniformType) &&
+    isPlainUniformObject(nextValue)
+  ) {
+    const uniformStruct = uniformType as Record<string, CompositeShaderType>;
+    const currentObject: Record<string, ShaderModuleUniformValue | undefined> =
+      isPlainUniformObject(currentValue) ? currentValue : {};
+    let mergedObject = currentObject;
+    for (const key in nextValue) {
+      // Like Object.entries(), skip inherited properties
+      const value = Object.hasOwn(nextValue, key) ? nextValue[key] : undefined;
+      if (value !== undefined) {
+        const field = mergeModuleUniformValue(currentObject[key], value, uniformStruct[key]);
+        if (!Object.is(field, currentObject[key])) {
+          if (mergedObject === currentObject) mergedObject = {...currentObject};
+          mergedObject[key] = field;
+        }
       }
     }
-    return mergedArray;
+    return mergedObject as ShaderModuleUniformValue;
   }
-
-  if (!isPlainUniformObject(nextValue)) {
-    return cloneModuleUniformValue(nextValue);
-  }
-
-  const uniformStruct = uniformType as Record<string, CompositeShaderType>;
-  const currentObject = isPlainUniformObject(currentValue) ? currentValue : {};
-  const mergedObject: Record<string, ShaderModuleUniformValue | undefined> = {...currentObject};
-  for (const [key, value] of Object.entries(nextValue)) {
-    if (value !== undefined) {
-      mergedObject[key] = mergeModuleUniformValue(currentObject[key], value, uniformStruct[key]);
-    }
-  }
-  return mergedObject as ShaderModuleUniformValue;
+  return matchesModuleValue(currentValue, nextValue)
+    ? (currentValue as ShaderModuleUniformValue)
+    : cloneModuleUniformValue(nextValue);
 }
 
 function cloneModuleUniformValue(value: ShaderModuleUniformValue): ShaderModuleUniformValue {
