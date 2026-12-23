@@ -4,5 +4,5 @@
 
 /** Presentation for the example shell. */
 export const TransformFeedbackInfoHtml = `
-Animation via transform feedback.
+Change the wind to steer 4,096 particles. Faster particles turn gold. Pause and step through individual updates.
 `;
