@@ -113,6 +113,27 @@ it('A read of the pipeline status compiles the pipeline of a Model on WebGPU', a
   }
 });
 
+it('Model.createAsync compiles a cached pipeline that another Model did not draw with', async () => {
+  const context = await setup(0.125);
+  if (!context) return;
+  const {device, model, compile, restore} = context;
+  let asyncModel: Model | undefined;
+  try {
+    expect(compile).not.toHaveBeenCalled();
+    asyncModel = await Model.createAsync(device, {
+      id: 'model-pipeline-compile-async-test',
+      source: getSource(0.125),
+      topology: 'point-list',
+      vertexCount: 1
+    });
+    expect(asyncModel.pipeline, 'the models share the cached pipeline').toBe(model.pipeline);
+    expect(compile).toHaveBeenCalledTimes(1);
+  } finally {
+    asyncModel?.destroy();
+    restore();
+  }
+});
+
 it('A destroyed pipeline does not compile on WebGPU', async () => {
   const context = await setup(0.25);
   if (!context) return;
