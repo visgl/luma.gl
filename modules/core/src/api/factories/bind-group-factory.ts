@@ -17,7 +17,8 @@ type AnyPipeline = RenderPipeline | ComputePipeline;
 type AnyShaderLayout = ShaderLayout | ComputeShaderLayout;
 type BindGroupCacheKeys = Partial<Record<number, object>>;
 type BindGroupMap = Partial<Record<number, unknown>>;
-type LayoutCache = Partial<Record<number, object>>;
+/** The parts of a pipeline's bind group that do not depend on the bindings. */
+type PipelineGroup = {layout: object; label: string; hasBindings: boolean};
 type LayoutBindGroupCache = {
   bindGroupsBySource: WeakMap<object, unknown | null>;
   emptyBindGroup?: unknown;
@@ -26,7 +27,7 @@ type LayoutBindGroupCache = {
 export class BindGroupFactory {
   readonly device: Device;
 
-  private readonly _layoutCacheByPipeline: WeakMap<AnyPipeline, LayoutCache> = new WeakMap();
+  private readonly _groupsByPipeline: WeakMap<AnyPipeline, PipelineGroup[]> = new WeakMap();
   private readonly _bindGroupCacheByLayout: WeakMap<object, LayoutBindGroupCache> = new WeakMap();
 
   constructor(device: Device) {
@@ -45,13 +46,13 @@ export class BindGroupFactory {
     const bindingsByGroup = normalizeBindingsByGroup(pipeline.shaderLayout, bindings);
     const resolvedBindGroups: BindGroupMap = {};
 
-    for (const group of getBindGroupIndicesUpToMax(pipeline.shaderLayout.bindings)) {
+    const pipelineGroups = this._getPipelineGroups(pipeline);
+    for (let group = 0; group < pipelineGroups.length; group++) {
       const groupBindings = bindingsByGroup[group];
-      const bindGroupLayout = this._getBindGroupLayout(pipeline, group);
-      const bindGroupLabel = getBindGroupLabel(pipeline, pipeline.shaderLayout, group);
+      const {layout: bindGroupLayout, label: bindGroupLabel, hasBindings} = pipelineGroups[group];
 
       if (!groupBindings || Object.keys(groupBindings).length === 0) {
-        if (!hasBindingsInGroup(pipeline.shaderLayout.bindings, group)) {
+        if (!hasBindings) {
           resolvedBindGroups[group] = this._getEmptyBindGroup(
             bindGroupLayout,
             pipeline.shaderLayout,
@@ -93,15 +94,18 @@ export class BindGroupFactory {
     return resolvedBindGroups;
   }
 
-  private _getBindGroupLayout(pipeline: AnyPipeline, group: number): object {
-    let layoutCache = this._layoutCacheByPipeline.get(pipeline);
-    if (!layoutCache) {
-      layoutCache = {};
-      this._layoutCacheByPipeline.set(pipeline, layoutCache);
+  private _getPipelineGroups(pipeline: AnyPipeline): PipelineGroup[] {
+    let groups = this._groupsByPipeline.get(pipeline);
+    if (!groups) {
+      const {shaderLayout} = pipeline;
+      groups = getBindGroupIndicesUpToMax(shaderLayout.bindings).map(group => ({
+        layout: this.device._createBindGroupLayoutWebGPU(pipeline, group) as object,
+        label: getBindGroupLabel(pipeline, shaderLayout, group),
+        hasBindings: hasBindingsInGroup(shaderLayout.bindings, group)
+      }));
+      this._groupsByPipeline.set(pipeline, groups);
     }
-
-    layoutCache[group] ||= this.device._createBindGroupLayoutWebGPU(pipeline, group) as object;
-    return layoutCache[group];
+    return groups;
   }
 
   private _getEmptyBindGroup(

@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {describe, expect, it} from 'vitest';
 import type {Bindings, ShaderLayout} from '@luma.gl/core/api';
 import {
   formatBindGroupCreationErrorSummary,
   getBindGroup,
   getBindGroupLabel
 } from '../../../../src/webgpu/adapter/helpers/get-bind-group';
+import {WebGPUBuffer} from '../../../../src/webgpu/adapter/resources/webgpu-buffer';
 import {WebGPUExternalTexture} from '../../../../src/webgpu/adapter/resources/webgpu-external-texture';
 import {WebGPUPipelineLayout} from '../../../../src/webgpu/adapter/resources/webgpu-pipeline-layout';
 import {WebGPUTexture} from '../../../../src/webgpu/adapter/resources/webgpu-texture';
@@ -110,14 +111,20 @@ it('WebGPU external texture bindings use external handles and paired samplers', 
     handle: 'external-handle',
     sampler: {handle: 'sampler-handle'}
   }) as WebGPUExternalTexture;
+  const device = makeMockWebGPUDevice();
+  const layout = {} as GPUBindGroupLayout;
   const descriptor = getBindGroup(
-    makeMockWebGPUDevice(),
-    {} as GPUBindGroupLayout,
+    device,
+    layout,
     shaderLayout,
     {videoTexture: externalTexture},
     0
   ) as unknown as GPUBindGroupDescriptor;
 
+  expect(
+    getBindGroup(device, layout, shaderLayout, {videoTexture: externalTexture}, 0),
+    'a group with an external texture is made on each call'
+  ).not.toBe(descriptor);
   expect(
     descriptor.entries,
     'native external texture binds its handle and default sampler'
@@ -175,10 +182,89 @@ it('WebGPU external texture shader layouts emit externalTexture bind group entri
   void 0;
 });
 
+describe('getBindGroup reuse', () => {
+  const shaderLayout: ShaderLayout = {
+    attributes: [],
+    bindings: [
+      {name: 'frame', type: 'uniform', group: 0, location: 0},
+      {name: 'image', type: 'texture', group: 0, location: 1},
+      {name: 'imageSampler', type: 'sampler', group: 0, location: 2}
+    ]
+  };
+  const layout = {} as GPUBindGroupLayout;
+  const makeBuffer = () => Object.assign(Object.create(WebGPUBuffer.prototype), {handle: {}});
+  const makeTexture = () =>
+    Object.assign(Object.create(WebGPUTexture.prototype), {
+      view: {handle: {}},
+      sampler: {handle: {}}
+    });
+
+  it('returns the same group for the same layout and handles', () => {
+    const device = makeMockWebGPUDevice();
+    const [frame, image] = [makeBuffer(), makeTexture()];
+    const get = (bindings: Bindings, bindGroupLayout = layout) =>
+      getBindGroup(device, bindGroupLayout, shaderLayout, bindings, 0);
+
+    const bindGroup = get({frame, image});
+    expect(get({frame, image})).toBe(bindGroup);
+    expect(get({image, frame}), 'the order of the bindings object does not matter').toBe(bindGroup);
+
+    expect(get({frame: makeBuffer(), image})).not.toBe(bindGroup);
+    expect(get({frame, image: makeTexture()})).not.toBe(bindGroup);
+    expect(get({frame, image}, {} as GPUBindGroupLayout)).not.toBe(bindGroup);
+    expect(get({frame, image})).toBe(bindGroup);
+  });
+
+  it('makes a new group when a texture gets a new native view', () => {
+    const device = makeMockWebGPUDevice();
+    const [frame, image] = [makeBuffer(), makeTexture()];
+    const bindGroup = getBindGroup(device, layout, shaderLayout, {frame, image}, 0);
+
+    // As for the texture of a canvas in each frame.
+    image.view.handle = {};
+    const nextBindGroup = getBindGroup(device, layout, shaderLayout, {frame, image}, 0);
+    expect(nextBindGroup).not.toBe(bindGroup);
+    expect((nextBindGroup as any).entries[1].resource).toBe(image.view.handle);
+  });
+
+  it('separates the ranges of a buffer', () => {
+    const device = makeMockWebGPUDevice();
+    const [buffer, image] = [makeBuffer(), makeTexture()];
+    const get = (offset?: number, size?: number) =>
+      getBindGroup(device, layout, shaderLayout, {frame: {buffer, offset, size}, image}, 0) as any;
+
+    const bindGroup = get(256, 64);
+    expect(get(256, 64)).toBe(bindGroup);
+    expect(get(512, 64)).not.toBe(bindGroup);
+    expect(get(256, 128)).not.toBe(bindGroup);
+    expect(get()).not.toBe(bindGroup);
+
+    for (let index = 0; index < 1000; index++) {
+      expect(get(256 * index, 64).entries[0].resource.offset).toBe(256 * index);
+    }
+  });
+
+  it('does not reuse an incomplete group with other binding numbers', () => {
+    const device = makeMockWebGPUDevice();
+    const buffer = makeBuffer();
+    const twoBuffers: ShaderLayout = {
+      attributes: [],
+      bindings: [
+        {name: 'first', type: 'uniform', group: 0, location: 0},
+        {name: 'second', type: 'uniform', group: 0, location: 1}
+      ]
+    };
+    const get = (bindings: Bindings) =>
+      getBindGroup(device, layout, twoBuffers, bindings, 0) as any;
+    expect(get({first: buffer}).entries[0].binding).toBe(0);
+    expect(get({second: buffer}).entries[0].binding).toBe(1);
+  });
+});
+
 function makeMockWebGPUDevice(): any {
   return {
     handle: {
-      createBindGroup: (descriptor: GPUBindGroupDescriptor) => descriptor
+      createBindGroup: (descriptor: GPUBindGroupDescriptor) => ({...descriptor})
     },
     pushErrorScope: () => {},
     popErrorScope: () => {}
