@@ -18,16 +18,6 @@ type AssemblyOutput = {
   shaderLayout: ShaderLayout | null;
 };
 
-/** JSON maps non-finite numbers to null. Do not reuse those inputs. */
-export function getAssemblyKey(inputs: unknown[]): string {
-  let cacheable = true;
-  const key = JSON.stringify(inputs, (_name, value) => {
-    if (typeof value === 'number' && !Number.isFinite(value)) cacheable = false;
-    return value;
-  });
-  return cacheable ? key : '';
-}
-
 /** Bound the estimated UTF-16 payload per assembler, excluding object overhead. */
 export class WGSLAssemblyCache {
   /** Results in least recently used order. */
@@ -48,7 +38,9 @@ export class WGSLAssemblyCache {
 
   /** Store a successful miss if it fits in the budget. */
   put(key: string, output: AssemblyOutput): void {
-    const bytes = 2 * (key.length + JSON.stringify(output).length);
+    // The cached source is a raw string. Only estimate the metadata with JSON.
+    const bytes =
+      2 * (key.length + output.source.length + JSON.stringify({...output, source: ''}).length);
     if (bytes > this.byteLimit || this.entries.has(key)) return;
     this.entries.set(key, {output: structuredClone(output), bytes});
     this.bytes += bytes;

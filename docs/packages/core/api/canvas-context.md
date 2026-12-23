@@ -204,7 +204,7 @@ const pixels = canvasContext.cssToDevicePixels([10, 20]);
 | `container?` | `HTMLElement \| string \| null` | Parent element or element ID for a new canvas. Defaults to `document.body`. |
 | `visible?` | `boolean` | Visibility (only used if new canvas is created). |
 | `alphaMode?` | `'opaque' \| 'premultiplied'` | WebGPU presentation alpha mode. |
-| `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. |
+| `colorSpace?` | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Optional WebGPU presentation texture format. Use `'rgba16float'` to retain HDR values. |
 | `toneMapping?` | `'standard' \| 'extended'` | WebGPU presentation tone mapping. `'extended'` preserves colors brighter than SDR white. |
 
@@ -241,6 +241,18 @@ Resolves on the first HTML size measurement, including a hidden element, even wi
 ### `isInitialized: boolean`
 
 Becomes `true` when the initial size is known. A measured canvas can still have zero width or height.
+
+### `drawingBufferWidth: number`
+
+### `drawingBufferHeight: number`
+
+Reading either field returns the matching value from `getDrawingBufferSize()`: the pending size while a resize request still applies, otherwise the current drawing buffer size.
+
+Assigning either field calls `setDrawingBufferSize()`. It keeps the other dimension from the pending request, or from the canvas if none is pending. The resize is deferred like any other request, so reading the field back can return a different value. This happens if the canvas owner resizes the canvas before the next frame, or if WebGL allocates a smaller buffer. If the resulting size equals the canvas size, the pending request is canceled.
+
+```typescript
+canvasContext.drawingBufferWidth = 640; // same as setDrawingBufferSize(640, height)
+```
 
 ## Methods
 

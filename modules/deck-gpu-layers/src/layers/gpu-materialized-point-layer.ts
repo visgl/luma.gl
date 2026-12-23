@@ -7,12 +7,13 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {Buffer} from '@luma.gl/core/api';
 import {GPUVectorModel} from '@luma.gl/engine/api';
 import type {GPUVector} from '@luma.gl/graph/api';
 import type {ProjectionCoordinates} from '@luma.gl/graph/gpu-project';
@@ -153,7 +154,7 @@ export class GPUMaterializedPointLayer extends Layer<GPUMaterializedPointLayerPr
   }
 
   /** Draws one batch per physical position chunk. */
-  override draw({renderPass}: {renderPass: RenderPass}): void {
+  override draw(options: LayerDrawOptions): void {
     this.validateFrame();
     const {model, styleBuffer: previousStyleBuffer} = this.state;
     const {positions, validity, getColor, pointSize} = this.props;
@@ -179,15 +180,23 @@ export class GPUMaterializedPointLayer extends Layer<GPUMaterializedPointLayerPr
     const bytes = new ArrayBuffer(STYLE_BYTES);
     new Float32Array(bytes).set([red / 255, green / 255, blue / 255, alpha / 255, pointSize ?? 4]);
     const words = new Uint32Array(bytes);
-    model.drawBatches(renderPass, {
-      vectors: {positions, validity},
-      onBatch: batch => {
-        words[5] = batch.rowIndexOffset;
-        const binding = getGPUVectorStyleBufferBinding(styleBuffer, STYLE_BYTES, batch.batchIndex);
-        styleBuffer.write(new Uint8Array(bytes), binding.offset);
-        model.setBindings({projectedPointStyle: binding});
-      }
-    });
+    model.drawBatches(
+      options.renderPass,
+      {
+        vectors: {positions, validity},
+        onBatch: batch => {
+          words[5] = batch.rowIndexOffset;
+          const binding = getGPUVectorStyleBufferBinding(
+            styleBuffer,
+            STYLE_BYTES,
+            batch.batchIndex
+          );
+          styleBuffer.write(new Uint8Array(bytes), binding.offset);
+          model.setBindings({projectedPointStyle: binding});
+        }
+      },
+      this.getModelDrawOptions(model, options)
+    );
   }
 
   /** Enriches a pick from its row ID without reading coordinate buffers. */

@@ -165,7 +165,7 @@ export class ArrowMeshRenderer extends GPURenderable<[AnimationProps]> {
     this.pickingModel?.predraw(commandEncoder);
   }
 
-  override draw({aspect, device, tick, _mousePosition}: AnimationProps): void {
+  override draw({aspect, device, tick}: AnimationProps): void {
     this.updateInstanceMatrices(tick);
     this.shaderInputs.setProps({
       app: {
@@ -189,7 +189,6 @@ export class ArrowMeshRenderer extends GPURenderable<[AnimationProps]> {
     });
     this.model.draw(renderPass);
     renderPass.end();
-    this.pickFace(_mousePosition, {force: true});
   }
 
   destroy(): void {

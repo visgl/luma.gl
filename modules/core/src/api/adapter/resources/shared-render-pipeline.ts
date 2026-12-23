@@ -27,6 +27,9 @@ export abstract class SharedRenderPipeline extends DeviceResource<SharedRenderPi
   abstract override readonly device: Device;
   abstract override readonly handle: unknown;
 
+  /** Original link or validation failure, retained for later async callers of a cached wrapper. */
+  linkError: Error | null = null;
+
   constructor(device: Device, props: SharedRenderPipelineProps) {
     super(device, props, {
       ...DeviceResource.defaultProps,

@@ -7,11 +7,13 @@ import {DeviceFeatures, _getTextureFormatTable, type TextureFormat} from '@luma.
 import {getWebGPUTextureFormatCapabilities} from '../../../src/webgpu/adapter/helpers/webgpu-texture-capabilities';
 
 it('WebGPU texture capabilities require the matching optional features', () => {
-  const baselineFeatures = new DeviceFeatures([], {});
-  const optionalFeatures = new DeviceFeatures(
-    ['bgra8unorm-storage', 'rg11b10ufloat-renderable', 'float32-filterable', 'float32-blendable'],
-    {}
-  );
+  const baselineFeatures = new DeviceFeatures();
+  const optionalFeatures = new DeviceFeatures([
+    'bgra8unorm-storage',
+    'rg11b10ufloat-renderable',
+    'float32-filterable',
+    'float32-blendable'
+  ]);
 
   expect(
     getWebGPUTextureFormatCapabilities('bgra8unorm', baselineFeatures, 'core').store,
@@ -51,7 +53,7 @@ it('WebGPU texture capabilities require the matching optional features', () => {
 });
 
 it('WebGPU texture capability table covers every luma texture format', () => {
-  const baselineFeatures = new DeviceFeatures([], {});
+  const baselineFeatures = new DeviceFeatures();
   const formats = Object.keys(_getTextureFormatTable()) as TextureFormat[];
 
   for (const format of formats) {
@@ -78,19 +80,16 @@ it('WebGPU texture capability table covers every luma texture format', () => {
 });
 
 it('WebGPU texture capabilities gate compressed, tier, and compatibility formats', () => {
-  const baselineFeatures = new DeviceFeatures([], {});
-  const optionalFeatures = new DeviceFeatures(
-    [
-      'core-features-and-limits',
-      'texture-compression-bc',
-      'texture-compression-etc2',
-      'texture-compression-astc',
-      'depth32float-stencil8',
-      'texture-formats-tier1',
-      'texture-formats-tier2'
-    ],
-    {}
-  );
+  const baselineFeatures = new DeviceFeatures();
+  const optionalFeatures = new DeviceFeatures([
+    'core-features-and-limits',
+    'texture-compression-bc',
+    'texture-compression-etc2',
+    'texture-compression-astc',
+    'depth32float-stencil8',
+    'texture-formats-tier1',
+    'texture-formats-tier2'
+  ]);
 
   for (const format of ['bc1-rgba-unorm', 'etc2-rgb8unorm', 'astc-4x4-unorm'] as const) {
     expect(

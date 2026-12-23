@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
-  _GlobeViewport,
+  GlobeViewport,
   Layer,
   type LayerContext,
   type LayerProps,
@@ -54,7 +54,7 @@ export function synchronizeThreeCamera(
     throw new Error('A local meter origin requires a geographic Mercator viewport');
   const viewMatrix = new Matrix4().fromArray(viewport.viewMatrix);
   if (viewport.isGeospatial) {
-    if (viewport instanceof _GlobeViewport)
+    if (viewport instanceof GlobeViewport)
       throw new Error('Geographic Three scenes require Mercator projection');
     if (!coordinateOrigin || !viewport.projectPosition || !viewport.getDistanceScales)
       throw new Error('Geographic Three scenes require a local meter coordinate origin');

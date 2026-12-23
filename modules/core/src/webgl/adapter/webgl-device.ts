@@ -24,7 +24,6 @@ import type {
   FramebufferProps,
   // RenderPipeline,
   RenderPipelineProps,
-  SharedRenderPipeline,
   ComputePipeline,
   ComputePipelineProps,
   RenderBundleEncoderProps,
@@ -249,7 +248,7 @@ export class WebGLDevice extends Device {
     // initialize luma Device fields
     this.info = getDeviceInfo(this.gl, this.extensions);
     this.limits = new WebGLDeviceLimits(this.gl);
-    this.features = new WebGLDeviceFeatures(this.gl, this.extensions, this.props._disabledFeatures);
+    this.features = new WebGLDeviceFeatures(this.gl, this.extensions, this.props.disabledFeatures);
     if (this.props._initializeFeatures) {
       this.features.initializeFeatures();
     }
@@ -388,7 +387,28 @@ export class WebGLDevice extends Device {
     return new WEBGLRenderPipeline(this, props);
   }
 
-  override _createSharedRenderPipelineWebGL(props: RenderPipelineProps): SharedRenderPipeline {
+  /**
+   * Await linking before reflection. Release a directly owned program on failure.
+   * The factory releases its own shared program reference when creation rejects.
+   */
+  override async createRenderPipelineAsync(
+    props: RenderPipelineProps
+  ): Promise<WEBGLRenderPipeline> {
+    const program =
+      (props._sharedRenderPipeline as WEBGLSharedRenderPipeline | undefined) ||
+      this._createSharedRenderPipelineWebGL(props);
+    try {
+      await program.waitForLink();
+      return new WEBGLRenderPipeline(this, props, program);
+    } catch (error) {
+      if (!props._sharedRenderPipeline) {
+        program.destroy();
+      }
+      throw error;
+    }
+  }
+
+  override _createSharedRenderPipelineWebGL(props: RenderPipelineProps): WEBGLSharedRenderPipeline {
     return new WEBGLSharedRenderPipeline(
       this,
       props as RenderPipelineProps & {

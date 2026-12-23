@@ -7,13 +7,14 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters,
   type Viewport
 } from '@deck.gl/core';
-import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {Buffer} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 import type {DrawCommandBuffer} from '@luma.gl/graph/api';
 
@@ -272,13 +273,8 @@ export class GPUSpatialPointLayer extends Layer<GPUSpatialPointLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({
-    renderPass,
-    shaderModuleProps
-  }: {
-    renderPass: RenderPass;
-    shaderModuleProps?: {picking?: {isActive?: number | boolean}};
-  }): void {
+  override draw(options: LayerDrawOptions): void {
+    const {renderPass, shaderModuleProps} = options;
     const {model, styleUniforms, staged} = this.state as GPUSpatialPointLayerState;
     if (staged) {
       return;
@@ -304,10 +300,13 @@ export class GPUSpatialPointLayer extends Layer<GPUSpatialPointLayerProps> {
         this.props.highlightRadiusScale ?? 1
       ])
     );
-    model.setInstanceCount(0);
-    if (model.draw(renderPass)) {
-      this.props.drawCommands.draw(renderPass, this.props.commandIndex ?? 0);
-    }
+    // The indirect record supplies the point count, so deck.gl's draw options cover the real draw.
+    model.drawCommand(
+      renderPass,
+      this.props.drawCommands,
+      this.props.commandIndex ?? 0,
+      this.getModelDrawOptions(model, options)
+    );
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {

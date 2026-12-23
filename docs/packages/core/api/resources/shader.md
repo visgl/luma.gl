@@ -55,6 +55,9 @@ Properties for a Shader
 - `handle`: `unknown` - holds the underlying WebGL or WebGPU shader object
 - `props`: `ShaderProps` - holds a copy of the `ShaderProps` used to create this `Shader`.
 
+- `compilationStatus` reports `'pending'`, `'success'` or `'error'`.
+- Await `shader.asyncCompilationStatus` to check an individual shader before linking.
+
 ## Methods
 
 ### `constructor(props: ShaderProps)`
@@ -65,7 +68,7 @@ Properties for a Shader
 
 Free up any GPU resources associated with this shader immediately (instead of waiting for garbage collection).
 
-### `getInfoLog(): Promise<CompilerMessage[]>`
+### `getCompilationInfo(): Promise<readonly CompilerMessage[]>`
 
 Returns an array of CompilerMessage entries containing errors and warnings from the compilation.
 
@@ -83,9 +86,12 @@ Note that translated source is only available if shader compilation succeeds.
 
 Compiling shaders is usually cheaper than creating complete pipelines, but applications that repeatedly request the same shader source should still prefer [`ShaderFactory`](/docs/packages/core/api/shader-factory) over calling `device.createShader()` directly.
 
-## Remarks
+## WebGL compilation
 
-- Shader compilation is fairly fast, in particular compared to Pipeline linking.
-- In WebGL, checking for shader compile status and pipeline link status is expensive as it forces a GPU sync.
-- Therefore checking is not done unless `luma.log.level > 0`. If your program fails to render, please increase the level.
-- If the `shader-async-status-webgl` feature is available, WebGL will use async shader compilation and pipeline linking.
+In debug mode, `device.createShader()` checks compilation immediately and throws on invalid
+source. With `debug: false`, compilation can remain pending until a status query or program
+link settles it. A successful link establishes that both shaders compiled.
+
+When available, `parallel-shader-compile-webgl` enables nonblocking completion queries for
+`shader.asyncCompilationStatus` and [asynchronous pipeline creation](../device.md#createrenderpipelineasync).
+Disabling it can make status checks block while the driver finishes compilation.

@@ -7,6 +7,7 @@ import {
   GLSLShaderAssembler,
   getShaderModuleUniformBlockFields,
   getShaderModuleUniformLayoutValidationResult,
+  getShaderModuleDependencies,
   getShaderModuleUniforms,
   type PBRMaterialUniforms,
   type PlatformInfo,
@@ -17,6 +18,7 @@ import {
   WGSLShaderAssembler
 } from '@luma.gl/shaders';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+import {pbrMaterialExplicitSurface} from '@luma.gl/shaders/modules';
 import {expect, it} from 'vitest';
 
 const FLOAT32_EPSILON = 1e-6;
@@ -241,12 +243,13 @@ it('shaders#pbrMaterial compiles texture-dependent diffuse-transmission IBL on W
     const shaderSource = new WGSLShaderAssembler().assembleWGSLShader({
       platformInfo: WEBGPU_PLATFORM,
       source: DIFFUSE_TRANSMISSION_UNIFORMITY_SHADER,
-      modules: useSceneEnvironment ? [pbrScene, pbrMaterial] : [pbrMaterial],
+      modules: useSceneEnvironment
+        ? [pbrScene, pbrMaterialExplicitSurface]
+        : [pbrMaterialExplicitSurface],
       defines: {
         HAS_NORMALS: true,
         HAS_UV: true,
         HAS_TRANSMISSIONMAP: true,
-        PBR_USE_EXPLICIT_SURFACE: true,
         USE_IBL: true,
         USE_MATERIAL_EXTENSIONS: true,
         USE_SCENE_ENVIRONMENT: useSceneEnvironment,
@@ -639,6 +642,15 @@ it('shaders#pbrMaterial declares scene uniforms before GLSL consumers regardless
   }
 });
 
+it('explicit PBR omits only the projection input from the resolved modules', () => {
+  const standard = getShaderModuleDependencies([pbrMaterial]).map(module => module.name);
+  const explicit = getShaderModuleDependencies([pbrMaterialExplicitSurface]).map(
+    module => module.name
+  );
+  expect(standard).toContain('pbrProjection');
+  expect(explicit).toEqual(standard.filter(name => name !== 'pbrProjection'));
+});
+
 it('shaders#pbrMaterial links explicit surface shading without a WebGL projection binding', async context => {
   const device = await getWebGLTestDevice();
   if (!device) return context.skip('WebGL unavailable');
@@ -651,9 +663,8 @@ it('shaders#pbrMaterial links explicit surface shading without a WebGL projectio
   ]) {
     const {vs, fs} = new GLSLShaderAssembler().assembleGLSLShaderPair({
       platformInfo: {...WEBGPU_PLATFORM, type: 'webgl', shaderLanguage: 'glsl'},
-      modules: [pbrMaterial],
+      modules: [pbrMaterialExplicitSurface],
       defines: {
-        PBR_USE_EXPLICIT_SURFACE: true,
         HAS_NORMALS: true,
         USE_IBL: true,
         USE_SCENE_ENVIRONMENT: true

@@ -71,7 +71,6 @@ export class ThreeDeckInterleaved {
       await new Promise<void>((resolve, reject) => {
         deck = new HostDrivenDeck({
           device,
-          gl: context,
           canvas,
           // Three owns the canvas layout and drawing-buffer size.
           width: null,

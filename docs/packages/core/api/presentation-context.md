@@ -80,7 +80,7 @@ Because of this design, WebGL presentation contexts are sequential and require t
 | `container?` | `HTMLElement` \| `string` | Parent DOM element for a newly created destination canvas |
 | `visible?` | `boolean` | Visibility for a newly created destination canvas |
 | `alphaMode?` | `'opaque' \| 'premultiplied'` | Canvas alpha mode metadata |
-| `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space |
+| `colorSpace?` | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Requested WebGPU presentation texture format |
 | `toneMapping?` | `'standard' \| 'extended'` | Whether WebGPU presentation preserves HDR luminance |
 | `trackPosition?` | `boolean` | Whether to track destination canvas position |
@@ -98,6 +98,12 @@ Resolves when the `PresentationContext` has observed its initial size.
 ### `isInitialized: boolean`
 
 Becomes `true` once the initial size is known.
+
+### `drawingBufferWidth: number`
+
+### `drawingBufferHeight: number`
+
+Reading either field returns the matching value from `getDrawingBufferSize()`. Assigning either field requests a resize through `setDrawingBufferSize()`, as on [`CanvasContext`](./canvas-context.md#drawingbufferwidth-number).
 
 ## Methods
 

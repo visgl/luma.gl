@@ -521,28 +521,20 @@ it('engine#AnimationLoop with a supplied WebGPU device renders without timestamp
   }
 });
 
-it('engine#AnimationLoop destroys its bound canvas listeners', async () => {
+it('engine#AnimationLoop leaves canvas mouse handling to the application', async () => {
   const device = await getWebGLTestDevice();
   const canvas = document.createElement('canvas');
-  const moveMouse = vi.spyOn(AnimationLoop.prototype, '_onMousemove');
-  const leaveMouse = vi.spyOn(AnimationLoop.prototype, '_onMouseleave');
+  const added = vi.spyOn(canvas, 'addEventListener');
   const animationLoop = new AnimationLoop({device});
-  await animationLoop._initDevice();
-  animationLoop.canvas = canvas;
   try {
+    await animationLoop._initDevice();
+    animationLoop.canvas = canvas;
     animationLoop._initialize();
-    animationLoop._startEventHandling();
-    canvas.dispatchEvent(new MouseEvent('mousemove'));
-    expect(moveMouse).toHaveBeenCalledTimes(1);
-    animationLoop.destroy();
-    animationLoop.destroy();
-    canvas.dispatchEvent(new MouseEvent('mousemove'));
-    canvas.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(moveMouse).toHaveBeenCalledTimes(1);
-    expect(leaveMouse).not.toHaveBeenCalled();
+    expect(added.mock.calls.map(([type]) => type)).not.toContain('mousemove');
+    expect(added.mock.calls.map(([type]) => type)).not.toContain('mouseleave');
+    expect(animationLoop._getAnimationProps()).not.toHaveProperty('_mousePosition');
   } finally {
     animationLoop.destroy();
-    moveMouse.mockRestore();
-    leaveMouse.mockRestore();
+    added.mockRestore();
   }
 });
