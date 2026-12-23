@@ -114,8 +114,7 @@ export class PipelineFactory {
       return this.device.createRenderPipeline(props);
     }
 
-    const hash = this._hashRenderPipeline(props);
-    return this._reuseRenderPipeline(hash) ?? this._createCachedRenderPipeline(hash, props);
+    return this._acquireRenderPipeline(this._hashRenderPipeline(props), props);
   }
 
   /**
@@ -135,10 +134,7 @@ export class PipelineFactory {
 
     const baseHash = pipeline.hash.slice(0, pipeline.hash.lastIndexOf(PARAMETER_HASH_SEPARATOR));
     const hash = baseHash + this._hashRenderPipelineParameters(pipeline.props, parameters);
-    return (
-      this._reuseRenderPipeline(hash) ??
-      this._createCachedRenderPipeline(hash, {...pipeline.props, parameters})
-    );
+    return this._acquireRenderPipeline(hash, pipeline.props, parameters);
   }
 
   /**
@@ -291,26 +287,25 @@ export class PipelineFactory {
 
   // PRIVATE
 
-  /** Adds a reference to the cached render pipeline, if there is one. */
-  private _reuseRenderPipeline(hash: string): RenderPipeline | undefined {
-    const cacheItem = this._renderPipelineCache[hash];
-    if (!cacheItem) {
-      return undefined;
+  /** Returns the cached render pipeline with this hash, or creates and caches one. */
+  private _acquireRenderPipeline(
+    hash: string,
+    props: RenderPipelineProps,
+    parameters = props.parameters
+  ): RenderPipeline {
+    const cache = this._renderPipelineCache;
+    const existing = cache[hash];
+    const pipeline: RenderPipeline =
+      existing?.resource ??
+      this.device.createRenderPipeline(this._getCachedRenderPipelineProps({...props, parameters}));
+    if (existing) {
+      existing.useCount++;
+    } else {
+      pipeline.hash = hash;
+      cache[hash] = {resource: pipeline, useCount: 1};
     }
-    cacheItem.useCount++;
     if (this.device.props.debugFactories) {
-      this._logPipeline(cacheItem.resource, cacheItem.useCount, true);
-    }
-    return cacheItem.resource;
-  }
-
-  /** Creates a render pipeline and caches it with one reference. */
-  private _createCachedRenderPipeline(hash: string, props: RenderPipelineProps): RenderPipeline {
-    const pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
-    pipeline.hash = hash;
-    this._renderPipelineCache[hash] = {resource: pipeline, useCount: 1};
-    if (this.device.props.debugFactories) {
-      this._logPipeline(pipeline, 1, false);
+      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
     }
     return pipeline;
   }
