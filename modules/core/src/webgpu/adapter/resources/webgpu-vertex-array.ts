@@ -94,12 +94,14 @@ export class WebGPUVertexArray extends VertexArray {
     const webgpuIndexBuffer = this.indexBuffer as WebGPUBuffer;
     if (webgpuIndexBuffer?.handle) {
       // Note we can't unset an index buffer
-      log.info(
-        3,
-        'setting index buffer',
-        webgpuIndexBuffer?.handle,
-        webgpuIndexBuffer?.indexType
-      )();
+      if (log.level >= 3) {
+        log.info(
+          3,
+          'setting index buffer',
+          webgpuIndexBuffer?.handle,
+          webgpuIndexBuffer?.indexType
+        )();
+      }
       webgpuRenderPass.handle.setIndexBuffer(
         webgpuIndexBuffer?.handle,
         // @ts-expect-error TODO - we must enforce type
@@ -113,12 +115,14 @@ export class WebGPUVertexArray extends VertexArray {
       if (webgpuBuffer?.handle) {
         const bindingOffset =
           resolvedSlot.bindingOffset + this.attributeByteOffsets[logicalBufferSlot];
-        log.info(
-          3,
-          `setting vertex buffer ${resolvedSlot.shaderSlot}`,
-          webgpuBuffer?.handle,
-          bindingOffset
-        )();
+        if (log.level >= 3) {
+          log.info(
+            3,
+            `setting vertex buffer ${resolvedSlot.shaderSlot}`,
+            webgpuBuffer?.handle,
+            bindingOffset
+          )();
+        }
         webgpuRenderPass.handle.setVertexBuffer(
           resolvedSlot.shaderSlot,
           webgpuBuffer?.handle,
