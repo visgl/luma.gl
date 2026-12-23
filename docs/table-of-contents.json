@@ -264,7 +264,8 @@
               "packages/shaders/modules/lambert-material",
               "packages/shaders/modules/gouraud-material",
               "packages/shaders/modules/phong-material",
-              "packages/shaders/modules/pbr-material"
+              "packages/shaders/modules/pbr-material",
+              "packages/shaders/modules/globe-clouds"
             ],
             "link": {
               "type": "doc",
