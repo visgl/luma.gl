@@ -7,12 +7,13 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import {Buffer, type RenderPass, type ShaderLayout} from '@luma.gl/core/api';
+import {Buffer, type ShaderLayout} from '@luma.gl/core/api';
 import type {Model} from '@luma.gl/engine/api';
 import type {GPUVector, VertexList} from '@luma.gl/graph/api';
 import {PathStorageModel} from '@luma.gl/engine/models';
@@ -214,7 +215,7 @@ export class GPUPathLayer extends Layer<GPUPathLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({renderPass}: {renderPass: RenderPass}): void {
+  override draw(options: LayerDrawOptions): void {
     const {model, temporalBuffer} = this.state as GPUPathLayerState;
     if (!model || !temporalBuffer) return;
     const values = new ArrayBuffer(16);
@@ -229,7 +230,7 @@ export class GPUPathLayer extends Layer<GPUPathLayerProps> {
       2
     );
     temporalBuffer.write(new Uint8Array(values));
-    model.draw(renderPass);
+    model.draw(options.renderPass, this.getModelDrawOptions(model, options));
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): PickingInfo {

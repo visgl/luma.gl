@@ -40,7 +40,18 @@ A Yes applies to the exact pipeline and layout listed. Untested means no claim a
 | Volume threshold → stable compaction | 2 × 1 × 2 voxels with validity, nodata and a resident cutoff | Yes | Yes | Yes | Yes | Wrong row count, aliased target |
 | Trace window → time-series envelope → expression → stable compaction | Eight spans, four bins, changing range and validity | Yes | Yes | Yes | Yes | Wrong row count, aliased target |
 | Parquet PLAIN BOOLEAN → dataframe filter → stable compaction | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |
+| Point radius → grouped counts + compaction → gather → indirect draw | Six points, one invalid, repeated labels and a shrinking instance count | Untested | Untested | Yes | Untested | Invalid gather count view |
+| Crossfilter → trace window → envelope + compacted detail gather | Eight spans, two bins, changing brush and independent sample validity | Untested | Untested | Yes | Untested | Invalid gather count view |
+| Arrow → projection → polygon → regional counts + indirect map | Three uneven batches, a hole, batch replacement and target resize | Untested | Untested | Yes | Untested | Changed batch layout |
 <!-- compatibility -->
+
+## From a selection to a consumer
+
+The [consumer tests](../../modules/graph/test/api/graph/gpu-selection-consumers.spec.ts) keep original row positions separate from application identifiers. In the point workflow, a source-aligned mask drives group counts and stable compaction. The count lives in the indirect draw's instance field. Gather reads it before loading indices, so a stale but valid row number in unused capacity cannot fetch a label. The draw uses the same count. The test checks every pixel, including the frame with zero instances.
+
+In the trace workflow a range brush and an interval predicate choose the detail rows. A missing sample still occupies a selected row. Its bin records a missing value and excludes it from the extrema. The test compares row order, valid and missing counts, minima, maxima, first and last values across repeated changes to the brush.
+
+Both pipelines use caller-owned encoding and fixed buffers. Verification reads occur after submission. The [gather tests](../../modules/graph/test/gpu-primitives/gpu-gather-batching.node.spec.ts) reject foreign and incorrectly sized counts.
 
 ## How to interpret the results
 
@@ -58,3 +69,11 @@ The [Parquet test](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-
 4. Run `yarn test-headless --no-coverage gpu-module-interop.spec.ts` and `yarn test-headless --no-coverage gpu-parquet-plain-boolean-decoder.spec.ts`. Check for skipped tests on machines without WebGPU.
 
 See the [interoperability roadmap](./gpugraph-interoperability.md) for larger workflows and remaining boundaries.
+
+## Replay copy accounting
+
+The six cached and persistent workflows above each record one four-byte device copy per execution, including the first ordinary run. Rebinding records zero copies. The [browser regression](../../modules/graph/test/api/graph/gpu-module-interop.spec.ts) creates the caller encoder inside the instrumentation scope so the same counter observes both execution paths. This counts encoder copy commands. Queue writes and shader loads are outside that number.
+
+The [Parquet workflow](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-boolean-decoder.spec.ts) records three copies totaling 28 bytes. Eight bytes supply the DataFrame comparison control. The other 20 bytes copy the two mask chunks into a validation buffer. Reading that buffer after submission is outside the measured scope.
+
+The [spatial workflow](../benchmarks/gpu-spatial-analytics.md) separately checks eight bytes per updated batch and zero copies on a pure shrink.

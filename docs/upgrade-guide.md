@@ -1,5 +1,77 @@
 # Upgrading
 
+## Drawing buffer size fields
+
+`CanvasContext` and `PresentationContext` expose `drawingBufferWidth` and `drawingBufferHeight` as accessors. Reading them returns the same value as `getDrawingBufferSize()`.
+
+Since v10.0.6, assigning them requests a resize. Before, assigning one changed what `getDrawingBufferSize()` reported without resizing the canvas. Code that wrote to these fields to track a size it applied elsewhere should stop writing to them. Code that wanted a resize can call `setDrawingBufferSize(width, height)`, which sets both dimensions at once.
+
+## AnimationLoop mouse tracking
+
+`AnimationLoop` no longer installs canvas mouse listeners or supplies the experimental
+`AnimationProps._mousePosition` field. For hover picking, listen for `mousemove` on
+the canvas and store `[event.offsetX, event.offsetY]` in CSS pixels. Clear the position
+on `mouseleave` and remove both listeners when the application finalizes.
+See [CanvasMouseTracker](https://github.com/visgl/luma.gl/blob/master/examples/canvas-mouse-tracker.ts)
+for an example.
+
+## Device feature exclusions
+
+Replace `_disabledFeatures: {subgroups: true}` with `disabledFeatures: ['subgroups']`.
+Omit entries previously set to `false`. If you construct `DeviceFeatures` directly, its second
+argument now takes a list of names as well.
+
+Rename `compilation-status-async-webgl` to `parallel-shader-compile-webgl` in feature checks.
+WebGL now polls by default during async pipeline creation when the extension is available.
+To retain synchronous status checks, set `disabledFeatures: ['parallel-shader-compile-webgl']`.
+
+## Float texture capabilities
+
+Remove checks for `float16-filterable-webgl`. WebGL 2 and WebGPU both support linear filtering of 16-bit float textures.
+Use `device.isTextureFormatRenderable("rgba16float")` to check whether you can render to a half-float texture.
+For 32-bit float textures, continue to check filtering separately with `device.isTextureFormatFilterable("rgba32float")`.
+
+## GPU Graph budgeting and diagnostics
+
+Import the helpers you use from `@luma.gl/graph/api`. The following instance methods have been removed so ordinary graph runs can omit their implementations.
+
+| Previous call | Replacement |
+| --- | --- |
+| `compiled.inspect()` | `inspectCompiledGPUGraph(compiled)` |
+| `compiled.explain()` | `explainGPUGraph(inspectCompiledGPUGraph(compiled))` |
+| `compiled.runWithReport(bindings, options)` | `runGPUGraphWithReport(compiled, bindings, options)` |
+| `commands.getExecutionPlan(budget, options)` | `getGPUCommandGraphExecutionPlan(commands.preflight, budget, options)` |
+| `commands.createExecution(budget, options)` | `createGPUCommandGraphExecution(commands, budget, options)` |
+
+Here `compiled` is a `CompiledGPUGraph` and `commands` is a `CompiledGPUCommandGraph`. The formatted explanation uses the shared plan formatter. Prepared invocations and persistent executables still expose `inspect()`.
+
+## WGSL automatic binding locations
+
+`WGSLShaderAssembler` now assigns `@binding(auto)` slots independently for
+each shader. A resource can have different locations in different shader
+variants assembled by the same instance. If you supply a layout with fixed
+locations, declare those slots explicitly in WGSL. Otherwise, bind by name
+or use the [current assembly's assignments](./packages/shaders/api/shader-assembler.md).
+
+## Empty canvas targets
+
+`CanvasContext.getCurrentFramebuffer()` and `PresentationContext.getCurrentFramebuffer()` now return `Framebuffer | null`. [Zero-sized canvases](./packages/core/api/canvas-context.md#zero-sized-canvases) have no drawable target. Check the result before computing an aspect ratio or starting a pass.
+
+```ts
+const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer});
+// Draw here.
+pass.end();
+device.submit();
+```
+
+When rendering multiple canvases, use `continue` to skip only the empty destination and its `present()` call. Keep scheduling frames so rendering resumes after a resize.
+
+## GPU Graph structure from motion
+
+If you import `@luma.gl/graph/gpu-sfm` at runtime, add `ml-matrix@^6.12.1` to your application dependencies. Graph now declares it as an optional peer. Type-only imports need no additional installation.
+
 ## GPU Graph compatibility exports
 
 | Removed import or export | Replacement |
@@ -154,6 +226,12 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 ## Upgrading to v10.0
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
+
+### Move shader module injections to plugins
+
+Move code from `ShaderModule.inject` to `ShaderPlugin.injections`. GLSL and WGSL assembly
+now report the first module that still uses the removed field, including nested dependencies.
+The assembler's top-level `inject` option is unchanged.
 
 ### Update texture transforms
 

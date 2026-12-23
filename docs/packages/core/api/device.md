@@ -98,6 +98,7 @@ Specifies props to use when luma creates the device.
 | `powerPreference?: string` | `'default'` | `'default' \| 'high-performance' \| 'low-power'` for WebGL and WebGPU. WebGPU omits the adapter hint for `default`. |
 | `featureLevel?: WebGPUFeatureLevel` | `'core'` | Requests a [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). Read `device.info.featureLevel` for the effective level. WebGL and null devices ignore this prop. |
 | `requiredFeatures?: readonly DeviceFeature[]` | `[]` | Features that must be available on the created device. Creation rejects with any missing features. |
+| `disabledFeatures?: readonly DeviceFeature[]` | `[]` | Exclude features from [device.features](./device-features.mdx). Takes precedence over optional requests. Requiring a disabled feature causes device creation to fail. |
 | `optionalFeatures?: readonly DeviceFeature[]` | `[]` | Features to enable when the selected backend supports them. Unsupported entries are ignored. For GPU profiling, request `'timestamp-query'` and check `device.features.has('timestamp-query')` before using it. |
 | `requiredLimits?: Partial<Record<keyof DeviceLimits, number>>` | `undefined` | WebGPU device limits to request, using the same names as `device.limits`. The device gets exactly the requested value when it is better than the WebGPU spec default (for example above the default 8 `maxStorageBuffersPerShaderStage`), which lets a high-end development GPU enforce the limits the application targets. Values worse than the spec default are raised to the default, so this cannot make a device stricter than the spec defaults. Values the adapter cannot provide, and limit names the browser does not support, make device creation fail. Explicit values override the limits requested by `core-max` and `compatibility-max`. Ignored by `attach()`, which wraps an existing device, and by WebGL and null devices. |
 | `xrCompatible?: boolean` | `false` | Request a WebGPU adapter that can present frames to a WebXR session. Standard adapter requests remain unchanged unless this is enabled. |
@@ -220,10 +221,10 @@ Remarks:
 ### features
 
 ```typescript
-features: Set<DeviceFeature>;
+readonly features: DeviceFeatures;
 ```
 
-Applications can determine whether the device implements an optional features by checking `device.features.has(...)`.
+Check `device.features.has(name)` before using an optional capability. Iterate over `device.features` to list enabled capabilities. Both operations omit disabled features.
 
 ### wgslLanguageFeatures
 
@@ -427,6 +428,94 @@ createTexture(data: Promise<TextureData>): Texture
 
 Creates a [`Texture`](./resources/texture), used to manage image data memory on the GPU. See [`TextureProps`](./resources/texture.md#textureprops) for available options.
 
+### createResourceTable
+
+Experimental WebGPU support for [bindless sampling](https://github.com/gpuweb/gpuweb/blob/main/proposals/bindless.md).
+Request `optionalFeatures: ['sampling-resource-table']` during device creation.
+luma.gl also recognizes Chrome's experimental feature name. Check the enabled
+device feature before creating a table. Other devices should keep using bind groups.
+
+```ts
+if (device.features.has('sampling-resource-table')) {
+  const texture = device.createTexture({width: 1, height: 1, usage: Texture.SAMPLE | Texture.COPY_DST});
+  const table = device.createResourceTable({size: 1024});
+  const slot = table.insert(texture.view);
+  const samplerSlot = table.insert(sampler);
+  // Pass the slot indices to the shader through your own material data.
+  const pass = device.beginRenderPass({framebuffer, resourceTable: table});
+  // Draw with a pipeline whose explicit shaderLayout sets usesResourceTable: true.
+  pass.end();
+  device.submit();
+  // When the slots are no longer needed:
+  table.remove(slot);
+  table.remove(samplerSlot);
+  table.destroy();
+  texture.destroy();
+}
+```
+
+Chromium's experimental implementation requires sample-only views. The
+default texture also allows rendering, so request `Texture.SAMPLE | Texture.COPY_DST`
+for textures that you upload and sample.
+
+#### Initial slots
+
+Use `insert` when a material needs an index assigned at runtime. Use `slots`
+when the shader or material already defines the indices. Each index holds
+one `TextureView` or one `Sampler`. Several views can share one sampler index.
+
+```ts
+const BASE_COLOR = 0;
+const LINEAR_SAMPLER = 2;
+const table = device.createResourceTable({
+  slots: {[BASE_COLOR]: texture.view, [LINEAR_SAMPLER]: sampler}
+});
+table.update(1, otherTexture.view);
+```
+
+`table.size` defaults to the highest supplied index plus one. Omitted indices
+are vacant. Supply a larger `size` to reserve
+capacity or just `size` to start empty. Initial slots borrow their resources.
+
+#### Pass scope
+
+A render pass can use one resource table, selected when the pass begins. All
+draws in that pass share it. Start a new render pass to change tables. For
+compute, first check `table.supportsCompute`. Chromium's experimental Metal
+implementation can lose the device when dispatching with a table. luma.gl
+rejects that binding on recognized Metal adapters. Keep a bind group fallback.
+
+Call `computePass.setResourceTable(table)` before dispatch. Only one
+table is active at a time, but you can switch tables between dispatches or
+clear the binding with `computePass.setResourceTable(null)`. Both kinds of pass
+can also use ordinary bind groups.
+
+#### Ownership and slots
+
+The size counts slots. `insert` and `update` borrow texture views and samplers,
+including resources available for adoption. This lets several slots or tables
+share an entry. Keep entries and their backing textures alive through submission.
+Use `table.update(slot, resource)` to fill an available slot. To reuse an
+occupied index, remove its entry first. The current proposal keeps that index
+unavailable until previously submitted GPU work completes. Use `insert` to
+select an available slot when the exact index does not matter. Removing a
+slot leaves resource ownership unchanged.
+
+To tie a sampler's lifetime to the table, explicitly adopt it.
+
+```ts
+const sampler = device.createSampler({});
+const slot = table.insert(table.adopt(sampler));
+table.remove(slot); // The table still owns the sampler.
+table.destroy(); // Also destroys the adopted sampler.
+```
+
+`table.adopt(resource)` takes ownership only when `resource.owner === undefined`.
+A resource with `owner: null` stays caller-managed. A resource with another owner
+keeps that owner. To keep an adopted resource alive beyond the table, call
+`table.releaseOwnershipOf(resource)` before destroying the table. Adopting a
+texture view does not transfer ownership of its underlying texture.
+
 ### createSampler
 
 ```typescript
@@ -465,9 +554,15 @@ Creates a [`RenderPipeline`](./resources/render-pipeline) (aka program). See [`R
 createRenderPipelineAsync(props: RenderPipelineProps): Promise<RenderPipeline>
 ```
 
-Creates a render pipeline through the backend's asynchronous compilation path. On WebGPU this uses
-the native `GPUDevice.createRenderPipelineAsync()` API; synchronous backends return an already
-resolved promise.
+Resolves with a pipeline whose layout is ready to use. WebGPU uses native
+`GPUDevice.createRenderPipelineAsync()`. WebGL polls for completion by default when
+`KHR_parallel_shader_compile` is available, then validates the program and reads its layout.
+A link or validation failure rejects the promise.
+
+To use the synchronous WebGL status check, pass
+`disabledFeatures: ['parallel-shader-compile-webgl']` to `luma.createDevice()`.
+The method still returns a promise, but checking link status can block.
+See [RenderPipeline](./resources/render-pipeline.md#asynchronous-creation) for usage.
 
 ### createComputePipeline
 

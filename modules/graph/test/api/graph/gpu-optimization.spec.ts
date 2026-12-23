@@ -3,6 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   explainGPUGraph,
   traceGPUGraphOperation,
   GPUGraph,
@@ -61,7 +63,9 @@ test('fusion eliminates scratch and dispatches while selected outputs remain obs
           fuseExpressions
         });
         try {
-          const {outputs, report} = await compiled.runWithReport({inputs: {rows, scale: 2}});
+          const {outputs, report} = await runGPUGraphWithReport(compiled, {
+            inputs: {rows, scale: 2}
+          });
           try {
             const stage = report.stages[0];
             if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
@@ -123,7 +127,7 @@ test('bounded idle cache respects recency, disabled reuse and explicit eviction'
         if (index === 5) compiled.clearCache();
         const rows = makeInput(device, length, index);
         try {
-          const {outputs, report} = await compiled.runWithReport({
+          const {outputs, report} = await runGPUGraphWithReport(compiled, {
             inputs: {rows, scale: index + 1}
           });
           try {
@@ -150,7 +154,7 @@ test('bounded idle cache respects recency, disabled reuse and explicit eviction'
           rows.destroy();
         }
       }
-      expect(compiled.inspect().cache).toMatchObject(
+      expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject(
         maxCachedExecutables === 0
           ? {capacity: 0, bypasses: 6, idle: 0, capacityEvictions: 0}
           : {capacity: 2, hits: 1, misses: 5, idle: 1, capacityEvictions: 2}
@@ -171,7 +175,7 @@ test('CPU result keeps a single terminal readback with fusion', async ({skip}) =
     fuseExpressions: true
   });
   try {
-    const {outputs, report} = await compiled.runWithReport({inputs: {rows, scale: 3}});
+    const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {rows, scale: 3}});
     expect(report.cpuReadbackCount).toBe(1);
     expect(
       report.stages
@@ -199,7 +203,7 @@ test('fusion preserves repeated reads and fan-out', async ({skip}) => {
     if (fanOut) graph.add(gpuExpression, {output: 'third', expression: 'first + 3'});
     const compiled = graph.compile(device, {fuseExpressions: true});
     try {
-      expect(compiled.inspect().fusion?.[0]).toMatchObject({
+      expect(inspectCompiledGPUGraph(compiled).fusion?.[0]).toMatchObject({
         fused: false,
         reason: fanOut ? 'Multiple consumers' : 'Repeated reference'
       });
@@ -235,12 +239,12 @@ for (const [backend, getDevice] of [
             fuseExpressions
           });
           try {
-            expect(compiled.inspect().optimizations).toEqual([
+            expect(inspectCompiledGPUGraph(compiled).optimizations).toEqual([
               'Unused result · discard',
               'Unused result · unused',
               'Shared result · second → first'
             ]);
-            const {outputs, report} = await compiled.runWithReport({inputs: {rows}});
+            const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {rows}});
             try {
               const stage = report.stages[0];
               if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
@@ -286,7 +290,9 @@ for (const [backend, getDevice] of [
     const compiled = graph.compile<Record<string, GPUVector>>(device, {outputs: ['left', 'right']});
     const rows = makeInput(device, 16, 3);
     try {
-      expect(compiled.explain()).toContain('first → left → second → right');
+      expect(explainGPUGraph(inspectCompiledGPUGraph(compiled))).toContain(
+        'first → left → second → right'
+      );
       const outputs = await compiled.run({inputs: {rows}});
       try {
         for (const [name, expected] of [
@@ -328,7 +334,7 @@ test('a vector consumed only inside a fixed loop stays live', async ({skip}) => 
     const outputs = await compiled.run({inputs: {rows, scale: 2}});
     outputs.middle.destroy();
     expect(resolvedInput).toBe(true);
-    expect(compiled.inspect().optimizations).toBeUndefined();
+    expect(inspectCompiledGPUGraph(compiled).optimizations).toBeUndefined();
   } finally {
     compiled.destroy();
     rows.destroy();
@@ -350,7 +356,7 @@ test('a render callback remains observable alongside a dead expression', async (
   const compiled = graph.compile<Record<string, GPUVector>>(device, {outputs: ['middle']});
   const rows = makeInput(device, 16, 3);
   try {
-    expect(compiled.inspect().optimizations).toEqual([
+    expect(inspectCompiledGPUGraph(compiled).optimizations).toEqual([
       'Unused result · halve',
       'Unused result · increment'
     ]);

@@ -7,6 +7,7 @@ import {ComputePipeline} from './compute-pipeline';
 import {DISPOSE_SYMBOL} from '../../utils/disposal-symbols';
 import type {Device} from '../device';
 import {Buffer} from './buffer';
+import type {ResourceTable} from './resource-table';
 import {QuerySet} from './query-set';
 import type {Bindings, BindingsByGroup} from '../types/shader-layout';
 
@@ -29,6 +30,11 @@ export abstract class ComputePass extends DeviceResource<ComputePassProps> {
   /** End the pass when leaving a using scope. */
   override [DISPOSE_SYMBOL](): void {
     this.end();
+  }
+
+  /** Set or clear the experimental sampling table for subsequent dispatches. */
+  setResourceTable(_table: ResourceTable | null): void {
+    throw new Error('sampling-resource-table unsupported');
   }
 
   abstract setPipeline(pipeline: ComputePipeline): void;

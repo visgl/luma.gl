@@ -1,4 +1,4 @@
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {makeShaderBlockLayout, ShaderBlockWriter, UniformStore} from '../../src/api/index';
 
 function almostEqual(a: number, b: number, eps = 1e-3): boolean {
@@ -505,4 +505,70 @@ it('ShaderBlockLayout matches original deck project std140 packing', () => {
   }
 
   void 0;
+});
+
+it('UniformStore compares partial inputs with the current block after direct writes', () => {
+  const writes: number[][] = [];
+  const managedBuffer = {
+    write: (data: Uint8Array) =>
+      writes.push(Array.from(new Float32Array(data.buffer, data.byteOffset, 3))),
+    _initializeOwner() {
+      return this;
+    }
+  };
+  const device = {type: 'webgl', createBuffer: () => managedBuffer} as any;
+  const store = new UniformStore(device, {
+    test: {uniformTypes: {point: 'vec2<f32>', scale: 'f32'}}
+  });
+  expect(store.getManagedUniformBuffer('test')).toBe(managedBuffer);
+  const block = store.uniformBlocks.get('test')!;
+  const flatten = vi.spyOn(store.shaderBlockWriters.get('test')!, 'getFlatUniformValues');
+  const upload = vi.spyOn(store, 'updateUniformBuffers');
+  const input = {test: {point: new Float32Array([1, 2]), scale: 3}};
+  store.setUniforms(input);
+  expect(writes, 'writes the first values').toEqual([[1, 2, 3]]);
+  flatten.mockClear();
+  store.setUniforms({test: {point: [1, 2]}});
+  expect(flatten, 'does not flatten equal inputs').not.toHaveBeenCalled();
+  expect(writes, 'does not write equal inputs again').toHaveLength(1);
+  input.test.point[1] = 4;
+  store.setUniforms(input);
+  expect(Array.from(block.uniforms['point'] as Float32Array)).toEqual([1, 4]);
+  expect(writes.at(-1), 'writes an in-place change').toEqual([1, 4, 3]);
+  block.setUniforms({scale: 9});
+  store.setUniforms({test: {point: [1, 4]}});
+  expect(block.uniforms['scale']).toBe(9);
+  expect(upload).toHaveBeenCalledTimes(4);
+  expect(writes, 'writes a direct block write after equal inputs').toEqual([
+    [1, 2, 3],
+    [1, 4, 3],
+    [1, 4, 9]
+  ]);
+  store.setUniforms(input);
+  expect(block.uniforms['scale']).toBe(3);
+  expect(writes.at(-1), 'writes the restored input').toEqual([1, 4, 3]);
+  store.setUniforms({test: {scale: 8}});
+  store.setUniforms(input);
+  expect(block.uniforms['scale']).toBe(3);
+  expect(writes.slice(-2), 'writes each changed value').toEqual([
+    [1, 4, 8],
+    [1, 4, 3]
+  ]);
+  expect(writes).toHaveLength(6);
+});
+
+it('UniformStore sees in-place changes to nested arrays and packed values', () => {
+  const store = new UniformStore({type: 'webgl'} as any, {
+    test: {uniformTypes: {lights: [{power: 'f32'}, 2], weights: ['f32', 2]}}
+  });
+  const input = {test: {lights: [{power: 1}, {power: 2}], weights: [3, 4]}};
+  store.setUniforms(input);
+  input.test.lights[1].power = 5;
+  input.test.weights[0] = 6;
+  store.setUniforms(input);
+  expect(store.uniformBlocks.get('test')!.uniforms).toMatchObject({
+    'lights[0].power': 1,
+    'lights[1].power': 5,
+    'weights[0]': 6
+  });
 });

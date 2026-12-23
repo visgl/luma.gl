@@ -43,7 +43,7 @@ import {
   gpuTraceTimeWindow,
   type GPUTraceTimeWindowResult
 } from '@luma.gl/graph/gpu-trace';
-import {GPUData, GPUVector} from '@luma.gl/graph/api';
+import {createGPUCommandGraphExecution, GPUData, GPUVector} from '@luma.gl/graph/api';
 import {gpuTimeSeriesEnvelope} from '@luma.gl/graph/gpu-timeseries';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -999,7 +999,7 @@ it('GPUTraceCriticalPath resolves, ranks, and masks canonical parent paths', asy
     maximumCriticalPathLength: 7
   });
   const compiled = graph.compile();
-  const execution = compiled.createExecution({maximumInvocationCount: 2});
+  const execution = createGPUCommandGraphExecution(compiled, {maximumInvocationCount: 2});
   let executionStepCount = 0;
   while (!execution.completed) {
     const stepEncoder = device.createCommandEncoder();
@@ -1398,7 +1398,7 @@ it('GPUTraceAnomalyScoring matches an explicit peer-policy CPU oracle', async ()
     }
   });
   const compiled = graph.compile();
-  const execution = compiled.createExecution({maximumInvocationCount: 2});
+  const execution = createGPUCommandGraphExecution(compiled, {maximumInvocationCount: 2});
   let executionStepCount = 0;
   while (!execution.completed) {
     const stepEncoder = device.createCommandEncoder();

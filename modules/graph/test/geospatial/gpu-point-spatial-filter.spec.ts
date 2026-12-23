@@ -15,7 +15,11 @@ import {
   GPUPointSpatialFilter,
   type GPUPointSpatialFilterKind
 } from '../../src/gpu-geospatial/gpu-point-spatial-filter';
-import {GPUVisibilityWorkflow} from '../../src/api/scene/gpu-visibility-workflow';
+import type {GPUPointSpatialQueryPolygon} from '@luma.gl/graph/gpu-geospatial';
+import {
+  GPUVisibilityWorkflow,
+  type GPUVisibilityPredicate
+} from '../../src/api/scene/gpu-visibility-workflow';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 it('GPUPointSpatialFilter gives indexed and unindexed 2D visibility the same exact result', async () => {
@@ -117,6 +121,60 @@ it('GPUPointSpatialFilter compares large radii without squared-distance overflow
   destroyFixture(fixture);
 });
 
+it('refines indexed polygon candidates and scans with the same hole and boundary rules', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const fixture = createFixture(device, {
+    positions: Float32Array.of(0, 0, 1, 1, 2, 2, 3, 2, 4, 3, 5, 5),
+    dimension: 2,
+    gridSize: [3, 3],
+    bounds: [0, 0, 6, 6],
+    kind: 'bounds',
+    query: Float32Array.of(0, 0, 4, 4),
+    polygon: {
+      positions: Float32Array.of(0, 0, 4, 0, 4, 4, 0, 4, 1, 1, 3, 1, 3, 3, 1, 3),
+      offsets: Uint32Array.of(0, 4, 8)
+    }
+  });
+  try {
+    encode(device, fixture.compiled);
+    for (const result of [fixture.indexed, fixture.unindexed]) {
+      expect(await readVisible(result)).toEqual([0, 1, 3, 4]);
+      expect(await readUint32(result.overflow, 1)).toEqual([0]);
+    }
+  } finally {
+    destroyFixture(fixture);
+  }
+});
+
+it('keeps polygon edges distinct from nearby exterior points at small scales', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  // The triangle spans y <= x. All three points lie within its bounding box.
+  for (const scale of [1, 2 ** -23]) {
+    const fixture = createFixture(device, {
+      positions: Float32Array.from([1, 3, 2, 2, 3, 1], value => value * scale),
+      dimension: 2,
+      gridSize: [2, 2],
+      bounds: [0, 0, 4 * scale, 4 * scale],
+      kind: 'bounds',
+      query: Float32Array.of(0, 0, 4 * scale, 4 * scale),
+      polygon: {
+        positions: Float32Array.from([0, 0, 4, 0, 4, 4], value => value * scale),
+        offsets: Uint32Array.of(0, 3)
+      }
+    });
+    try {
+      encode(device, fixture.compiled);
+      for (const result of [fixture.unindexed, fixture.indexed]) {
+        expect(await readVisible(result), `triangle at scale ${scale}`).toEqual([1, 2]);
+      }
+    } finally {
+      destroyFixture(fixture);
+    }
+  }
+});
+
 type ResultBuffers = {
   ids: Buffer;
   count: Buffer;
@@ -142,8 +200,9 @@ function createFixture(
     bounds:
       | readonly [number, number, number, number]
       | readonly [number, number, number, number, number, number];
-    kind: GPUPointSpatialFilterKind;
+    kind: Exclude<GPUPointSpatialFilterKind, 'polygon'>;
     query: Float32Array;
+    polygon?: {positions: Float32Array; offsets: Uint32Array};
     selection?: Uint32Array;
   }
 ): Fixture {
@@ -163,14 +222,28 @@ function createFixture(
   const unindexed = createResultBuffers(device, length);
   const graph = new GPUCommandGraph(device, {id: 'point-spatial-filter-consumer'});
 
-  const positionsView = importView(
-    graph,
-    'positions',
-    positions,
-    props.dimension === 2 ? 'float32x2' : 'float32x3',
-    length
-  );
+  const positionsView =
+    props.dimension === 2
+      ? importView(graph, 'positions', positions, 'float32x2', length)
+      : importView(graph, 'positions', positions, 'float32x3', length);
   const queryView = importView(graph, 'query', query, 'float32', props.query.length);
+  const polygonBuffers: Buffer[] = [];
+  let polygon: GPUPointSpatialQueryPolygon | undefined;
+  if (props.polygon) {
+    const vertices = createInputBuffer(device, props.polygon.positions);
+    const offsets = createInputBuffer(device, props.polygon.offsets);
+    polygonBuffers.push(vertices, offsets);
+    polygon = {
+      positions: importView(
+        graph,
+        'polygon',
+        vertices,
+        'float32x2',
+        props.polygon.positions.length / 2
+      ),
+      ringOffsets: importView(graph, 'rings', offsets, 'uint32', props.polygon.offsets.length)
+    };
+  }
   const index = new GPUGridIndex({
     positions: positionsView,
     gridSize: props.gridSize,
@@ -204,6 +277,7 @@ function createFixture(
 
   addFilterAndVisibility(graph, {
     id: 'indexed',
+    polygon,
     positions: positionsView,
     kind: props.kind,
     query: queryView,
@@ -218,6 +292,7 @@ function createFixture(
   });
   addFilterAndVisibility(graph, {
     id: 'unindexed',
+    polygon,
     positions: positionsView,
     kind: props.kind,
     query: queryView,
@@ -227,6 +302,7 @@ function createFixture(
   });
 
   const buffers = [
+    ...polygonBuffers,
     positions,
     query,
     ...(selection ? [selection] : []),
@@ -249,6 +325,7 @@ function addFilterAndVisibility(
     id: string;
     positions: GPUGraphDataView<'float32x2'> | GPUGraphDataView<'float32x3'>;
     kind: GPUPointSpatialFilterKind;
+    polygon?: GPUPointSpatialQueryPolygon;
     query: GPUGraphDataView<'float32'>;
     result: ResultBuffers;
     length: number;
@@ -278,7 +355,8 @@ function addFilterAndVisibility(
     new GPUPointSpatialFilter({
       id: `${props.id}-point-filter`,
       positions: props.positions,
-      kind: props.kind,
+      kind: props.polygon ? 'polygon' : props.kind,
+      polygon: props.polygon,
       query: props.query,
       outputMask: exactMask,
       overflow,
@@ -286,7 +364,7 @@ function addFilterAndVisibility(
     })
   );
 
-  const predicates = [{kind: 'bounds' as const, mask: exactMask}];
+  const predicates: GPUVisibilityPredicate[] = [{kind: 'bounds' as const, mask: exactMask}];
   if (props.selection) {
     predicates.push({
       kind: 'selection',

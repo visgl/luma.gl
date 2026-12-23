@@ -6,6 +6,8 @@ import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   GPUData,
   GPUVector,
   GPUGraph,
@@ -155,7 +157,7 @@ for (const [backend, getDevice] of [
           }
         }
         expect(factories).toBe(2);
-        expect(compiled.inspect().cache).toMatchObject({idle: 0, bypasses: 2});
+        expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 0, bypasses: 2});
       } finally {
         compiled.destroy();
       }
@@ -263,7 +265,7 @@ test('custom ports derived from built-ins cannot inherit replay permission', asy
       }
       square = true;
     }
-    expect(compiled.inspect().cache).toMatchObject({idle: 0, bypasses: 2});
+    expect(inspectCompiledGPUGraph(compiled).cache).toMatchObject({idle: 0, bypasses: 2});
     expect(() => compiled.instantiate({inputs})).toThrow(/dynamic-product/);
   } finally {
     compiled.destroy();
@@ -297,7 +299,7 @@ test('changing host output shapes only rebuilds the affected computation', async
   try {
     for (const [index, size] of [1, 2, 1].entries()) {
       length = size;
-      const {outputs, report} = await compiled.runWithReport({});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {});
       try {
         const regions = report.stages.filter(
           stage =>

@@ -148,6 +148,7 @@ export function compileGPUCommandGraph<Parameters>(
       allocation.buffer = props.device.createBuffer({
         id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
+        ...(allocation.handles[0].indexType && {indexType: allocation.handles[0].indexType}),
         usage: allocation.usage
       });
       for (const handle of allocation.handles) {
@@ -220,6 +221,7 @@ export async function compileGPUCommandGraphAsync<Parameters>(
       allocation.buffer = props.device.createBuffer({
         id: `${props.id}-transient-buffer-${index}`,
         byteLength: allocation.byteLength,
+        ...(allocation.handles[0].indexType && {indexType: allocation.handles[0].indexType}),
         usage: allocation.usage
       });
       for (const handle of allocation.handles) {
@@ -900,9 +902,12 @@ function getBufferTransientAllocationPlan<Parameters>(
     (left, right) => left.allocation.lastUse - right.allocation.lastUse || left.index - right.index
   );
   // Mappable staging buffers cannot combine their usages with storage/vertex buffers.
-  const available = new Map<number, GPUPlanningHeap<Candidate>>();
-  const getAvailable = (usage: number): GPUPlanningHeap<Candidate> => {
-    const key = usage & (Buffer.MAP_READ | Buffer.MAP_WRITE);
+  const available = new Map<string | number, GPUPlanningHeap<Candidate>>();
+  const getAvailable = (buffer: GPUGraphBufferHandle): GPUPlanningHeap<Candidate> => {
+    // WebGL fixes the element buffer target on first bind. Index widths must also agree.
+    const mapUsage = buffer.usage & (Buffer.MAP_READ | Buffer.MAP_WRITE);
+    const key =
+      buffer.usage & Buffer.INDEX ? `${mapUsage}-${buffer.indexType ?? 'unspecified'}` : mapUsage;
     let pool = available.get(key);
     if (!pool) {
       pool = new GPUPlanningHeap<Candidate>(
@@ -920,9 +925,9 @@ function getBufferTransientAllocationPlan<Parameters>(
     }
     while (active.peek() && active.peek()!.allocation.lastUse < lifetime.firstUse) {
       const completed = active.pop()!;
-      getAvailable(completed.allocation.usage).push(completed);
+      getAvailable(completed.allocation.handles[0]).push(completed);
     }
-    let candidate = getAvailable(buffer.usage).pop();
+    let candidate = getAvailable(buffer).pop();
     if (!candidate) {
       candidate = {
         allocation: {byteLength: 0, usage: 0, lastUse: -1, handles: []},

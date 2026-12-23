@@ -96,6 +96,33 @@ it('WebGLDevice.createFramebuffer()', async () => {
   void 0;
 });
 
+it('Framebuffer#getViewport restores the full viewport after resizing', async () => {
+  for (const device of await getTestDevices()) {
+    const framebuffer = device.createFramebuffer({
+      width: 8,
+      height: 4,
+      colorAttachments: ['rgba8unorm']
+    });
+    try {
+      const original = framebuffer.getViewport();
+      framebuffer.resize([12, 6]);
+      expect(original).toEqual([0, 0, 8, 4]);
+      expect(framebuffer.getViewport()).toEqual([0, 0, 12, 6]);
+      const pass = device.beginRenderPass({framebuffer});
+      try {
+        pass.setParameters({viewport: [1, 1, 4, 2]});
+        pass.setParameters({viewport: framebuffer.getViewport()});
+        expect(pass.getParameters().viewport?.slice(0, 4)).toEqual([0, 0, 12, 6]);
+      } finally {
+        pass.end();
+        device.submit();
+      }
+    } finally {
+      framebuffer.destroy();
+    }
+  }
+});
+
 it('Framebuffer#clone overrides size', async () => {
   for (const device of await getTestDevices()) {
     const framebuffer = device.createFramebuffer({
@@ -308,6 +335,7 @@ it('Framebuffer#getDefaultFramebuffer', async () => {
   for (const testDevice of await getTestDevices()) {
     if (testDevice.type === 'webgl') {
       const framebuffer = testDevice.getDefaultCanvasContext().getCurrentFramebuffer();
+      if (!framebuffer) throw new Error('Expected a drawable test canvas');
       expect(Boolean(framebuffer instanceof Framebuffer), 'getDefaultFramebuffer successful').toBe(
         true
       );

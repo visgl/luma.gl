@@ -11,6 +11,7 @@ import {
   type VertexFormat,
   type ShaderLayout
 } from '@luma.gl/core/api';
+import type {DrawCommandView} from '../commands/draw-command-buffer';
 import {GPUGraphDataView} from '../commands/gpu-command-graph-types';
 import type {
   GPUGraphBufferHandle,
@@ -21,6 +22,10 @@ import type {
 } from '../commands/gpu-command-graph-types';
 
 export type GPURenderInputsProps = {
+  /** Packed element stream. Indirect records supply their own first index. */
+  indices?: GPUGraphDataView<'uint16' | 'uint32'>;
+  /** Optional graph-written draw record resolved on the render encoder. */
+  indirect?: DrawCommandView;
   /** Shader attribute names. Views retain stored format, stride, and starting offset. */
   attributes?: Readonly<
     Record<string, {source: GPUGraphDataView<VertexFormat>; stepMode?: 'vertex' | 'instance'}>
@@ -47,6 +52,8 @@ export type GPURenderInputsProps = {
 
 /** One immutable binding plan shared by graph render nodes on either backend. Owns no GPU resources. */
 export class GPURenderInputs {
+  readonly indirect?: DrawCommandView;
+  readonly indices?: GPURenderInputsProps['indices'];
   private readonly attributeBufferLayout: BufferLayout[];
   private readonly attributes: NonNullable<GPURenderInputsProps['attributes']>;
   private readonly storage: NonNullable<GPURenderInputsProps['storage']>;
@@ -57,6 +64,28 @@ export class GPURenderInputs {
 
   /** Captures named shader resources that will be resolved against graph bindings at encode time. */
   constructor(props: GPURenderInputsProps) {
+    this.indices = props.indices;
+    if (this.indices) {
+      const {buffer, format, byteOffset, byteStride} = this.indices;
+      // Indirect records address indices from the beginning of the physical buffer.
+      assert(!props.indirect || (props.indirect.type === 'draw-indexed' && byteOffset === 0));
+      if (buffer.transient) assert(buffer.indexType === format);
+      assert(
+        (format === 'uint32' || format === 'uint16') &&
+          byteStride === (format === 'uint32' ? 4 : 2) &&
+          byteOffset % byteStride === 0
+      );
+    }
+    if (props.indirect) {
+      const {buffer, byteOffset, instanceCount} = props.indirect;
+      // The count producer and the draw must address the same record's second word.
+      assert(
+        instanceCount.buffer === buffer &&
+          instanceCount.length === 1 &&
+          instanceCount.byteOffset === byteOffset + Uint32Array.BYTES_PER_ELEMENT
+      );
+      this.indirect = Object.freeze({...props.indirect});
+    }
     this.attributes = copyEntries(props.attributes);
     this.storage = copyEntries(props.storage);
     this.textures = copyEntries(props.textures);
@@ -117,6 +146,8 @@ export class GPURenderInputs {
   /** Resource accesses are derived once from the same declarations used for binding. */
   getResourceUses(): GPUGraphResourceUse[] {
     return [
+      ...(this.indices ? [{buffer: this.indices, usage: 'index' as const}] : []),
+      ...(this.indirect ? [{buffer: this.indirect.buffer, usage: 'indirect' as const}] : []),
       ...Object.values(this.attributes).map(({source}) => ({
         buffer: source,
         usage: 'vertex' as const
@@ -143,11 +174,25 @@ export class GPURenderInputs {
         attributes: Record<string, Buffer>,
         options?: {byteOffsets?: Record<string, number>}
       ): unknown;
+      setIndexBuffer?(buffer: Buffer): unknown;
+      setDrawOffsets?(offsets: {firstVertex: number; firstIndex: number}): unknown;
       setBindings(bindings: Bindings): unknown;
       pipeline: {shaderLayout: Pick<ShaderLayout, 'bindings'>};
     },
     context: Pick<GPUCommandGraphEncodeContext<unknown>, 'getBuffer' | 'getTextureView'>
   ): void {
+    if (this.indices) {
+      const buffer = context.getBuffer(this.indices);
+      const {byteOffset, byteStride, format} = this.indices;
+      // Recheck borrowed buffers on every encoding, including import replacements.
+      assert(model.setIndexBuffer && buffer.indexType === format);
+      model.setIndexBuffer(buffer);
+      if (byteOffset) {
+        // WebGL takes byte offsets and WebGPU takes element offsets.
+        assert(model.setDrawOffsets);
+        model.setDrawOffsets({firstVertex: byteOffset, firstIndex: byteOffset / byteStride});
+      }
+    }
     const attributes: Record<string, Buffer> = {};
     const byteOffsets: Record<string, number> = {};
     for (const [name, {source}] of Object.entries(this.attributes)) {

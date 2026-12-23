@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 import {
@@ -476,6 +476,40 @@ it('PipelineFactory preserves a synchronous compute cache entry when async compi
     expect(() => pipelineFactory.release(asynchronousPipeline)).not.toThrow();
   } finally {
     webgpuDevice.createComputePipelineAsync = originalCreateComputePipelineAsync;
+    shader.destroy();
+  }
+});
+
+it('PipelineFactory rejects all WebGPU waiters and retries with the same descriptor', async context => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.props._cachePipelines) return context.skip();
+
+  const factory = new PipelineFactory(device);
+  const shader = device.createShader({source: webgpuAsyncRenderSource});
+  const props = {vs: shader, fs: shader};
+  const failure = new Error('compilation failed');
+  const compile = vi
+    .spyOn(device.handle, 'createRenderPipelineAsync')
+    .mockRejectedValueOnce(failure);
+  try {
+    const results = await Promise.allSettled([
+      factory.createRenderPipelineAsync(props),
+      factory.createRenderPipelineAsync(props)
+    ]);
+    expect(compile).toHaveBeenCalledOnce();
+    expect(results).toEqual([
+      {status: 'rejected', reason: failure},
+      {status: 'rejected', reason: failure}
+    ]);
+    const pipeline = await factory.createRenderPipelineAsync(props);
+    expect(compile).toHaveBeenCalledTimes(2);
+    expect(pipeline.linkStatus).toBe('success');
+    const cached = factory.createRenderPipeline(props);
+    expect(cached).toBe(pipeline);
+    factory.release(cached);
+    factory.release(pipeline);
+  } finally {
+    compile.mockRestore();
     shader.destroy();
   }
 });

@@ -81,6 +81,8 @@ export {
 import {validateGPUVectorBatchStructure} from '../utils/gpu-vector-batch-structure';
 import {drawGPUVectorGroups} from './gpu-vector-draw-batches';
 import {GPUVectorGeometry} from '../geometry/gpu-vector-geometry';
+import type {DrawCommandBuffer} from '@luma.gl/graph/api';
+import {ModelGraphBindings, type ModelGraphOutputs} from './model-graph-outputs';
 import {GPUVectorBindings, type GPUVectorModelAttributes} from './gpu-vector-bindings';
 import {ShaderInputs} from '../shader-inputs';
 import {DynamicBuffer} from '@luma.gl/graph/api';
@@ -125,6 +127,8 @@ export type GPUVectorModelProps = Omit<RenderPipelineProps, 'vs' | 'fs' | 'bindi
   geometry?: GPUVectorGeometry | null;
   /** Supplemental vertex or instance vectors and constants. */
   attributeVectors?: GPUVectorModelAttributes;
+  /** Borrow graph attributes and shader bindings, resolving replaceable outputs before drawing. */
+  graphOutputs?: ModelGraphOutputs;
   /**
    * Count inferred from vector rows or each explicit batch. `no` preserves both counts.
    * @default 'no'
@@ -247,6 +251,7 @@ export class GPUVectorModel extends Resource {
     enforceMatchingVectorLengths: true,
     geometry: null,
     attributeVectors: undefined!,
+    graphOutputs: undefined!,
     source: undefined!,
     sourceLanguage: undefined!,
     vs: null,
@@ -360,6 +365,8 @@ export class GPUVectorModel extends Resource {
   _attributeInfos: Record<string, AttributeInfo> = {};
   protected props: Required<GPUVectorModelProps>;
   private batchUniformBuffer?: BatchUniformBuffer;
+  /** Borrowed graph outputs and the last resolved physical resources. */
+  private graphBindings?: ModelGraphBindings;
   private geometryVectorBindings!: GPUVectorBindings;
   private attributeVectorBindings!: GPUVectorBindings;
   private explicitBufferLayout: BufferLayout[] = [];
@@ -491,6 +498,7 @@ export class GPUVectorModel extends Resource {
         const shaderAssembler = this.props.shaderAssembler;
         // WGSL sources require an assembler with WGSL-specific hooks and binding state.
         assert(isShaderAssemblerForLanguage(shaderAssembler, 'wgsl'));
+        const debugShaders = this.props.debugShaders ?? device.props.debugShaders;
         const {
           source,
           getUniforms,
@@ -500,6 +508,7 @@ export class GPUVectorModel extends Resource {
         } = shaderAssembler.assembleWGSLShader({
           platformInfo,
           ...this.props,
+          cacheWGSL: !device.props.debug && (!debugShaders || debugShaders === 'never'),
           modules,
           defines,
           pluginInjectionTargets: resolvedPlugins.injectionTargets,
@@ -581,6 +590,16 @@ export class GPUVectorModel extends Resource {
   protected _initializeProps(props: GPUVectorModelProps): void {
     if (props.geometry) this.setGeometry(props.geometry);
     if (props.attributeVectors) this.setAttributeVectors(props.attributeVectors);
+    if (props.graphOutputs) {
+      // Vector groups are replaced as one unit. Don't silently overwrite another source.
+      assert(!props.graphOutputs.attributes || !props.attributeVectors);
+      for (const name of Object.keys(props.graphOutputs.attributes ?? {}))
+        assert(!props.attributes?.[name] && !props.constantAttributes?.[name]);
+      for (const name of Object.keys(props.graphOutputs.bindings ?? {}))
+        assert(!props.bindings?.[name]);
+      this.graphBindings = new ModelGraphBindings(props.graphOutputs);
+      this.graphBindings.updateAttributes(this);
+    }
   }
 
   /** Whether this model manages the uniform buffer for a shader-input module. */
@@ -623,6 +642,7 @@ export class GPUVectorModel extends Resource {
     if (props.attributes) this.setAttributes(props.attributes);
     if (props.constantAttributes) this.setConstantAttributes(props.constantAttributes);
     if (props.bindings) this.applyBindings(props.bindings);
+    this.graphBindings?.updateBindings(this);
     if (props.transformFeedback) this.transformFeedback = props.transformFeedback;
   }
 
@@ -705,6 +725,24 @@ export class GPUVectorModel extends Resource {
     }
   }
 
+  /** Draw a typed record by index. The command buffer and all counts stay caller-owned. */
+  drawCommand(
+    renderPass: RenderPass,
+    commands: DrawCommandBuffer,
+    commandIndex = 0,
+    options?: ModelDrawOptions
+  ): boolean {
+    // Indexed and non-indexed commands have different record widths.
+    assert(commands.device === this.device && !commands.buffer.destroyed);
+    assert((commands.type === 'draw-indexed') === Boolean(this.indexBuffer));
+    return this.drawIndirect(
+      renderPass,
+      commands.buffer,
+      commands.getCommandByteOffset(commandIndex),
+      options
+    );
+  }
+
   /**
    * Draws one caller-owned WebGPU indirect record in the open pass. The active index buffer
    * selects the indexed (20-byte) or non-indexed (16-byte) layout. The record supplies all
@@ -729,6 +767,10 @@ export class GPUVectorModel extends Resource {
   }
 
   private _draw(renderPass: RenderPass, indirectBuffer?: Buffer, byteOffset = 0): boolean {
+    if (this.graphBindings && !this.drawingVectorBatches) {
+      this.graphBindings.updateAttributes(this);
+      this.graphBindings.updateBindings(this);
+    }
     if (this.indexVector?.length === 0) {
       this._lastDrawTimestamp = this.device.timestamp;
       this._needsRedraw = false;

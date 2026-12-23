@@ -79,6 +79,7 @@ describe('Lightstorm Megacity', () => {
       ]);
 
       viewer.onRender({
+        canvas: device.getDefaultCanvasContext().canvas,
         device,
         time: 1000,
         width: 800,
@@ -106,6 +107,7 @@ describe('Lightstorm Megacity', () => {
 
       state.comparisonView = true;
       viewer.onRender({
+        canvas: device.getDefaultCanvasContext().canvas,
         device,
         time: 1016,
         width: 800,

@@ -5,11 +5,12 @@
 import {
   Layer,
   project32,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type UpdateParameters
 } from '@deck.gl/core';
-import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {Buffer} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
 
 /** One original aligned source/target GPU chunk and its shared resident graph state. */
@@ -159,12 +160,12 @@ export class GPUGraphEdgeLayer extends Layer<GPUGraphEdgeLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({renderPass}: {renderPass: RenderPass}): void {
+  override draw(options: LayerDrawOptions): void {
     const {model, styleUniforms} = this.state as GPUGraphEdgeLayerState;
     if (!model || !styleUniforms) return;
     styleUniforms.write(new Float32Array([this.props.opacity ?? 1, 0, 0, 0]));
     model.setInstanceCount(this.props.edgeCount);
-    model.draw(renderPass);
+    model.draw(options.renderPass, this.getModelDrawOptions(model, options));
   }
 
   override finalizeState(context: LayerContext): void {

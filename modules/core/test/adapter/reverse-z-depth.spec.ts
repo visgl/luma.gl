@@ -296,7 +296,7 @@ it('WebGL clipDepthMode zero-to-one throws when clip-control-webgl is not availa
   const device = await luma.createDevice({
     type: 'webgl',
     createCanvasContext: {width: 1, height: 1},
-    _disabledFeatures: {'clip-control-webgl': true}
+    disabledFeatures: ['clip-control-webgl']
   });
   try {
     expect(device.features.has('clip-control-webgl')).toBe(false);

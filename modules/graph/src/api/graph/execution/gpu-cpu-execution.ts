@@ -14,7 +14,11 @@ import {
   type GPUCPUVector,
   type GPUCPUArray
 } from '../operations/gpu-cpu-operation';
-import {GPUExpressionProgram, type GPUGraphRunBindings} from '../compiler/gpu-expression-plan';
+import {
+  GPUExpressionProgram,
+  type GPUGraphRunBindings,
+  type GPUGraphRunOptions
+} from '../compiler/gpu-expression-plan';
 import {gpuUpload} from '../operations/gpu-transfer-operation';
 import type {GPUGraphOperationContracts} from '../compiler/gpu-graph-declarations';
 import type {GPUGraphExecutionBindings} from '../compiler/gpu-expression-plan';
@@ -22,13 +26,18 @@ import type {GPUGraphExecutionBindings} from '../compiler/gpu-expression-plan';
 import {planGPUStages} from '../compiler/gpu-stage-plan';
 import type {GPUGraphExecutionReport} from '../diagnostics/gpu-execution-report';
 
+import {executeGraph} from './execute-graph';
+
 /** Backend-specific GPU stage; CPU scheduling is shared by both graph executors. */
 export type GPUCPUStage = {
   run(bindings: Pick<GPUGraphExecutionBindings, 'inputs'>): Promise<Record<string, GPUVector>>;
-  runWithReport?(
+  /** Nested stages append directly to the parent report. */
+  [executeGraph]?(
     bindings: Pick<GPUGraphExecutionBindings, 'inputs'>,
-    options: {gpuTiming?: boolean}
-  ): Promise<{outputs: Record<string, GPUVector>; report: GPUGraphExecutionReport}>;
+    options: GPUGraphRunOptions<Record<string, GPUVector>>,
+    report: GPUGraphExecutionReport,
+    gpuTiming?: boolean
+  ): Promise<Record<string, GPUVector>>;
   /** Release any idle command graphs owned by the backend. */
   clearCache?(): void;
   destroy(): void;
@@ -400,11 +409,7 @@ async function runStage(
   stage: GPUCPUStage,
   supplied: Pick<GPUGraphExecutionBindings, 'inputs'>
 ) {
-  if (!report || !stage.runWithReport) return stage.run(supplied);
-  const result = await stage.runWithReport(supplied, {gpuTiming});
-  report.commandGraphCompilationCount += result.report.commandGraphCompilationCount;
-  report.submissionCount += result.report.submissionCount;
-  report.stages.push(...result.report.stages);
-  report.transfers.push(...result.report.transfers);
-  return result.outputs;
+  return report && stage[executeGraph]
+    ? stage[executeGraph](supplied, {}, report, gpuTiming)
+    : stage.run(supplied);
 }

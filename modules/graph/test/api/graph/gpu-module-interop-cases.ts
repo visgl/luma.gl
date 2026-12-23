@@ -30,6 +30,22 @@ export const replayCases = {
   ]
 } as const;
 
+/** Caller-encoded workflows consuming a live GPU count. */
+export const selectionCases = {
+  points: [
+    'Point radius → grouped counts + compaction → gather → indirect draw',
+    'Six points, one invalid, repeated labels and a shrinking instance count'
+  ],
+  trace: [
+    'Crossfilter → trace window → envelope + compacted detail gather',
+    'Eight spans, two bins, changing brush and independent sample validity'
+  ]
+} as const;
+
+/** Complete caller-encoded spatial workflow. */
+export const spatialCase = 'Arrow → projection → polygon → regional counts + indirect map';
+
+/** Packed page decode followed by selection. */
 export const parquetCase = 'Parquet PLAIN BOOLEAN → dataframe filter → stable compaction';
 
 /** Render only the modes exercised by the associated browser tests. */
@@ -41,6 +57,11 @@ export function renderCompatibilityMatrix(): string {
       ([workflow, layout]) =>
         `| ${workflow} | ${layout} | Yes | Yes | Yes | Yes | Wrong row count, aliased target |`
     ),
-    `| ${parquetCase} | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |`
+    `| ${parquetCase} | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |`,
+    ...Object.values(selectionCases).map(
+      ([workflow, layout]) =>
+        `| ${workflow} | ${layout} | Untested | Untested | Yes | Untested | Invalid gather count view |`
+    ),
+    `| ${spatialCase} | Three uneven batches, a hole, batch replacement and target resize | Untested | Untested | Yes | Untested | Changed batch layout |`
   ].join('\n');
 }

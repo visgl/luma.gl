@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import {Buffer, Texture, type Device, type RenderBundle} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {
@@ -14,7 +15,7 @@ import {
 import {
   decodeGPUIndexPickInfo,
   GPUIndexPickingTarget,
-  GPUVisibilityWorkflow,
+  GPURowSelection,
   INDEX_PICKING_READBACK_BYTE_LENGTH,
   DrawCommandBuffer,
   GPUReadbackRing,
@@ -110,6 +111,9 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
   private capacityElement: HTMLElement | null = null;
   private statsElement: HTMLElement | null = null;
   private nodesElement: HTMLElement | null = null;
+
+  /** Tracks hover coordinates for picking until this example is finalized. */
+  private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({
     device,
@@ -208,14 +212,8 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     }
   }
 
-  override onRender({
-    animationLoop,
-    device,
-    time,
-    width,
-    height,
-    _mousePosition
-  }: AnimationProps): void {
+  override onRender({canvas, animationLoop, device, time, width, height}: AnimationProps): void {
+    const mousePosition = this.mouseTracker.getPosition(canvas);
     let resources = this.resources;
     if (!resources) {
       return;
@@ -235,6 +233,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     const frame = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!frame) return;
     resources.compiled.encode(device.commandEncoder, {
       parameters: viewports,
       frameTextures: {
@@ -248,10 +247,10 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
         }
       }
     });
-    if (_mousePosition && this.frameIndex % 4 === 0) {
+    if (mousePosition && this.frameIndex % 4 === 0) {
       const readbackTicket = this.pickingReadbackRing.tryAcquire();
       if (readbackTicket) {
-        const pixel = this.getPickingPixel(_mousePosition as [number, number], resources);
+        const pixel = this.getPickingPixel(mousePosition, resources);
         resources.pickingCompiled.encode(device.commandEncoder, {
           parameters: {perspectiveViewport: viewports.perspectiveViewport, pixel},
           buffers: {[resources.pickingReadbackId]: readbackTicket.buffer}
@@ -274,6 +273,7 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     this.orbitControls?.destroy();
     this.panels.finalize();
     this.destroyResources();
@@ -394,14 +394,8 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       },
       this.overviewUniformBuffer
     );
-    const drawCommandBuffer = graph.importBuffer(
-      {
-        id: 'draw-command',
-        byteLength: drawCommands.buffer.byteLength,
-        usage: drawCommands.buffer.usage
-      },
-      drawCommands.buffer
-    );
+    const command = drawCommands.importToGraph(graph, 'draw-command').getCommand(0);
+    const drawCommandBuffer = command.buffer;
     const frameColor = graph.importFrameTexture({
       id: 'frame-color',
       format: this.device.preferredColorFormat,
@@ -426,12 +420,6 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
       format: 'uint32',
       length: capacity
     });
-    const instanceCount = graph.createDataView(drawCommandBuffer, {
-      format: 'uint32',
-      length: 1,
-      byteOffset: drawCommands.getInstanceCountByteOffset(0)
-    });
-
     graph.addComputePass({
       id: 'frustum-visibility',
       resources: [
@@ -466,11 +454,11 @@ export default class GPUFrustumCullingAnimationLoopTemplate extends AnimationLoo
     });
 
     graph.add(
-      new GPUVisibilityWorkflow({
+      new GPURowSelection({
         id: 'visible-instances',
-        predicates: [{kind: 'bounds', mask: flags}],
-        output: visibleIdView,
-        count: instanceCount
+        mask: flags,
+        indices: visibleIdView,
+        count: command.instanceCount
       })
     );
 

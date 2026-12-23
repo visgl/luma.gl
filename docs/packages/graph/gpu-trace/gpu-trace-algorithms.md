@@ -278,8 +278,8 @@ the GPU-published candidate batches. This remains exact because the index summar
 conservative. Measured intervals reuse the canonical selection graph because their fixed range may
 differ from the live viewport. A full-trace analysis is inherently global, so the application
 preflights its estimated workload and may use
-`CompiledGPUCommandGraph.createExecution()` to encode dependency-ordered node ranges over multiple
-animation frames. Before execution, `getExecutionPlan()` reports how many submissions are needed,
+`createGPUCommandGraphExecution(compiledGraph, budget)` to encode dependency-ordered node ranges over multiple
+animation frames. Before execution, `getGPUCommandGraphExecutionPlan(compiledGraph.preflight, budget)` reports how many submissions are needed,
 their invocation/command/read/write bounds, and whether an indivisible node exceeds a requested
 budget. Individual graph nodes remain atomic; partitions provide the scheduling granularity.
 Aggregation, parent critical-path, and anomaly-scoring contributors publish workload estimates.

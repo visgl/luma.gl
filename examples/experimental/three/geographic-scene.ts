@@ -225,7 +225,7 @@ export function createGeographicLayers(
     autoHighlight: true,
     highlightColor: [255, 190, 70, 110],
     parameters: {depthWriteEnabled: true, depthCompare: 'less-equal'},
-    getPolygonOffset: () => [0, 0]
+    autoDepthBias: false
   });
   return reverseOrder ? [context, scene] : [scene, context];
 }

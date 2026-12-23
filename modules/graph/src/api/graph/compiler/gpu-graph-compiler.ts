@@ -416,7 +416,11 @@ export class GPUGraphCompiler<Parameters = void> {
             vector.format,
             length,
             vector.role === 'value'
-              ? Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
+              ? Buffer.STORAGE |
+                  Buffer.VERTEX |
+                  Buffer.COPY_SRC |
+                  Buffer.COPY_DST |
+                  (vectorUsages.get(vector.id) ?? 0)
               : Buffer.STORAGE | (vectorUsages.get(vector.id) ?? 0)
           )
         );

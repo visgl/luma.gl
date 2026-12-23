@@ -5,7 +5,14 @@
 import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUData, GPUVector, GPUGraph, gpuCopy, gpuUpload} from '@luma.gl/graph/api';
+import {
+  runGPUGraphWithReport,
+  GPUData,
+  GPUVector,
+  GPUGraph,
+  gpuCopy,
+  gpuUpload
+} from '@luma.gl/graph/api';
 import {gpuGather, gpuSequence, gpuInterleave} from '@luma.gl/graph/gpu-primitives';
 import {captureGraphWork} from './graph-performance';
 
@@ -106,7 +113,7 @@ for (const [backend, getDevice] of [
       outputs: ['first', 'second', 'third']
     });
     try {
-      const {outputs, report} = await compiled.runWithReport({state: {values}});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {state: {values}});
       try {
         const stage = report.stages[0];
         if (stage.location !== 'gpu') throw new Error('Expected GPU execution');
@@ -222,7 +229,7 @@ for (const [backend, getDevice] of [
         outputs: {packed: {type: 'vector', format: 'float32x2'}}
       });
       try {
-        const {outputs, report} = await compiled.runWithReport({});
+        const {outputs, report} = await runGPUGraphWithReport(compiled, {});
         try {
           const stage = report.stages[0];
           if (stage.location !== 'gpu') throw new Error('Expected GPU execution');

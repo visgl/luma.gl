@@ -420,7 +420,8 @@ export class LLMNetworkRenderer {
     state: LLMNetworkRenderState
   ): void {
     const framebuffer = canvasContext.getCurrentFramebuffer();
-    const [width, height] = canvasContext.getDrawingBufferSize();
+    if (!framebuffer) return;
+    const {width, height} = framebuffer;
     this.controls.write(
       new Float32Array([
         width,

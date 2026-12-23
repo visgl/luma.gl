@@ -6,6 +6,8 @@ import {expect, test, vi} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 import {
+  inspectCompiledGPUGraph,
+  runGPUGraphWithReport,
   GPUGraph,
   type GPUSubgraph,
   gpuScalarLiteral,
@@ -189,10 +191,10 @@ test('expression plans rebind chunks, scalar values and targets while outputs re
   const values = makeVector(device);
   const result = makeVector(device);
   try {
-    const first = await compiled.runWithReport({inputs: {values, scale: 2}});
+    const first = await runGPUGraphWithReport(compiled, {inputs: {values, scale: 2}});
     try {
       expect(first.report.commandGraphCompilationCount).toBe(1);
-      const next = await compiled.runWithReport({
+      const next = await runGPUGraphWithReport(compiled, {
         inputs: {values: first.outputs.result, scale: 3},
         outputTargets: {result}
       });
@@ -308,12 +310,12 @@ test('subgraphs inline with private names and recompile only after a layout chan
     ownsData: false
   });
   try {
-    expect(compiled.inspect().hierarchy?.map(operation => operation.id)).toEqual([
+    expect(inspectCompiledGPUGraph(compiled).hierarchy?.map(operation => operation.id)).toEqual([
       'first',
       'second'
     ]);
     for (const input of [values, subset, subset]) {
-      const {outputs, report} = await compiled.runWithReport({inputs: {values: input}});
+      const {outputs, report} = await runGPUGraphWithReport(compiled, {inputs: {values: input}});
       try {
         expect((await read(outputs.result)).slice(0, 4)).toEqual([7, 11, 15, 19]);
         expect(report.submissionCount).toBe(1);

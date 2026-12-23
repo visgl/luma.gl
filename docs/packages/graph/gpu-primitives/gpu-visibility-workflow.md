@@ -15,6 +15,59 @@ requires CPU readback.
 
 <GPUOperationContract operation="gpu-visibility-workflow" />
 
+## Share a row selection
+
+Use `GPURowSelection` from `@luma.gl/graph/api` when you already have a source-aligned
+mask. Grouped counts can read the mask while a gather and an indirect draw share the
+same GPU count. This example assumes packed uint32 views for the mask, row positions,
+application IDs and selected IDs.
+
+```ts
+import {DrawCommandBuffer, GPURenderInputs, GPURowSelection} from '@luma.gl/graph/api';
+
+const commands = new DrawCommandBuffer(device, {
+  type: 'draw',
+  commands: [{vertexCount: 6, instanceCount: 0}]
+});
+const command = commands.importToGraph(graph).getCommand(0);
+const selection = new GPURowSelection({
+  mask,
+  indices: rowPositions,
+  count: command.instanceCount
+});
+graph.add(selection);
+graph.add(selection.gather({source: applicationIds, output: selectedIds}));
+
+const inputs = new GPURenderInputs({
+  indirect: command,
+  storage: {
+    rows: {source: selection.indices, access: 'read'},
+    ids: {source: selectedIds, access: 'read'}
+  }
+});
+```
+
+Use these inputs with [Model.createRenderExecutable](/docs/packages/engine/api/model#render-inside-a-graph).
+For a caller-owned pass, bind the physical output buffers and call
+`model.drawCommand(pass, commands, 0)` after encoding the compute work.
+
+- A nonzero mask word selects one source row. The result stores zero-based positions in
+  source order. An optional resident `identity` sequence must contain exactly 0 through
+  the source length minus one. The default generates these positions on the GPU.
+- `selection.capacity` is the number of allocated index rows. It must cover the source.
+  Only the first `selection.count` rows are live. A shrinking result leaves the tail
+  unspecified. An empty selection draws zero instances. Keep `firstInstance` at zero
+  when using the instance index directly to address the compacted prefix.
+- `selection.gather({source, output})` returns a graph operation. The source must have
+  one entry per source row. Application IDs can repeat. Give each gather a distinct
+  `id` when gathering multiple columns.
+- A vector selection uses global positions across chunks. For independent draw batches,
+  create one selection per batch and give each a separate command record and local
+  row domain. No automatic concatenation occurs.
+- All views are borrowed. Keep the buffers and commands alive through submission and
+  destroy the command owner after the last use. Use separate buffers for the mask,
+  index output and count. A standalone count is one packed uint32.
+
 ## Concepts
 
 A predicate answers one visibility question per source row; the workflow combines those answers

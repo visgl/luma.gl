@@ -12,20 +12,54 @@ A `CanvasContext` connects a GPU `Device` to an `HTMLCanvasElement` or `Offscree
 - It also provides support for device pixel ratios (mapping between device pixels and CSS pixels)
 
 
+## Drawing a frame
+
+Acquire the current framebuffer once per draw, after any canvas changes. The render pass defaults to the full target. Use the framebuffer dimensions for projection setup.
+
+```ts
+const context = device.getDefaultCanvasContext();
+const framebuffer = context.getCurrentFramebuffer();
+if (!framebuffer) return;
+const pass = device.beginRenderPass({framebuffer});
+// Draw here.
+pass.end();
+device.submit();
+```
+
+The guard skips [zero-sized canvases](#zero-sized-canvases).
+
 ## Canvas Size Management
 
 An `HTMLCanvasElement` has three relevant sizes:
 - The *CSS size*, being the size in "logical units" of the canvas
-- The *device pixel size*, being the exact number of "screen pixels" covered by the canvas
+- The *device pixel size*, the observed pixel coverage clamped to the device limits and at least one pixel per axis
 - The *drawing buffer size*, representing the "hidden" system texture created to render into the canvas.
 
 
-Notes:
-- For best results, the drawing buffer should match the device pixel size. The `autoResize` and `useDevicePixels` props control this.
-- However, significant memory savings are possible by using say half resolution drawing buffers.
-- A drawing buffer that differs from the device pixel size may introduce resampling artifacts. `devicePixelWidth` and `devicePixelHeight` track the canvas's physical pixel coverage.
-- Use `pixelSizeSource: 'css-dpr'` to match external canvases sized with `Math.floor(cssSize * devicePixelRatio)` rather than exact device-pixel sizing.
+The drawing buffer follows the canvas unless a resize request is pending.
+Choose who sizes the canvas with these options.
 
+| Goal | Canvas context options |
+| --- | --- |
+| Match the display resolution | `{}` (default) |
+| Use one pixel per CSS pixel | `{useDevicePixels: false}` |
+| Render at half the CSS width and height | `{useDevicePixels: 0.5}` |
+| Let the application or another renderer size the canvas | `{autoResize: false}` |
+
+Use `pixelSizeSource: 'css-dpr'` when matching an overlay that rounds down CSS dimensions
+multiplied by the device pixel ratio.
+
+### Zero-sized canvases
+
+A canvas is empty for rendering when either `canvas.width` or `canvas.height` is zero. For example, a host renderer might set `canvas.width = 0` while a panel is closed. With `autoResize: false`, luma.gl respects that size. A manual `setDrawingBufferSize(0, height)` request can also produce an empty buffer.
+
+A CSS width or height of zero alone does not tell you whether the buffer is empty. Automatic resizing requests at least one pixel per axis, even when the element is hidden.
+
+`getCurrentFramebuffer()` applies any valid pending resize and returns `null` before requesting a WebGPU texture from an empty canvas. Skip that destination, including `present()`, and try again on the next frame. Once both dimensions are positive, the same call returns the real framebuffer.
+
+`getDrawingBufferSize()` reports the pending or current size without applying a resize. Use the acquired framebuffer for projection setup because a WebGL allocation may be smaller than requested.
+
+Omitting the framebuffer in `beginRenderPass()` selects the default canvas. On WebGPU that call throws if the default canvas is empty. Acquire explicitly and check for `null` when either dimension can be zero.
 
 ## Canvas Monitoring
 
@@ -104,11 +138,12 @@ device.submit();
 For an explicit target, get the current framebuffer in each frame. Use this example as an alternative to the previous pass.
 
 ```ts
-const renderPass = device.beginRenderPass({
-  framebuffer: device.getDefaultCanvasContext().getCurrentFramebuffer()
-});
-renderPass.end();
-device.submit();
+const framebuffer = device.getDefaultCanvasContext().getCurrentFramebuffer();
+if (framebuffer) {
+  const renderPass = device.beginRenderPass({framebuffer});
+  renderPass.end();
+  device.submit();
+}
 ```
 
 ### Multiple presentation contexts
@@ -131,11 +166,12 @@ Use a WebGPU device to create another canvas. Keep the context for subsequent fr
 
 ```typescript
 const newCanvasContext = device.createCanvasContext({useDevicePixels: true});
-const renderPass = device.beginRenderPass({
-  framebuffer: newCanvasContext.getCurrentFramebuffer()
-});
-renderPass.end();
-device.submit();
+const framebuffer = newCanvasContext.getCurrentFramebuffer();
+if (framebuffer) {
+  const renderPass = device.beginRenderPass({framebuffer});
+  renderPass.end();
+  device.submit();
+}
 ```
 
 On high-DPI screens, an `HTMLCanvasElement` covers more device pixels than CSS pixels.
@@ -159,7 +195,7 @@ const pixels = canvasContext.cssToDevicePixels([10, 20]);
 
 | Property               | Type                                                 |                                                                                                                                        |
 | ---------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `autoResize?` | `boolean` | Whether to resize drawing buffer when canvas size changes |
+| `autoResize?` | `boolean` | Whether CSS and device pixel changes request a drawing buffer resize. Defaults to `true`. |
 | `useDevicePixels?` | `boolean \| number` | Use physical pixels (`true`), CSS pixels (`false`), or a fixed ratio (`number`) when auto-resizing. |
 | `pixelSizeSource?` | `'exact' \| 'css-dpr'` | How tracked device pixel size is derived for HTML canvases. Defaults to `'exact'`. |
 | `width?` | `number` | Width in pixels of the canvas (if `canvas` is not supplied) |
@@ -168,9 +204,16 @@ const pixels = canvasContext.cssToDevicePixels([10, 20]);
 | `container?` | `HTMLElement \| string \| null` | Parent element or element ID for a new canvas. Defaults to `document.body`. |
 | `visible?` | `boolean` | Visibility (only used if new canvas is created). |
 | `alphaMode?` | `'opaque' \| 'premultiplied'` | WebGPU presentation alpha mode. |
-| `colorSpace?` | `'srgb' \| 'display-p3'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. |
+| `colorSpace?` | `'srgb' \| 'display-p3' \| 'srgb-linear' \| 'display-p3-linear'` | Presentation color space. Use `'display-p3'` for wide-gamut HDR output. Use `rgba16float` and linear shader output for [linear WebGPU color spaces](https://developer.chrome.com/blog/new-in-webgpu-155-156). Older browsers can reject these values at configuration time. |
 | `colorFormat?` | `'rgba8unorm' \| 'bgra8unorm' \| 'rgba16float'` | Optional WebGPU presentation texture format. Use `'rgba16float'` to retain HDR values. |
 | `toneMapping?` | `'standard' \| 'extended'` | WebGPU presentation tone mapping. `'extended'` preserves colors brighter than SDR white. |
+
+### `autoResize: boolean`
+
+When enabled, luma.gl requests a drawing buffer resize in response to observed size changes.
+When disabled, luma.gl still tracks the canvas dimensions and accepts explicit
+`setDrawingBufferSize()` requests. WebGL `attach()` defaults to `autoResize: false` when
+creating a device. Reattaching to an existing device preserves its configuration.
 
 ### `useDevicePixels: boolean | number`
 
@@ -193,11 +236,23 @@ Controls how `CanvasContext` derives tracked device-pixel size for HTML canvases
 
 ### `initialized: Promise<void>`
 
-A promise that resolves when the `CanvasContext` been able to obtain its true pixel size.
+Resolves on the first HTML size measurement, including a hidden element, even with `autoResize: false`. Offscreen and Node contexts resolve at startup. Destroying an HTML context before its first measurement leaves this promise pending.
 
 ### `isInitialized: boolean`
 
-Becomes `true` once the `CanvasContext` been able to obtain its true pixel size.
+Becomes `true` when the initial size is known. A measured canvas can still have zero width or height.
+
+### `drawingBufferWidth: number`
+
+### `drawingBufferHeight: number`
+
+Reading either field returns the matching value from `getDrawingBufferSize()`: the pending size while a resize request still applies, otherwise the current drawing buffer size.
+
+Assigning either field calls `setDrawingBufferSize()`. It keeps the other dimension from the pending request, or from the canvas if none is pending. The resize is deferred like any other request, so reading the field back can return a different value. This happens if the canvas owner resizes the canvas before the next frame, or if WebGL allocates a smaller buffer. If the resulting size equals the canvas size, the pending request is canceled.
+
+```typescript
+canvasContext.drawingBufferWidth = 640; // same as setDrawingBufferSize(640, height)
+```
 
 ## Methods
 
@@ -211,15 +266,23 @@ On `Device` instances that support it (see remarks below) additional canvas cont
 - creates a new canvas element with the specified properties,
 - or attaches the context to an existing canvas element
 
-### getCurrentFramebuffer(): Framebuffer
+### getCurrentFramebuffer(options?): Framebuffer | null
 
-Returns a framebuffer with properly resized current 'swap chain' textures. Rendering to this framebuffer will update the canvas associated with that `CanvasContext`. Note that a new `Framebuffer` must be requested on every redraw cycle.
+Applies pending resizes synchronously. Returns `null` for an empty canvas before acquiring a WebGPU texture, or if the acquired framebuffer has a zero dimension. The next call can draw normally once the owner restores a positive size. Backend errors still propagate. Pass `{depthStencilFormat: false}` to omit the WebGPU depth attachment.
+
+### cssToDevicePixels([x, y], yInvert = true, target?)
+
+Returns the pixel rectangle covered by one CSS pixel. Each axis scales independently. Pass the picking framebuffer as `target` if its dimensions differ from the drawing buffer. Use `false` for a top-left origin.
+
+### `setCSSSize(width, height)`
+
+For integrations that render before the browser delivers its next resize notification, supply both CSS dimensions together. This updates logical coordinates without changing the DOM or requesting a drawing buffer resize. The next layout measurement replaces them.
 
 ### `getCSSSize(): [number, number]`
 
 Returns the size in logical (CSS) units. This is useful when mapping DOM events (mouse clicks etc) to the canvas, as their coordinates will be in CSS units.
 
-_Note: For an `OffscreenCanvas` this function always returns the same value as `getDevicePixelSize()`_
+For an `OffscreenCanvas`, the initial logical size comes from the canvas dimensions. A host can update it with `setCSSSize()`.
 
 ### `getDevicePixelSize(): [number, number]`
 
@@ -227,9 +290,10 @@ Returns the size in pixels required to cover the canvas at the current device pi
 
 ### `getDrawingBufferSize(): [number, number]`
 
-With `autoResize: true` and `useDevicePixels: true`, this follows `getDevicePixelSize()`, subject to backend limits. Other ratios may produce a different drawing-buffer size.
-
-_Note: For an `OffscreenCanvas` this function always returns the same value as `getDevicePixelSize()`_
+Returns the pending size if the canvas still matches the request's snapshot.
+Otherwise it returns the current drawing buffer dimensions, even if another renderer
+resized the canvas between frames. WebGL can allocate a smaller buffer than requested.
+Reading the size leaves the canvas untouched. The framebuffer updates on acquisition.
 
 ### `setDrawingBufferSize(width: number, height: number): void`
 

@@ -6,7 +6,11 @@ import {expect, it, vi} from 'vitest';
 
 import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {DynamicBuffer} from '@luma.gl/graph/api';
+import {
+  getGPUCommandGraphExecutionPlan,
+  createGPUCommandGraphExecution,
+  DynamicBuffer
+} from '@luma.gl/graph/api';
 import {
   createTransientView,
   getViewBinding,
@@ -276,7 +280,7 @@ it('GPUCommandGraph spreads workload-annotated nodes across bounded execution st
     maximumReadByteLength: 2800,
     maximumWriteByteLength: 1400
   };
-  const plan = compiled.getExecutionPlan(executionBudget);
+  const plan = getGPUCommandGraphExecutionPlan(compiled.preflight, executionBudget);
   expect(plan.stepCount, 'plans three bounded queue submissions').toBe(3);
   expect(plan.maximumInvocationCount, 'reports complete invocation bounds').toBe(1600);
   expect(plan.readByteLength, 'reports complete read bounds').toBe(6400);
@@ -287,7 +291,7 @@ it('GPUCommandGraph spreads workload-annotated nodes across bounded execution st
     'identifies an indivisible oversized partition'
   ).toBe(true);
   expect(plan.oversizedStepCount, 'summarizes oversized steps before encoding').toBe(1);
-  const execution = compiled.createExecution(executionBudget);
+  const execution = createGPUCommandGraphExecution(compiled, executionBudget);
   expect(execution.plan, 'execution exposes an equivalent immutable plan').toEqual(plan);
 
   const firstEncoder = device.createCommandEncoder({id: 'bounded-execution-step-0'});

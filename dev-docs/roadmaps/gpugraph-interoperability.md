@@ -26,12 +26,12 @@ This evidence covers specific operations and shapes. Track each handoff independ
 
 | Tranche | Coverage in the stack | Remaining work |
 | --- | --- | --- |
-| 1. Compatibility matrix | #4335 generates [seven WebGPU rows](https://github.com/visgl/luma.gl/blob/9b32b65250168b0f50a6642d75570c37b6c42c9e/dev-docs/roadmaps/gpugraph-compatibility.md) with a drift check and rejection cases. | Record internal copy bytes per path. Keep untested backends and execution modes explicit. |
-| 2. Reusable commands | #4331 qualifies three analytics operations. #4335 tests six pipelines with alternating inputs and targets, rejection and recovery. | Add a failure-path disposal check and qualify new operations individually. Parquet has caller encoding only. |
-| 3. Selection and identity | #4335 checks stable prefixes, repeated IDs, empty selections, validity and a shrinking result. | **Next PR** — test a second consumer of the selection and a downstream consumer of the GPU count. |
-| 4. Spatial analytics | #4335 covers two PLAIN BOOLEAN pages through filtering and compaction. | Add coordinates, projection, polygon selection and grouped results. Measure file preparation and resident updates separately. |
-| 5. Similarity and graph algorithms | Planned after the identity contract in tranche 3. | Build exact neighbors, adjacency and PageRank with a reversible ID map. |
-| 6. Grids and iterative state | #4335 covers raster and volume masks to compaction. #4331 covers a scalar state update. | Verify cross-tile components and solver history as separate workloads. |
+| 1. Compatibility matrix | #4335 generates [seven WebGPU rows](https://github.com/visgl/luma.gl/blob/9b32b65250168b0f50a6642d75570c37b6c42c9e/dev-docs/roadmaps/gpugraph-compatibility.md) with a drift check and rejection cases. #4340 checks encoder copy counts for all seven. | Keep untested backends and execution modes explicit. |
+| 2. Reusable commands | #4331 qualifies three analytics operations. #4335 tests six pipelines with alternating inputs and targets, rejection and recovery. | Qualify new operations individually. Parquet has caller encoding only. |
+| 3. Selection and identity | #4335 checks stable prefixes, repeated IDs, empty selections, validity and a shrinking result. [#4337](../../modules/graph/test/api/graph/gpu-selection-consumers.spec.ts) adds grouped counts, indirect drawing and trace summaries. | Measure conversion costs at scale and validate the same contracts across uneven source batches. |
+| 4. Spatial analytics | [Arrow batches to a map](../benchmarks/gpu-spatial-analytics.md) covers projection, polygon masks, grouped counts, stable IDs and indirect draws. #4340 adds explicit resize, allocation rollback and multi-pass merging. | Measure file I/O and decoding separately. |
+| 5. Similarity and graph algorithms | [#4341](https://github.com/visgl/luma.gl/pull/4341) tests exact and IVF-Flat search through reversible ID mapping, adjacency and PageRank. | Measure index reuse and rank error on larger datasets. |
+| 6. Grids and iterative state | [#4342](https://github.com/visgl/luma.gl/pull/4342) tests cross-tile components under eviction and sparse solver history through time-series summaries. | Measure scratch growth and throughput across larger windows and solve budgets. |
 
 The [compute measurements](../benchmarks/gpu-graph-compute-cycle.md) quantify the shared trace mask, direct state writes and retained batch outputs. The six replay fixtures in #4335 verify command reuse and allocation counts. They establish no latency advantage. The seventh fixture updates bytes in one packed Parquet buffer and does not establish page rebinding.
 
@@ -51,7 +51,7 @@ Review built-ins that adapt command nodes to semantic values. Require declared r
 
 ### 3. Standardize selection, identity and population counts
 
-Start with the point-cloud fixture from #4335. Feed its mask to both stable compaction and grouped statistics over the original rows. Separately, pass the compacted IDs and GPU count to a consumer that ignores the unused tail. Compare both branches with the same CPU oracle. Rebind from many matches to one to zero and back, with sentinel values in unused slots. Report any conversion or count read explicitly.
+Use the point-cloud fixture from #4335 as the baseline. Feed its mask to both stable compaction and grouped statistics over the original rows. Separately, pass the compacted IDs and GPU count to a consumer that ignores the unused tail. Compare both branches with the same CPU oracle. Rebind from many matches to one to zero and back, with sentinel values in unused slots. Report any conversion or count read explicitly.
 
 Document existing conventions in the core graph package and provide explicit adapters only where two producers genuinely disagree. A row mask must declare chunk alignment. A compacted list must identify its source row space. A stable application ID may be sparse or repeated. A fixed-capacity vector carrying a GPU count must never expose an uninitialized tail. Keep validity independent from selection. Then repeat the contract checks for crossfilter → trace envelope before generalizing any adapter.
 

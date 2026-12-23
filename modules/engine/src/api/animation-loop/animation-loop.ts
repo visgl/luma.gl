@@ -141,15 +141,11 @@ export class AnimationLoop {
     // Bind methods
     this.start = this.start.bind(this);
     this.stop = this.stop.bind(this);
-
-    this._onMousemove = this._onMousemove.bind(this);
-    this._onMouseleave = this._onMouseleave.bind(this);
   }
 
   destroy(): void {
     this.stop();
     this._setDisplay(null);
-    this._stopEventHandling();
     this.destroyGPUTiming();
   }
 
@@ -331,8 +327,6 @@ export class AnimationLoop {
   // PRIVATE METHODS
 
   _initialize(): void {
-    this._startEventHandling();
-
     // Initialize the callback data
     this._initializeAnimationProps();
     this._updateAnimationProps();
@@ -454,7 +448,6 @@ export class AnimationLoop {
 
       // Experimental
       animationFrame: null,
-      _mousePosition: null, // Event props
       mobileQuality: this.props.mobileQuality
     };
   }
@@ -662,30 +655,5 @@ export class AnimationLoop {
       targetStat._startTime = sourceStat._startTime;
       targetStat._timerPending = sourceStat._timerPending;
     });
-  }
-
-  // Event handling
-
-  _startEventHandling() {
-    if (this.canvas) {
-      this.canvas.addEventListener('mousemove', this._onMousemove);
-      this.canvas.addEventListener('mouseleave', this._onMouseleave);
-    }
-  }
-
-  _stopEventHandling(): void {
-    // These callbacks are bound once in the constructor so removal releases the loop.
-    this.canvas?.removeEventListener('mousemove', this._onMousemove);
-    this.canvas?.removeEventListener('mouseleave', this._onMouseleave);
-  }
-
-  _onMousemove(event: Event) {
-    if (event instanceof MouseEvent) {
-      this._getAnimationProps()._mousePosition = [event.offsetX, event.offsetY];
-    }
-  }
-
-  _onMouseleave(event: Event) {
-    this._getAnimationProps()._mousePosition = null;
   }
 }

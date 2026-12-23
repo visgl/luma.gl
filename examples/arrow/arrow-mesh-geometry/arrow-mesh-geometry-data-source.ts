@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import type {Device} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {AnimationLoopTemplate} from '@luma.gl/engine/api';
@@ -20,6 +21,9 @@ export class ArrowMeshGeometryDataSourceController extends AnimationLoopTemplate
   readonly panels = new ArrowExamplePanelManager({
     descriptionHtml: makeArrowMeshGeometryControlPanelHtml(ARROW_MESH_GEOMETRY_CUBE_COUNT)
   });
+
+  /** Tracks hover coordinates for picking until this example is finalized. */
+  private readonly mouseTracker = new CanvasMouseTracker();
 
   constructor({device}: AnimationProps) {
     super();
@@ -49,9 +53,11 @@ export class ArrowMeshGeometryDataSourceController extends AnimationLoopTemplate
 
   onRender(animationProps: AnimationProps): void {
     this.layer.draw(animationProps);
+    this.layer.pickFace(this.mouseTracker.getPosition(animationProps.canvas), {force: true});
   }
 
   onFinalize(): void {
+    this.mouseTracker.destroy();
     this.panels.finalize();
     this.layer.destroy();
   }

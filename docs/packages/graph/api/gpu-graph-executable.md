@@ -58,7 +58,7 @@ supply separate output targets. The program must outlive every executable it cre
 ## Combine compute and drawing
 
 For a compiled program with the same inputs and result, record a calculation and its consumer
-in the same encoder. Here `addDownstreamCommands` records the application's draw.
+in the same encoder. See [Draw GPU Graph outputs](/docs/packages/engine/api/model#draw-gpu-graph-outputs) for a Model example that follows target replacements. Here `addDownstreamCommands` records the application's draw.
 
 ```ts
 const executable = compiledGraph.instantiate({inputs: {values, scale: 1}});
@@ -126,7 +126,7 @@ these allocations and scratch. Destroy retained state separately after releasing
   figures exclude staging, driver overhead and separately retained intermediate allocations.
 - `resetStats()` resets counters while preserving storage, parameters and state. After warmup,
   check that the compilation count stays zero. For optional device timestamps, use a profiled
-  command encoder or [runWithReport](./gpu-graph-compilation.md).
+  command encoder or [runGPUGraphWithReport](./gpu-graph-compilation.md).
 
 ## Supported work
 
@@ -163,7 +163,7 @@ on WebGPU and WebGL 2.
 
 ## Reproduce the performance comparison
 
-Run `yarn test-headless --no-coverage modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts`
+Run `yarn test-browser-benchmarks modules/graph/test/api/graph/gpu-executable-benchmark.spec.ts`
 on a WebGPU device. The benchmark compares handwritten WebGPU, uncached and cached
 `run()`, persistent execution and persistent execution with fusion enabled. It covers
 one and two operations, a 20-operation chain, 100 independent outputs, four chunks

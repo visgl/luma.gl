@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebGPU point picking benchmark</title>
+<style>
+  body {max-width: 1350px; margin: 4vh auto; padding: 0 20px; font: 16px/1.5 system-ui; color: #192e3d}
+  h1 {margin-bottom: 0}
+  pre {white-space: pre-wrap; color: #176861}
+  section {overflow: auto}
+  table {border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums}
+  th, td {text-align: right; padding: 6px 12px; border-bottom: 1px solid #dce5ea}
+  thead {background: #f2f6fa}
+  th[colspan] {text-align: center}
+  td:nth-child(3n+6) {background: #effaf7; color: #096358}
+  canvas {display: block; max-width: 100%; cursor: crosshair}
+  output {font-weight: 600}
+</style>
+<h1>WebGPU point picking</h1>
+<p>Median milliseconds for a 512 × 512 viewport. GPU time includes clearing and visibility.
+Cached picks read one pixel. Full picks rebuild visibility. Single-pixel picks use a 1×1 raster scissor or a compute test against one pixel.
+All pick times include submission and mapping. Speedup is raster time divided by atomic time. Above 1× favors atomics.</p>
+<pre>Running…</pre>
+<section>
+<table>
+  <thead>
+    <tr><th colspan="3">Workload</th><th colspan="3">GPU</th><th colspan="3">Cached pick</th><th colspan="3">Full pick</th><th colspan="3">Single-pixel pick</th></tr>
+    <tr><th>Diameter</th><th>Points</th><th>Region</th><th>Raster</th><th>Atomic</th><th>Speedup</th><th>Raster</th><th>Atomic</th><th>Speedup</th><th>Raster</th><th>Atomic</th><th>Speedup</th><th>Raster</th><th>Atomic</th><th>Speedup</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</section>
+<p>Every row checks all pixel IDs. Synthetic workloads include an equal-depth tie. Lucy uses the deck.gl-data scan when online. The preview shows the last completed visibility pass.</p>
+<output></output>
+<canvas width="512" height="512"></canvas>
+<script src="./atomic-picking.js"></script>
+</html>

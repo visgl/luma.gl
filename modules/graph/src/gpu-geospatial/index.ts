@@ -43,6 +43,12 @@ export type {
   GPUGridIndexSourceIds
 } from './gpu-grid-index';
 export type {GPUSpatialQueryOutput} from './gpu-spatial-query-types';
+export {GPUPointSpatialFilter} from './gpu-point-spatial-filter';
+export type {
+  GPUPointSpatialFilterProps,
+  GPUPointSpatialFilterCandidates,
+  GPUPointSpatialFilterKind
+} from './gpu-point-spatial-filter';
 export {GPUPointSpatialQuery} from './gpu-point-spatial-query';
 export type {
   GPUGridIndexView,

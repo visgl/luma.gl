@@ -31,20 +31,22 @@ The graph manages intermediate storage. Each run accepts new bindings and return
 
 ## Inspect a plan and measure a run
 
-`compiledGraph.inspect()` describes logical operations, their reads and writes, planned
-stages and selected output locations. `explain()` formats that plan for a log.
+`inspectCompiledGPUGraph(compiledGraph)` describes logical operations, their reads and writes, planned
+stages and selected output locations. `explainGPUGraph(plan)` formats that plan for a log.
 The plan assumes GPU inputs. A CPU vector supplied at execution can change the schedule.
 For caller-owned encoding, `execution.inspect()` on a prepared invocation adds resolved
 lowering decisions, command paths and memory estimates without submitting work.
 
 ```ts
+import {inspectCompiledGPUGraph, runGPUGraphWithReport, explainGPUGraph} from '@luma.gl/graph/api';
+
 const compiledGraph = graph.compile(device, {
   outputs: {result: {type: 'vector', format: 'float32'}},
   outputLocations: {result: 'cpu'}
 });
 try {
-  console.log(compiledGraph.explain());
-  const {outputs, report} = await compiledGraph.runWithReport({inputs: {values}});
+  console.log(explainGPUGraph(inspectCompiledGPUGraph(compiledGraph)));
+  const {outputs, report} = await runGPUGraphWithReport(compiledGraph, {inputs: {values}});
   console.log(outputs.result.length, report.stages, report.transfers);
 } finally {
   compiledGraph.destroy();
@@ -65,7 +67,7 @@ upload submission. See [stage boundaries](./data-flow.md#stage-boundaries) for e
  Inspect each stage's encoding statistics for actual
 node and pass counts. Memory estimates describe that stage's allocations and cannot be
 summed to obtain peak process memory. Elapsed time measures host time through return.
-Pass `{gpuTiming: true}` as the second argument to `runWithReport` to request timestamp
+Pass `{gpuTiming: true}` as the third argument to `runGPUGraphWithReport` to request timestamp
 queries where supported. This can separate passes and wait for GPU completion.
 Ordinary `run()` never requests profiling.
 
@@ -81,8 +83,8 @@ On both WebGL and WebGPU, a straight-line graph of built-in vector expressions c
 share identical private results with the same rounding mode. Selected results keep
 independent storage. The planner tries completing one output at a time and adopts
 that order only if it reduces the estimated peak scratch bytes per row. This estimate
-ignores invocation-specific row counts. Inspect `compiled.inspect().optimizations`
-or call `compiled.explain()` to see which decisions changed the plan.
+ignores invocation-specific row counts. Inspect `inspectCompiledGPUGraph(compiled).optimizations`
+or call `explainGPUGraph(inspectCompiledGPUGraph(compiled))` to see which decisions changed the plan.
 
 Other operations retain their order and protect every value in their access contracts.
 Control flow and custom lowerings disable this optimization. These decisions are
@@ -97,14 +99,16 @@ chunk. With fusion, one shader reads `values` and writes `result`. The intermedi
 no buffer. Selecting `middle` as another output restores the dispatch and storage boundary.
 
 ```ts
+import {inspectCompiledGPUGraph, runGPUGraphWithReport} from '@luma.gl/graph/api';
+
 const optimized = graph.compile(device, {
   outputs: ['result'],
   fuseExpressions: true,
   maxCachedExecutables: 2
 });
 try {
-  console.table(optimized.inspect().fusion);
-  const {outputs, report} = await optimized.runWithReport({inputs: {values}});
+  console.table(inspectCompiledGPUGraph(optimized).fusion);
+  const {outputs, report} = await runGPUGraphWithReport(optimized, {inputs: {values}});
   try {
     for (const stage of report.stages) {
       if (stage.location === 'gpu') {
@@ -164,7 +168,7 @@ in each stage's idle cache. For example, `{maxCachedExecutables: 4, maxCachedTra
 keeps up to four layouts within 64 MiB. A larger frame can still run. Its executable
 is released after use without evicting the smaller layouts. The byte limit defaults
 to unlimited and excludes active invocations, persistent instances, caller resources,
-pipelines and driver overhead. Inspect `compiled.inspect().cache?.transientBytes`
+pipelines and driver overhead. Inspect `inspectCompiledGPUGraph(compiled).cache?.transientBytes`
 to check the local idle estimate.
 
 Private texture outputs of copies and fullscreen draws now use the same command
@@ -175,12 +179,14 @@ On a cache hit, the executable still owns its scratch textures. Call `clearCache
 to release idle resources while keeping selected outputs alive.
 
 ```ts
+import {runGPUGraphWithReport} from '@luma.gl/graph/api';
+
 const compiledGraph = graph.compile(device, {
   outputs: {result: {type: 'vector', format: 'float32'}}
 });
 try {
   for (const values of batches) {
-    const {outputs, report} = await compiledGraph.runWithReport({inputs: {values}});
+    const {outputs, report} = await runGPUGraphWithReport(compiledGraph, {inputs: {values}});
     try {
       for (const stage of report.stages) {
         if (stage.location === 'gpu') {
@@ -203,7 +209,7 @@ Read `stage.cacheReason` for the matching rule or bypass reason. **bypass** mean
 `report.commandGraphCompilationCount` counts actual compilations across the entire run.
 A hit can reduce that count to zero while `report.submissionCount` remains one.
 
-`compiled.inspect().cache` reports the local idle cache capacity, idle layout count,
+`inspectCompiledGPUGraph(compiled).cache` reports the local idle cache capacity, idle layout count,
 physical transient bytes, cumulative hits, misses, bypasses and capacity evictions.
 Misses include layout changes. Clearing the cache releases idle storage and preserves
 counters. Active invocations and persistent instances own their storage separately.

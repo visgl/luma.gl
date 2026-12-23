@@ -7,6 +7,7 @@ import {
   log,
   picking,
   project32,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
@@ -564,10 +565,11 @@ export class ArrowPathLayer extends Layer<ArrowPathLayerProps> {
     return (this.state as ArrowPathLayerState | undefined)?.batches.map(batch => batch.model) ?? [];
   }
 
-  override draw({renderPass, context}: Parameters<Layer<ArrowPathLayerProps>['draw']>[0]): void {
+  override draw(options: LayerDrawOptions): void {
+    const {renderPass, context} = options;
     for (const {model} of this.getLayerState().batches) {
       if (model.device.type === 'webgpu') setDeckArrowViewport(model, context.viewport);
-      model.draw(renderPass);
+      model.draw(renderPass, this.getModelDrawOptions(model, options));
     }
   }
 

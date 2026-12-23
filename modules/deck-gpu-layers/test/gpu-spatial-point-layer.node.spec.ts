@@ -112,9 +112,9 @@ describe('GPUSpatialPointLayer rendering', () => {
     const renderPass = {} as RenderPass;
     const drawCommands = {draw: vi.fn()} as unknown as DrawCommandBuffer;
     const model = {
-      setInstanceCount: vi.fn(),
-      draw: vi.fn(() => true)
+      drawCommand: vi.fn(() => true)
     } as unknown as Model;
+    const modelDrawOptions = {renderPassParameters: {blendConstant: [1, 0, 0, 1]}};
     const styleUniforms = {write: vi.fn()} as unknown as Buffer;
     const viewport = {zoom: 15};
     const radiusScale = vi.fn(() => 2);
@@ -130,7 +130,11 @@ describe('GPUSpatialPointLayer rendering', () => {
     layer.state = {model, styleUniforms};
     Object.defineProperty(layer, 'context', {value: {viewport}});
 
-    layer.draw({renderPass, shaderModuleProps: {picking: {isActive: true}}});
+    layer.draw({
+      renderPass,
+      modelDrawOptions,
+      shaderModuleProps: {picking: {isActive: true}}
+    } as never);
 
     expect(styleUniforms.write).toHaveBeenCalledOnce();
     const style = vi.mocked(styleUniforms.write).mock.calls[0]![0] as Float32Array;
@@ -142,17 +146,21 @@ describe('GPUSpatialPointLayer rendering', () => {
     expect(Array.from(style.slice(4, 7))).toEqual([5, 0.75, 1]);
     expect(style[7]).toBeCloseTo(1.65);
     expect(radiusScale).toHaveBeenCalledWith(viewport);
-    expect(model.setInstanceCount).toHaveBeenCalledWith(0);
-    expect(model.draw).toHaveBeenCalledWith(renderPass);
-    expect(drawCommands.draw).toHaveBeenCalledWith(renderPass, 3);
+    // Deck.gl's draw options must cover the indirect record itself.
+    expect(model.drawCommand).toHaveBeenCalledWith(
+      renderPass,
+      drawCommands,
+      3,
+      expect.objectContaining(modelDrawOptions)
+    );
+    expect(drawCommands.draw).not.toHaveBeenCalled();
   });
 
   test('withholds staged and pipeline-blocked indirect draws', () => {
     const renderPass = {} as RenderPass;
     const drawCommands = {draw: vi.fn()} as unknown as DrawCommandBuffer;
     const model = {
-      setInstanceCount: vi.fn(),
-      draw: vi.fn(() => false)
+      drawCommand: vi.fn(() => false)
     } as unknown as Model;
     const styleUniforms = {write: vi.fn()} as unknown as Buffer;
     const stagedLayer = makeLayer({staged: true, drawCommands});
@@ -162,13 +170,12 @@ describe('GPUSpatialPointLayer rendering', () => {
       oldProps: {...stagedLayer.props, staged: false}
     } as never);
 
-    stagedLayer.draw({renderPass});
-    expect(model.draw).not.toHaveBeenCalled();
-    expect(drawCommands.draw).not.toHaveBeenCalled();
+    stagedLayer.draw({renderPass} as never);
+    expect(model.drawCommand).not.toHaveBeenCalled();
 
     stagedLayer.reveal();
-    stagedLayer.draw({renderPass});
-    expect(model.draw).toHaveBeenCalledOnce();
+    stagedLayer.draw({renderPass} as never);
+    expect(model.drawCommand).toHaveBeenCalledOnce();
     expect(drawCommands.draw).not.toHaveBeenCalled();
   });
 });

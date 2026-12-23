@@ -222,6 +222,7 @@ export default class GPUParquetConstellationAnimationLoopTemplate extends Animat
     const framebuffer = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return;
     scene.compiled.encode(device.commandEncoder, {parameters: {framebuffer}});
     this.firstFrameStatus = 'ready';
   }

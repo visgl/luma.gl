@@ -16,6 +16,7 @@ import type {RenderBundle} from './render-bundle';
 import type {RenderPipeline} from './render-pipeline';
 import type {TransformFeedback} from './transform-feedback';
 import type {VertexArray} from './vertex-array';
+import type {ResourceTable} from './resource-table';
 import type {TextureView} from './texture-view';
 
 /** Draw arguments consumed by the active state on a {@link RenderPass}. */
@@ -59,6 +60,8 @@ export type ClipDepthMode = 'negative-one-to-one' | 'zero-to-one';
  * Properties for a RenderPass instance is a required parameter to all draw calls.
  */
 export type RenderPassProps = DeviceResourceProps & {
+  /** Experimental WebGPU sampling table shared by draws in this pass. */
+  resourceTable?: ResourceTable | null;
   /** Framebuffer specifies which textures to render into. Default gets framebuffer from canvas context. */
   framebuffer?: Framebuffer | null;
   /** Optional single-sample targets receiving resolved multisampled color attachments. WebGPU only. */
@@ -197,6 +200,7 @@ export abstract class RenderPass extends DeviceResource<RenderPassProps> {
   /** Default properties for RenderPass */
   static override defaultProps: Required<RenderPassProps> = {
     ...DeviceResource.defaultProps,
+    resourceTable: null,
     framebuffer: null,
     resolveTargets: undefined!,
     parameters: undefined!,
