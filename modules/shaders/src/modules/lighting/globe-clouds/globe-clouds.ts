@@ -5,20 +5,34 @@
 import type {ShaderModule} from '../../../api/shader-module/shader-module';
 import {clouds} from '../clouds/clouds';
 
-export type GlobeCloudUniforms = {planetRadius: number};
+/** Uniform values for the {@link globeClouds} shader module. */
+export type GlobeCloudUniforms = {
+  /** Planet radius in metres; ray positions use this as unit length. */
+  planetRadius: number;
+  /** Night-side darkening strength, 0–1. 1 darkens by sun angle; 0 lights clouds as in full day. */
+  night: number;
+};
+/** Props for the {@link globeClouds} shader module; unset values keep their previous uniforms. */
 export type GlobeCloudProps = Partial<GlobeCloudUniforms>;
+
+/** Default uniform values for the {@link globeClouds} shader module. */
+const DEFAULT_UNIFORMS: GlobeCloudUniforms = {planetRadius: 6370972, night: 1};
 
 /** Spherical cloud shell using the existing cloud density, noise and sunlight model.
  * Camera and rays are globe-centered, with the planet's surface at unit radius.
  * The shared clouds uniforms retain metre/second units; sunDirection is globe-centered XYZ.
+ * `night` scales night-side darkening so callers can fade it out near the ground.
  */
 export const globeClouds = {
   name: 'globeClouds',
   dependencies: [clouds],
-  uniformTypes: {planetRadius: 'f32'},
-  defaultUniforms: {planetRadius: 6370972},
+  uniformTypes: {planetRadius: 'f32', night: 'f32'},
+  defaultUniforms: DEFAULT_UNIFORMS,
+  getUniforms(props = {}, previousUniforms = DEFAULT_UNIFORMS) {
+    return {...DEFAULT_UNIFORMS, ...previousUniforms, ...props};
+  },
   fs: /* glsl */ `
-layout(std140) uniform globeCloudsUniforms { float planetRadius; } globeClouds;
+layout(std140) uniform globeCloudsUniforms { float planetRadius; float night; } globeClouds;
 vec2 globeClouds_intersectSphere(vec3 camera, vec3 direction, float radius) {
   float projected = dot(camera, direction);
   float discriminant = projected * projected - dot(camera, camera) + radius * radius;
@@ -60,7 +74,9 @@ vec4 globeClouds_getColor(vec3 camera, vec3 direction) {
     vec3 position = camera + direction * (start + (float(sampleIndex) + jitter) * stepLength);
     float density = globeClouds_getDensity(position);
     float sunDensity = globeClouds_getDensity(position + sunlightDirection * clouds.thickness * 0.28 / globeClouds.planetRadius);
-    float daylight = smoothstep(-0.08, 0.18, dot(normalize(position), sunlightDirection));
+    float sunAngleDaylight = smoothstep(-0.08, 0.18, dot(normalize(position), sunlightDirection));
+    // mix(1.0, sunAngleDaylight, night), written so night = 1 returns sunAngleDaylight exactly.
+    float daylight = sunAngleDaylight * globeClouds.night + (1.0 - globeClouds.night);
     float alpha = 1.0 - exp(-density * clouds.density * stepLength * globeClouds.planetRadius);
     radiance += transmittance * alpha * clouds_getLighting(density * 0.25, sunDensity * 0.25, daylight, silver);
     transmittance *= 1.0 - alpha;
@@ -70,7 +86,7 @@ vec4 globeClouds_getColor(vec3 camera, vec3 direction) {
 }
 `,
   source: /* wgsl */ `
-struct globeCloudsUniforms { planetRadius: f32 };
+struct globeCloudsUniforms { planetRadius: f32, night: f32 };
 @group(3) @binding(auto) var<uniform> globeClouds: globeCloudsUniforms;
 fn globeClouds_intersectSphere(camera: vec3f, direction: vec3f, radius: f32) -> vec2f {
   let projected = dot(camera, direction);
@@ -112,7 +128,9 @@ fn globeClouds_getColor(camera: vec3f, direction: vec3f) -> vec4f {
     let position = camera + direction * (start + (f32(sampleIndex) + jitter) * stepLength);
     let density = globeClouds_getDensity(position);
     let sunDensity = globeClouds_getDensity(position + sunlightDirection * clouds.thickness * 0.28 / globeClouds.planetRadius);
-    let daylight = smoothstep(-0.08, 0.18, dot(normalize(position), sunlightDirection));
+    let sunAngleDaylight = smoothstep(-0.08, 0.18, dot(normalize(position), sunlightDirection));
+    // mix(1.0, sunAngleDaylight, night), written so night = 1 returns sunAngleDaylight exactly.
+    let daylight = sunAngleDaylight * globeClouds.night + (1.0 - globeClouds.night);
     let alpha = 1.0 - exp(-density * clouds.density * stepLength * globeClouds.planetRadius);
     radiance += transmittance * alpha * clouds_getLighting(density * 0.25, sunDensity * 0.25, daylight, silver);
     transmittance *= 1.0 - alpha;
