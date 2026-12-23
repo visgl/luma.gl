@@ -1742,7 +1742,12 @@ export class GPUVectorModel extends Resource {
     if (update) {
       let pipeline: RenderPipeline;
       try {
-        pipeline = this.pipelineFactory.createRenderPipeline(update.props);
+        // A model often replaces its pipeline before the first draw: the vertex buffers, the
+        // attachment formats and the parameters of the draw come later. Compile only what draws.
+        pipeline = this.pipelineFactory.createRenderPipeline({
+          ...update.props,
+          _compileOnUse: true
+        });
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'pipeline creation failed';
