@@ -44,6 +44,18 @@ export type UniformStoreBlocks<TPropGroups extends Record<string, Record<string,
  */
 const minUniformBufferSize = 1024;
 
+/** Shader block layout rules of a uniform buffer. */
+type UniformBufferLayoutType = NonNullable<UniformStoreBlockDefinition['layout']>;
+
+/**
+ * Layouts by the uniform types of a shader module and by layout rules. Each model makes a uniform
+ * store for the same few modules. The layouts are shared and must not be changed.
+ */
+const SHADER_BLOCK_LAYOUTS = new WeakMap<
+  Record<string, CompositeShaderType>,
+  Partial<Record<UniformBufferLayoutType, ShaderBlockLayout>>
+>();
+
 /**
  * A uniform store holds a uniform values for one or more uniform blocks,
  * - It can generate binary data for any uniform buffer
@@ -79,9 +91,10 @@ export class UniformStore<
       const uniformBufferName = bufferName as keyof TPropGroups;
 
       // Create a layout object to help us generate correctly formatted binary uniform buffers
-      const shaderBlockLayout = makeShaderBlockLayout(block.uniformTypes ?? {}, {
-        layout: block.layout ?? getDefaultUniformBufferLayout(device)
-      });
+      const shaderBlockLayout = getShaderBlockLayout(
+        block.uniformTypes ?? {},
+        block.layout ?? getDefaultUniformBufferLayout(device)
+      );
       const shaderBlockWriter = new ShaderBlockWriter(shaderBlockLayout);
       this.shaderBlockLayouts.set(uniformBufferName, shaderBlockLayout);
       this.shaderBlockWriters.set(uniformBufferName, shaderBlockWriter);
@@ -227,6 +240,20 @@ export class UniformStore<
     }
     return reason;
   }
+}
+
+/** Returns the layout of a uniform block, and computes it once per uniform types object. */
+function getShaderBlockLayout(
+  uniformTypes: Record<string, CompositeShaderType>,
+  layout: UniformBufferLayoutType
+): ShaderBlockLayout {
+  let layouts = SHADER_BLOCK_LAYOUTS.get(uniformTypes);
+  if (!layouts) {
+    layouts = {};
+    SHADER_BLOCK_LAYOUTS.set(uniformTypes, layouts);
+  }
+  layouts[layout] ??= makeShaderBlockLayout(uniformTypes, {layout});
+  return layouts[layout];
 }
 
 /**
