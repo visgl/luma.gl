@@ -1,5 +1,30 @@
 # Upgrading
 
+## Drawing buffer size fields
+
+`CanvasContext` and `PresentationContext` expose `drawingBufferWidth` and `drawingBufferHeight` as accessors. Reading them returns the same value as `getDrawingBufferSize()`.
+
+Since v10.0.6, assigning them requests a resize. Before, assigning one changed what `getDrawingBufferSize()` reported without resizing the canvas. Code that wrote to these fields to track a size it applied elsewhere should stop writing to them. Code that wanted a resize can call `setDrawingBufferSize(width, height)`, which sets both dimensions at once.
+
+## AnimationLoop mouse tracking
+
+`AnimationLoop` no longer installs canvas mouse listeners or supplies the experimental
+`AnimationProps._mousePosition` field. For hover picking, listen for `mousemove` on
+the canvas and store `[event.offsetX, event.offsetY]` in CSS pixels. Clear the position
+on `mouseleave` and remove both listeners when the application finalizes.
+See [CanvasMouseTracker](https://github.com/visgl/luma.gl/blob/master/examples/canvas-mouse-tracker.ts)
+for an example.
+
+## Device feature exclusions
+
+Replace `_disabledFeatures: {subgroups: true}` with `disabledFeatures: ['subgroups']`.
+Omit entries previously set to `false`. If you construct `DeviceFeatures` directly, its second
+argument now takes a list of names as well.
+
+Rename `compilation-status-async-webgl` to `parallel-shader-compile-webgl` in feature checks.
+WebGL now polls by default during async pipeline creation when the extension is available.
+To retain synchronous status checks, set `disabledFeatures: ['parallel-shader-compile-webgl']`.
+
 ## Float texture capabilities
 
 Remove checks for `float16-filterable-webgl`. WebGL 2 and WebGPU both support linear filtering of 16-bit float textures.
@@ -201,6 +226,12 @@ Import splat training from `@luma.gl/engine/splats/training` and its COLMAP adap
 ## Upgrading to v10.0
 
 Update the luma.gl packages together and regenerate your lockfile. Most v9 applications should start with their imports.
+
+### Move shader module injections to plugins
+
+Move code from `ShaderModule.inject` to `ShaderPlugin.injections`. GLSL and WGSL assembly
+now report the first module that still uses the removed field, including nested dependencies.
+The assembler's top-level `inject` option is unchanged.
 
 ### Update texture transforms
 

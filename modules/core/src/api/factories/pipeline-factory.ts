@@ -110,31 +110,23 @@ export class PipelineFactory {
     if (!this.device.props._cachePipelines) {
       return this.device.createRenderPipeline(props);
     }
-    return this._createCachedRenderPipeline(props, this._hashRenderPipeline(props), cachedProps =>
-      this.device.createRenderPipeline(cachedProps)
-    );
-  }
 
-  /**
-   * Returns a render pipeline at once, without waiting for the backend compilation.
-   *
-   * On WebGPU, the pipeline compiles with `createRenderPipelineAsync()`. Until
-   * `pipeline._compilation` settles, the pipeline has no native handle and draws must skip it.
-   * Deferred pipelines use their own cache entries, so synchronous callers never receive a
-   * pipeline that is still compiling. Other backends return `createRenderPipeline()`.
-   */
-  createDeferredRenderPipeline(props: RenderPipelineProps): RenderPipeline {
-    if (this.device.type !== 'webgpu') {
-      return this.createRenderPipeline(props);
+    const cache = this._renderPipelineCache;
+    const hash = this._hashRenderPipeline(props);
+
+    const existing = cache[hash];
+    let pipeline: RenderPipeline = existing?.resource;
+    if (!pipeline) {
+      pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
+      pipeline.hash = hash;
+      cache[hash] = {resource: pipeline, useCount: 1};
+    } else {
+      existing.useCount++;
     }
-    if (!this.device.props._cachePipelines) {
-      return this.device._createRenderPipelineDeferred(props);
+    if (this.device.props.debugFactories) {
+      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
     }
-    return this._createCachedRenderPipeline(
-      props,
-      `deferred/${this._hashRenderPipeline(props)}`,
-      cachedProps => this.device._createRenderPipelineDeferred(cachedProps)
-    );
+    return pipeline;
   }
 
   /**
@@ -148,12 +140,29 @@ export class PipelineFactory {
     }
 
     const hash = this._hashRenderPipeline(props);
-    return await this._createPipelineAsync(
+    const pipeline = await this._createPipelineAsync(
       this._renderPipelineCache,
       this._pendingRenderPipelineCache,
       hash,
-      () => this.device.createRenderPipelineAsync(this._getCachedRenderPipelineProps(props))
+      async () => {
+        const cachedProps = this._getCachedRenderPipelineProps(props);
+        try {
+          return await this.device.createRenderPipelineAsync(cachedProps);
+        } catch (error) {
+          if (cachedProps._sharedRenderPipeline) {
+            this._releaseSharedProgram(cachedProps._sharedRenderPipeline);
+          }
+          throw error;
+        }
+      }
     );
+    // A synchronous caller can cache a failed wrapper before or during this request.
+    const error = pipeline.sharedRenderPipeline?.linkError;
+    if (error) {
+      this.release(pipeline);
+      throw error;
+    }
+    return pipeline;
   }
 
   /** Return a ComputePipeline matching supplied props. Reuses an equivalent pipeline if already created. */
@@ -167,7 +176,8 @@ export class PipelineFactory {
     const cache = this._computePipelineCache;
     const hash = this._hashComputePipeline(allProps);
 
-    let pipeline: ComputePipeline = cache[hash]?.resource;
+    const existing = cache[hash];
+    let pipeline: ComputePipeline = existing?.resource;
     if (!pipeline) {
       pipeline = this.device.createComputePipeline({
         ...allProps,
@@ -175,19 +185,12 @@ export class PipelineFactory {
       });
       pipeline.hash = hash;
       cache[hash] = {resource: pipeline, useCount: 1};
-      if (this.device.props.debugFactories) {
-        log.log(3, `${this}: ${pipeline} created, count=${cache[hash].useCount}`)();
-      }
     } else {
-      cache[hash].useCount++;
-      if (this.device.props.debugFactories) {
-        log.log(
-          3,
-          `${this}: ${cache[hash].resource} reused, count=${cache[hash].useCount}, (id=${props.id})`
-        )();
-      }
+      existing.useCount++;
     }
-
+    if (this.device.props.debugFactories) {
+      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
+    }
     return pipeline;
   }
 
@@ -222,19 +225,20 @@ export class PipelineFactory {
     }
 
     const cache = this._getCache(pipeline);
-    const hash = pipeline.hash;
-
-    cache[hash].useCount--;
-    if (cache[hash].useCount === 0) {
-      this._destroyPipeline(pipeline);
-      if (this.device.props.debugFactories) {
-        log.log(3, `${this}: ${pipeline} released and destroyed`)();
+    const item = cache[pipeline.hash];
+    item.useCount--;
+    if (item.useCount === 0 && this.device.props._destroyPipelines) {
+      delete cache[pipeline.hash];
+      pipeline.destroy();
+      if (pipeline instanceof RenderPipeline) {
+        this.releaseSharedRenderPipeline(pipeline);
       }
-    } else if (cache[hash].useCount < 0) {
+    } else if (item.useCount < 0) {
       log.error(`${this}: ${pipeline} released, useCount < 0, resetting`)();
-      cache[hash].useCount = 0;
-    } else if (this.device.props.debugFactories) {
-      log.log(3, `${this}: ${pipeline} released, count=${cache[hash].useCount}`)();
+      item.useCount = 0;
+    }
+    if (this.device.props.debugFactories) {
+      log.log(3, `${this}: ${pipeline} released, count=${item.useCount}`)();
     }
   }
 
@@ -255,7 +259,12 @@ export class PipelineFactory {
       return;
     }
 
-    const sharedPipelineHash = this._hashSharedRenderPipeline(pipeline.sharedRenderPipeline.props);
+    this._releaseSharedProgram(pipeline.sharedRenderPipeline);
+  }
+
+  /** Drop one factory reference after wrapper disposal or failed creation, destroying the last one. */
+  private _releaseSharedProgram(program: SharedRenderPipeline): void {
+    const sharedPipelineHash = this._hashSharedRenderPipeline(program.props);
     const sharedCacheItem = this._sharedRenderPipelineCache[sharedPipelineHash];
     if (!sharedCacheItem) {
       return;
@@ -270,32 +279,16 @@ export class PipelineFactory {
 
   // PRIVATE
 
-  private _createCachedRenderPipeline(
-    props: RenderPipelineProps,
-    hash: string,
-    create: (cachedProps: RenderPipelineProps) => RenderPipeline
-  ): RenderPipeline {
-    const cache = this._renderPipelineCache;
-    let pipeline: RenderPipeline = cache[hash]?.resource;
-    if (!pipeline) {
-      pipeline = create(this._getCachedRenderPipelineProps(props));
-      pipeline.hash = hash;
-      cache[hash] = {resource: pipeline, useCount: 1};
-      if (this.device.props.debugFactories) {
-        log.log(3, `${this}: ${pipeline} created, count=${cache[hash].useCount}`)();
-      }
-    } else {
-      cache[hash].useCount++;
-      if (this.device.props.debugFactories) {
-        log.log(
-          3,
-          `${this}: ${cache[hash].resource} reused, count=${cache[hash].useCount}, (id=${props.id})`
-        )();
-      }
-    }
-    return pipeline;
+  /** Log acquisition and the updated reference count for a created or reused pipeline. */
+  private _logPipeline(
+    pipeline: RenderPipeline | ComputePipeline,
+    count: number,
+    reused: boolean
+  ): void {
+    log.log(3, `${this}: ${pipeline} ${reused ? 'reused' : 'created'}, count=${count}`)();
   }
 
+  /** Share pending work and reconcile a synchronous cache entry created during compilation. */
   private async _createPipelineAsync<ResourceT extends RenderPipeline | ComputePipeline>(
     cache: Record<string, CacheItem<ResourceT>>,
     pendingCache: Record<string, PendingCacheItem<ResourceT>>,
@@ -338,40 +331,13 @@ export class PipelineFactory {
     return await item.promise;
   }
 
-  /** Destroy a cached pipeline, removing it from the cache if configured to do so. */
-  private _destroyPipeline(pipeline: RenderPipeline | ComputePipeline): boolean {
-    const cache = this._getCache(pipeline);
-
-    if (!this.device.props._destroyPipelines) {
-      return false;
-    }
-
-    delete cache[pipeline.hash];
-    pipeline.destroy();
-    if (pipeline instanceof RenderPipeline) {
-      this.releaseSharedRenderPipeline(pipeline);
-    }
-    return true;
-  }
-
-  /** Get the appropriate cache for the type of pipeline */
+  /** Return the owning cache only if the wrapper still matches its entry. */
   private _getCache(
     pipeline: RenderPipeline | ComputePipeline
   ): Record<string, CacheItem<RenderPipeline>> | Record<string, CacheItem<ComputePipeline>> {
-    let cache:
-      | Record<string, CacheItem<RenderPipeline>>
-      | Record<string, CacheItem<ComputePipeline>>
-      | undefined;
-    if (pipeline instanceof ComputePipeline) {
-      cache = this._computePipelineCache;
-    }
-    if (pipeline instanceof RenderPipeline) {
-      cache = this._renderPipelineCache;
-    }
-    if (!cache) {
-      throw new Error(`${this}`);
-    }
-    if (!cache[pipeline.hash]) {
+    const cache =
+      pipeline instanceof ComputePipeline ? this._computePipelineCache : this._renderPipelineCache;
+    if (cache[pipeline.hash]?.resource !== pipeline) {
       throw new Error(`${this}: ${pipeline} matched incorrect entry`);
     }
     return cache;

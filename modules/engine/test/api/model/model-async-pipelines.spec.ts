@@ -46,17 +46,20 @@ it('Model skips draws until its async WebGPU pipeline is ready, then draws', asy
     vertexCount: 1
   });
   try {
-    expect(model.pipeline._compilation, 'pipeline compiles in the background').toBeTruthy();
-
+    const createRenderPipelineAsync = vi.spyOn(device.handle, 'createRenderPipelineAsync');
     const firstPass = device.beginRenderPass({framebuffer: target.framebuffer});
     expect(model.draw(firstPass), 'no draw with a pending pipeline').toBe(false);
     firstPass.end();
     expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
     // The draw can replace the pipeline to match the attachment formats of the pass.
     const pendingPipeline = model.pipeline;
-    expect(pendingPipeline._compilation).toBeTruthy();
-
-    await model.pipeline._compilation;
+    expect(pendingPipeline.isPending).toBe(true);
+    await pendingPipeline._compileAsync!();
+    expect(
+      createRenderPipelineAsync,
+      'only the pipeline that draws compiles'
+    ).toHaveBeenCalledOnce();
+    createRenderPipelineAsync.mockRestore();
     expect(model.pipeline).toBe(pendingPipeline);
     expect(model.pipeline.linkStatus).toBe('success');
     expect(model.needsRedraw(), 'the model requests a redraw when ready').toBe(
@@ -105,17 +108,9 @@ it('Model skips draws while an async WebGPU draw-parameter variant compiles', as
   };
   try {
     expect(drawVariant()).toBe(false);
-    await model.pipeline._compilation;
-    model.needsRedraw();
-    // The base pipeline is ready, but the variant can still compile.
-    let drawCount = 0;
-    for (let attempt = 0; attempt < 100 && !drawVariant(); attempt++) {
-      expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
-      await new Promise(resolve => setTimeout(resolve, 10));
-      drawCount++;
-    }
+    expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
+    await vi.waitFor(() => expect(model.needsRedraw()).toBe('render pipeline ready'));
     expect(drawVariant(), 'the cached variant draws when it is ready').toBe(true);
-    expect(drawCount).toBeLessThan(100);
     device.submit();
     expect(createRenderPipeline, 'no synchronous native pipeline creation').not.toHaveBeenCalled();
     expect(reportedErrors.mock.calls.map(([error]) => error.message)).toEqual([]);
@@ -148,7 +143,7 @@ it('Model reports async WebGPU pipeline errors and stops drawing', async () => {
     firstPass.end();
     expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
     const pipeline: RenderPipeline = model.pipeline;
-    await pipeline._compilation;
+    await pipeline._compileAsync!();
 
     expect(pipeline.linkStatus).toBe('error');
     expect(reportedErrors.mock.calls.map(([error]) => error.message)).toEqual([
@@ -186,7 +181,8 @@ it('Model drops an async WebGPU pipeline that finishes after the model is destro
       vertexCount: 1
     });
     const pipeline = model.pipeline;
-    const compilation = pipeline._compilation;
+    const compilation = pipeline._compileAsync!();
+    expect(compilation).toBeTruthy();
     model.destroy();
     await compilation;
     expect(pipeline.destroyed).toBe(true);
@@ -195,6 +191,35 @@ it('Model drops an async WebGPU pipeline that finishes after the model is destro
     expect(onRenderPipelineReady).not.toHaveBeenCalledWith(pipeline);
   } finally {
     restoreProps();
+  }
+});
+
+it('A use that needs an async WebGPU pipeline at once compiles it synchronously', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const onRenderPipelineReady = vi.fn();
+  const restoreProps = setDeviceProps(device, {
+    _asyncRenderPipelines: true,
+    _onRenderPipelineReady: onRenderPipelineReady
+  });
+  const model = new Model(device, {
+    id: 'model-async-pipeline-handle-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  try {
+    const {pipeline} = model;
+    const compilation = pipeline._compileAsync!();
+    const handle = pipeline.handle;
+    expect(handle).toBeTruthy();
+    await compilation;
+    expect(pipeline.handle, 'the later result does not replace the pipeline').toBe(handle);
+    expect(onRenderPipelineReady).not.toHaveBeenCalledWith(pipeline);
+    await vi.waitFor(() => expect(pipeline.linkStatus).toBe('success'));
+  } finally {
+    restoreProps();
+    model.destroy();
   }
 });
 
@@ -214,7 +239,7 @@ void main() { fragmentColor = vec4(1.0); }`,
     vertexCount: 1
   });
   try {
-    expect(model.pipeline._compilation).toBe(null);
+    expect(model.pipeline._compileAsync).toBe(undefined);
     const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
     expect(model.draw(renderPass)).toBe(true);
     renderPass.end();

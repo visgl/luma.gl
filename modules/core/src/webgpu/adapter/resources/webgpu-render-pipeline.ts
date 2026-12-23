@@ -35,56 +35,31 @@ export class WebGPURenderPipeline extends RenderPipeline {
     // The deferred constructor always creates the descriptor.
     const descriptor = pipeline.descriptor!;
     try {
-      pipeline.handle = await device.handle.createRenderPipelineAsync(descriptor);
+      pipeline._handle = await device.handle.createRenderPipelineAsync(descriptor);
     } catch (error) {
       pipeline.linkStatus = 'error';
       pipeline.destroy();
       throw error;
     }
-    pipeline.handle.label = pipeline.props.id;
+    pipeline._handle.label = pipeline.props.id;
     pipeline.linkStatus = 'success';
     return pipeline;
   }
 
-  /**
-   * Returns a pipeline at once and compiles the native pipeline with
-   * `createRenderPipelineAsync()`. The handle is set when `_compilation` settles.
-   */
-  static createDeferred(device: WebGPUDevice, props: RenderPipelineProps): WebGPURenderPipeline {
-    if (props.handle) {
-      return new WebGPURenderPipeline(device, props);
-    }
-    const pipeline = new WebGPURenderPipeline(device, props, true);
-    // The deferred constructor always creates the descriptor.
-    const descriptor = pipeline.descriptor!;
-    pipeline._compilation = device.handle.createRenderPipelineAsync(descriptor).then(
-      handle => {
-        pipeline._compilation = null;
-        if (pipeline.destroyed) {
-          return;
-        }
-        handle.label = pipeline.props.id;
-        pipeline.handle = handle;
-        pipeline.linkStatus = 'success';
-        device.props._onRenderPipelineReady?.(pipeline);
-      },
-      (error: Error) => {
-        pipeline._compilation = null;
-        pipeline.linkStatus = 'error';
-        if (!pipeline.destroyed) {
-          device.reportError(
-            new Error(`${pipeline} creation failed:\n"${error.message}"`),
-            pipeline
-          )();
-          device.debug();
-        }
-      }
-    );
-    return pipeline;
-  }
-
   readonly device: WebGPUDevice;
-  handle!: GPURenderPipeline;
+  /** The native pipeline. The first read compiles it if `_compileOnUse` is set. */
+  get handle(): GPURenderPipeline {
+    // A caller that needs the handle now cannot wait for a compilation in the background.
+    if (this._isCompileDeferred || (this._compilation && !this._handle)) {
+      this._compile();
+    }
+    return this._handle!;
+  }
+  private _handle: GPURenderPipeline | null = null;
+  /** Whether the first use of this pipeline, or the first read of its status, must compile it. */
+  private _isCompileDeferred = false;
+  /** Settles when the compilation in the background ends */
+  private _compilation: Promise<void> | null = null;
   readonly descriptor: GPURenderPipelineDescriptor | null;
 
   readonly vs: WebGPUShader;
@@ -98,6 +73,20 @@ export class WebGPURenderPipeline extends RenderPipeline {
     return 'WebGPURenderPipeline';
   }
 
+  override get linkStatus() {
+    if (this._isCompileDeferred) {
+      if (this.device.props._asyncRenderPipelines) {
+        this._compileAsync();
+      } else {
+        this._compile();
+      }
+    }
+    return this._linkStatus;
+  }
+  override set linkStatus(status) {
+    this._linkStatus = status;
+  }
+
   constructor(device: WebGPUDevice, props: RenderPipelineProps, deferPipelineCreation = false) {
     super(device, props);
     this.device = device;
@@ -109,40 +98,27 @@ export class WebGPURenderPipeline extends RenderPipeline {
       assert(inferredShaderLayout);
       this.shaderLayout = inferredShaderLayout;
     }
-    this.handle = this.props.handle as GPURenderPipeline;
+    this._handle = (this.props.handle as GPURenderPipeline) || null;
     let descriptor: GPURenderPipelineDescriptor | null = null;
-    let validationPromise: Promise<void> | null = null;
-    if (!this.handle) {
+    if (!this._handle) {
       descriptor = this._getRenderPipelineDescriptor();
       log.groupCollapsed(1, `new WebGPURenderPipeline(${this.id})`)();
       if (log.level >= 1) {
         log.probe(1, JSON.stringify(descriptor, null, 2))();
       }
       log.groupEnd(1)();
-
-      if (!deferPipelineCreation) {
-        this.device.pushErrorScope('validation');
-        this.handle = this.device.handle.createRenderPipeline(descriptor);
-        validationPromise = this.device.popErrorScope((error: GPUError) => {
-          this.linkStatus = 'error';
-          this.device.reportError(
-            new Error(`${this} creation failed:\n"${error.message}"`),
-            this
-          )();
-          this.device.debug();
-        });
-      }
     }
     this.descriptor = descriptor;
-    if (this.handle) {
-      this.handle.label = this.props.id;
-    }
-    this.linkStatus = validationPromise || deferPipelineCreation ? 'pending' : 'success';
-    validationPromise?.then(() => {
-      if (this.linkStatus !== 'error') {
-        this.linkStatus = 'success';
+    if (this._handle) {
+      this._handle.label = this.props.id;
+      this.linkStatus = 'success';
+    } else if (!deferPipelineCreation) {
+      if (this.props._compileOnUse) {
+        this._isCompileDeferred = true;
+      } else {
+        this._compile();
       }
-    });
+    }
 
     // Note: Often the same shader in WebGPU
     this.vs = props.vs as WebGPUShader;
@@ -154,8 +130,59 @@ export class WebGPURenderPipeline extends RenderPipeline {
 
   protected override destroyHandle(): void {
     // WebGPURenderPipeline has no destroy method.
-    // @ts-expect-error
-    this.handle = null;
+    this._handle = null;
+    this._isCompileDeferred = false;
+    this._compilation = null;
+  }
+
+  override _compileAsync(): Promise<void> | null {
+    if (this._isCompileDeferred) {
+      this._isCompileDeferred = false;
+      this._compilation = this.device.handle.createRenderPipelineAsync(this.descriptor!).then(
+        handle => {
+          // `destroy()` or a synchronous use can come before the result.
+          if (this._endCompilation()) {
+            this._handle = handle;
+            this._handle.label = this.props.id;
+            this.linkStatus = 'success';
+            this.device.props._onRenderPipelineReady?.(this);
+          }
+        },
+        (error: Error) => {
+          if (this._endCompilation()) {
+            this._reportCompileError(error);
+          }
+        }
+      );
+    }
+    return this._compilation;
+  }
+
+  /** Returns whether this pipeline still needs the result of the compilation in the background. */
+  private _endCompilation(): boolean {
+    this._compilation = null;
+    return !this._handle && !this.destroyed;
+  }
+
+  private _compile(): void {
+    this._isCompileDeferred = false;
+    this.device.pushErrorScope('validation');
+    this._handle = this.device.handle.createRenderPipeline(this.descriptor!);
+    this._handle.label = this.props.id;
+    const validationPromise = this.device.popErrorScope((error: GPUError) =>
+      this._reportCompileError(error)
+    );
+    validationPromise.then(() => {
+      if (this._linkStatus !== 'error') {
+        this.linkStatus = 'success';
+      }
+    });
+  }
+
+  private _reportCompileError(error: {message: string}): void {
+    this.linkStatus = 'error';
+    this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
+    this.device.debug();
   }
 
   /** @deprecated Set bindings on RenderPass instead. Will be removed in the next major release. */

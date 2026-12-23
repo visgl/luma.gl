@@ -24,6 +24,8 @@ import {DeviceResource, DeviceResourceProps} from './device-resource';
 import {VertexArray} from './vertex-array';
 import {TransformFeedback} from './transform-feedback';
 
+type PipelineStatus = 'pending' | 'success' | 'error';
+
 export type RenderPipelineProps = DeviceResourceProps & {
   // Shaders and shader layout
 
@@ -71,6 +73,12 @@ export type RenderPipelineProps = DeviceResourceProps & {
 
   /** @internal Host-side layouts for shader-module GLSL uniform blocks. */
   _uniformBlockLayouts?: UniformBlockLayout[];
+
+  /**
+   * @internal Compile when the pipeline is first used or its status is first read, not at creation.
+   * WebGPU only.
+   */
+  _compileOnUse?: boolean;
 
   /** @deprecated Set bindings on RenderPass instead. Will be removed in the next major release. */
   bindings?: Bindings;
@@ -134,33 +142,42 @@ export abstract class RenderPipeline extends DeviceResource<RenderPipelineProps>
   /** Buffer map describing buffer interleaving etc */
   readonly bufferLayout: BufferLayout[];
   /** The linking status of the pipeline. 'pending' if linking is asynchronous, and on production */
-  linkStatus: 'pending' | 'success' | 'error' = 'pending';
+  get linkStatus(): PipelineStatus {
+    return this._linkStatus;
+  }
+  set linkStatus(status: PipelineStatus) {
+    this._linkStatus = status;
+  }
+  /** The linking status, without the compilation that a read of `linkStatus` can start */
+  protected _linkStatus: PipelineStatus = 'pending';
   /** The hash of the pipeline */
   hash: string = '';
   /** Optional shared backend implementation */
   sharedRenderPipeline: SharedRenderPipeline | null = null;
+
   /**
-   * Settles when a deferred backend compilation finishes. `null` when the pipeline can be used.
-   * Draws must skip a pipeline while this is set.
+   * Compiles a pipeline that waits for its first use in the background. Returns a promise that
+   * settles when the compilation ends, or `null` when none runs. Draws must skip the pipeline
+   * until then. WebGPU only.
    * @internal
    */
-  _compilation: Promise<void> | null = null;
+  _compileAsync?(): Promise<void> | null;
 
   /** Whether shader or pipeline compilation/linking is still in progress */
   get isPending(): boolean {
-    return (
-      this.linkStatus === 'pending' ||
-      this.vs.compilationStatus === 'pending' ||
-      this.fs?.compilationStatus === 'pending'
-    );
+    return this._hasStatus(this.linkStatus, 'pending');
   }
 
   /** Whether shader or pipeline compilation/linking has failed */
   get isErrored(): boolean {
+    return this._hasStatus(this._linkStatus, 'error');
+  }
+
+  private _hasStatus(linkStatus: PipelineStatus, status: PipelineStatus): boolean {
     return (
-      this.linkStatus === 'error' ||
-      this.vs.compilationStatus === 'error' ||
-      this.fs?.compilationStatus === 'error'
+      linkStatus === status ||
+      this.vs.compilationStatus === status ||
+      this.fs?.compilationStatus === status
     );
   }
 
@@ -235,6 +252,7 @@ export abstract class RenderPipeline extends DeviceResource<RenderPipelineProps>
     disableWarnings: false,
     _sharedRenderPipeline: undefined!,
     _uniformBlockLayouts: [],
+    _compileOnUse: false,
     bindings: undefined!,
     bindGroups: undefined!
   };

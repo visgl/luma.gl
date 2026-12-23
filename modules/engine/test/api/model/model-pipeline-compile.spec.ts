@@ -1,0 +1,170 @@
+// luma.gl
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
+
+import {expect, it, vi} from 'vitest';
+import {Buffer, Texture} from '@luma.gl/core/api';
+import {Model} from '@luma.gl/engine/api';
+import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
+
+/** Draws one point at the center of clip space. Each test has its own source, so its own pipelines. */
+const getSource = (red: number) => /* WGSL */ `
+@vertex fn vertexMain() -> @builtin(position) vec4<f32> {
+  return vec4<f32>(0.0, 0.0, 0.5, 1.0);
+}
+
+@fragment fn fragmentMain() -> @location(0) vec4<f32> {
+  return vec4<f32>(${red.toFixed(4)}, 0.0, 0.0, 1.0);
+}
+`;
+
+async function setup(red: number) {
+  const device = await getWebGPUTestDevice();
+  if (!device) return null;
+  const compile = vi.spyOn(device.handle, 'createRenderPipeline');
+  const reportError = vi.spyOn(device, 'reportError');
+  const model = new Model(device, {
+    id: 'model-pipeline-compile-test',
+    source: getSource(red),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  return {
+    device,
+    model,
+    compile,
+    getErrors: () => reportError.mock.calls.map(([error]) => error.message),
+    restore: () => {
+      model.destroy();
+      compile.mockRestore();
+      reportError.mockRestore();
+    }
+  };
+}
+
+it('Model compiles only the pipeline that draws on WebGPU', async () => {
+  const context = await setup(1);
+  if (!context) return;
+  const {device, model, compile, getErrors, restore} = context;
+  const texture = device.createTexture({
+    width: 1,
+    height: 1,
+    format: 'rgba8unorm',
+    usage: Texture.RENDER_ATTACHMENT | Texture.COPY_SRC
+  });
+  const framebuffer = device.createFramebuffer({
+    width: 1,
+    height: 1,
+    colorAttachments: [texture],
+    depthStencilAttachment: 'depth24plus'
+  });
+  try {
+    expect(compile, 'the constructor does not know the attachments').not.toHaveBeenCalled();
+
+    // The pass sets the attachment formats, and the draw sets the parameters.
+    for (let frame = 0; frame < 2; frame++) {
+      const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
+      expect(
+        model.draw(renderPass, {
+          pipelineParameters: {depthCompare: 'always', depthWriteEnabled: false}
+        })
+      ).toBe(true);
+      renderPass.end();
+      device.submit();
+    }
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compile.mock.calls[0][0].depthStencil).toMatchObject({
+      format: 'depth24plus',
+      depthCompare: 'always'
+    });
+
+    const layout = texture.computeMemoryLayout({width: 1, height: 1});
+    const buffer = device.createBuffer({
+      byteLength: layout.byteLength,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+    texture.readBuffer({width: 1, height: 1}, buffer);
+    expect((await buffer.readAsync(0, layout.byteLength))[0]).toBe(255);
+    buffer.destroy();
+    expect(getErrors()).toEqual([]);
+  } finally {
+    restore();
+    framebuffer.destroy();
+    texture.destroy();
+  }
+});
+
+it('A read of the pipeline status compiles the pipeline of a Model on WebGPU', async () => {
+  const context = await setup(0.5);
+  if (!context) return;
+  const {model, compile, getErrors, restore} = context;
+  try {
+    expect(model.pipeline.isErrored).toBe(false);
+    expect(compile, 'no error is known before the compilation').not.toHaveBeenCalled();
+
+    expect(model.pipeline.isPending).toBe(true);
+    expect(model.pipeline.linkStatus).toBe('pending');
+    expect(compile).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(model.pipeline.linkStatus).toBe('success'));
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(getErrors()).toEqual([]);
+  } finally {
+    restore();
+  }
+});
+
+it('Model.createAsync compiles a cached pipeline that another Model did not draw with', async () => {
+  const context = await setup(0.125);
+  if (!context) return;
+  const {device, model, compile, restore} = context;
+  let asyncModel: Model | undefined;
+  try {
+    expect(compile).not.toHaveBeenCalled();
+    asyncModel = await Model.createAsync(device, {
+      id: 'model-pipeline-compile-async-test',
+      source: getSource(0.125),
+      topology: 'point-list',
+      vertexCount: 1
+    });
+    expect(asyncModel.pipeline, 'the models share the cached pipeline').toBe(model.pipeline);
+    expect(compile).toHaveBeenCalledTimes(1);
+  } finally {
+    asyncModel?.destroy();
+    restore();
+  }
+});
+
+it('A destroyed pipeline does not compile on WebGPU', async () => {
+  const context = await setup(0.25);
+  if (!context) return;
+  const {model, compile, restore} = context;
+  try {
+    const {pipeline} = model;
+    pipeline.destroy();
+    expect(pipeline.handle).toBe(null);
+    expect(pipeline.linkStatus).toBe('pending');
+    expect(compile).not.toHaveBeenCalled();
+  } finally {
+    restore();
+  }
+});
+
+it('device.createRenderPipeline compiles at once on WebGPU', async () => {
+  const context = await setup(0.75);
+  if (!context) return;
+  const {device, compile, restore} = context;
+  const shader = device.createShader({source: getSource(0.75)});
+  try {
+    const pipeline = device.createRenderPipeline({
+      vs: shader,
+      fs: shader,
+      topology: 'point-list',
+      shaderLayout: {attributes: [], bindings: []}
+    });
+    expect(compile).toHaveBeenCalledTimes(1);
+    pipeline.destroy();
+  } finally {
+    restore();
+    shader.destroy();
+  }
+});

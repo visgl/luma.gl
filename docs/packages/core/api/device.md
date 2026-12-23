@@ -98,6 +98,7 @@ Specifies props to use when luma creates the device.
 | `powerPreference?: string` | `'default'` | `'default' \| 'high-performance' \| 'low-power'` for WebGL and WebGPU. WebGPU omits the adapter hint for `default`. |
 | `featureLevel?: WebGPUFeatureLevel` | `'core'` | Requests a [WebGPU feature level](/docs/packages/core/webgpu#feature-levels). Read `device.info.featureLevel` for the effective level. WebGL and null devices ignore this prop. |
 | `requiredFeatures?: readonly DeviceFeature[]` | `[]` | Features that must be available on the created device. Creation rejects with any missing features. |
+| `disabledFeatures?: readonly DeviceFeature[]` | `[]` | Exclude features from [device.features](./device-features.mdx). Takes precedence over optional requests. Requiring a disabled feature causes device creation to fail. |
 | `optionalFeatures?: readonly DeviceFeature[]` | `[]` | Features to enable when the selected backend supports them. Unsupported entries are ignored. For GPU profiling, request `'timestamp-query'` and check `device.features.has('timestamp-query')` before using it. |
 | `requiredLimits?: Partial<Record<keyof DeviceLimits, number>>` | `undefined` | WebGPU device limits to request, using the same names as `device.limits`. The device gets exactly the requested value when it is better than the WebGPU spec default (for example above the default 8 `maxStorageBuffersPerShaderStage`), which lets a high-end development GPU enforce the limits the application targets. Values worse than the spec default are raised to the default, so this cannot make a device stricter than the spec defaults. Values the adapter cannot provide, and limit names the browser does not support, make device creation fail. Explicit values override the limits requested by `core-max` and `compatibility-max`. Ignored by `attach()`, which wraps an existing device, and by WebGL and null devices. |
 | `xrCompatible?: boolean` | `false` | Request a WebGPU adapter that can present frames to a WebXR session. Standard adapter requests remain unchanged unless this is enabled. |
@@ -222,10 +223,10 @@ Remarks:
 ### features
 
 ```typescript
-features: Set<DeviceFeature>;
+readonly features: DeviceFeatures;
 ```
 
-Applications can determine whether the device implements an optional features by checking `device.features.has(...)`.
+Check `device.features.has(name)` before using an optional capability. Iterate over `device.features` to list enabled capabilities. Both operations omit disabled features.
 
 ### wgslLanguageFeatures
 
@@ -555,9 +556,15 @@ Creates a [`RenderPipeline`](./resources/render-pipeline) (aka program). See [`R
 createRenderPipelineAsync(props: RenderPipelineProps): Promise<RenderPipeline>
 ```
 
-Creates a render pipeline through the backend's asynchronous compilation path. On WebGPU this uses
-the native `GPUDevice.createRenderPipelineAsync()` API; synchronous backends return an already
-resolved promise.
+Resolves with a pipeline whose layout is ready to use. WebGPU uses native
+`GPUDevice.createRenderPipelineAsync()`. WebGL polls for completion by default when
+`KHR_parallel_shader_compile` is available, then validates the program and reads its layout.
+A link or validation failure rejects the promise.
+
+To use the synchronous WebGL status check, pass
+`disabledFeatures: ['parallel-shader-compile-webgl']` to `luma.createDevice()`.
+The method still returns a promise, but checking link status can block.
+See [RenderPipeline](./resources/render-pipeline.md#asynchronous-creation) for usage.
 
 ### createComputePipeline
 

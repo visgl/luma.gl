@@ -825,7 +825,7 @@ export class GPUVectorModel extends Resource {
     let drawSuccess: boolean;
     let pipelineErrored = this.pipeline.isErrored;
     let pipelineVariant: RenderPipeline | undefined;
-    let pipelineCompiling = false;
+    let compilation: Promise<void> | null | undefined;
     try {
       renderPass.pushDebugGroup(`${this}.draw(${renderPass})`);
       this._logDrawCallStart();
@@ -839,21 +839,20 @@ export class GPUVectorModel extends Resource {
         ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
         : this._getDrawParameters();
       if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
-        const variantProps = {
+        pipelineVariant = this.pipelineFactory.createRenderPipeline({
           ...this.pipeline.props,
           parameters: this._getPipelineParameters(drawParameters)
-        };
-        // The variant is released after this draw. With `_destroyPipelines`, a deferred variant
-        // would be destroyed before it is ready, so that mode keeps the synchronous path.
-        pipelineVariant =
-          this._usesDeferredPipelines() && !this.device.props._destroyPipelines
-            ? this.pipelineFactory.createDeferredRenderPipeline(variantProps)
-            : this.pipelineFactory.createRenderPipeline(variantProps);
-        pipelineVariant._compilation?.then(() => {
-          if (!this.destroyed) this.setNeedsRedraw('render pipeline ready');
         });
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
+      // With `_destroyPipelines`, the release after this draw destroys the variant, so it must
+      // compile now.
+      if (
+        this.device.props._asyncRenderPipelines &&
+        !(pipelineVariant && this.device.props._destroyPipelines)
+      ) {
+        compilation = drawPipeline._compileAsync?.();
+      }
 
       if (drawPipeline.isErrored) {
         log.info(
@@ -861,10 +860,15 @@ export class GPUVectorModel extends Resource {
           `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_INITIALIZATION_FAILED}`
         )();
         drawSuccess = false;
-      } else if (drawPipeline._compilation) {
-        // A deferred pipeline has no native handle yet. The model redraws when it is ready.
+      } else if (compilation) {
         log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_COMPILING}`)();
-        pipelineCompiling = true;
+        compilation.then(() => {
+          if (!this.destroyed) {
+            this.setNeedsRedraw(
+              drawPipeline.isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
+            );
+          }
+        });
         drawSuccess = false;
       } else {
         const drawValidationError = this.vertexArray.getDrawValidationError();
@@ -932,7 +936,7 @@ export class GPUVectorModel extends Resource {
     } else if (pipelineErrored) {
       this._needsRedraw = PIPELINE_INITIALIZATION_FAILED;
       this._drawBlockedReason = PIPELINE_INITIALIZATION_FAILED;
-    } else if (pipelineCompiling) {
+    } else if (compilation) {
       this._needsRedraw = PIPELINE_COMPILING;
     } else if (this._drawBlockedReason) {
       this._needsRedraw = this._drawBlockedReason;
@@ -1760,9 +1764,12 @@ export class GPUVectorModel extends Resource {
     if (update) {
       let pipeline: RenderPipeline;
       try {
-        pipeline = this._usesDeferredPipelines()
-          ? this.pipelineFactory.createDeferredRenderPipeline(update.props)
-          : this.pipelineFactory.createRenderPipeline(update.props);
+        // A model often replaces its pipeline before the first draw: the vertex buffers, the
+        // attachment formats and the parameters of the draw come later. Compile only what draws.
+        pipeline = this.pipelineFactory.createRenderPipeline({
+          ...update.props,
+          _compileOnUse: true
+        });
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'pipeline creation failed';
@@ -1780,6 +1787,10 @@ export class GPUVectorModel extends Resource {
       let pipeline: RenderPipeline;
       try {
         pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
+        // A cached pipeline of another model can still wait for its first use. This read compiles it.
+        if (pipeline.isPending) {
+          await pipeline._compileAsync?.();
+        }
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         if (!this.destroyed && update.request < this._installedPipelineRequest)
@@ -1932,19 +1943,7 @@ export class GPUVectorModel extends Resource {
     };
   }
 
-  /** WebGPU models with `device.props._asyncRenderPipelines` compile pipelines without blocking the queue. */
-  private _usesDeferredPipelines(): boolean {
-    return this.device.type === 'webgpu' && Boolean(this.device.props._asyncRenderPipelines);
-  }
-
   private _finishPipelineUpdate(pipeline: RenderPipeline, request: number): void {
-    pipeline._compilation?.then(() => {
-      if (!this.destroyed && this.pipeline === pipeline) {
-        this.setNeedsRedraw(
-          pipeline.isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
-        );
-      }
-    });
     const previousPipeline = this.pipeline;
     this.pipeline = pipeline;
     this._installedPipelineRequest = request;

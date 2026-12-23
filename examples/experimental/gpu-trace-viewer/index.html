@@ -54,7 +54,7 @@
       id: 'gpu-trace-viewer',
       adapters: [webgpuAdapter],
       featureLevel: 'core-max',
-      _disabledFeatures: forcePortableScan ? {subgroups: true} : undefined
+      disabledFeatures: forcePortableScan ? ['subgroups'] : []
     }
   });
   animationLoop.start();

@@ -12,6 +12,7 @@ export const DEVICE_DEFAULT_PROPS: Required<DeviceProps> = {
   failIfMajorPerformanceCaveat: false,
   featureLevel: undefined!,
   optionalFeatures: [],
+  disabledFeatures: [],
   requiredFeatures: [],
   xrCompatible: false,
   requiredLimits: undefined!,
@@ -55,9 +56,6 @@ export const DEVICE_DEFAULT_PROPS: Required<DeviceProps> = {
   _onRenderPipelineReady: undefined!,
   // TODO - Change these after confirming things work as expected
   _initializeFeatures: true,
-  _disabledFeatures: {
-    'compilation-status-async-webgl': true
-  },
 
   // INTERNAL
   _handle: undefined!

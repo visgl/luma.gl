@@ -2,6 +2,10 @@
 
 ## Upcoming
 
+- [Device creation](./packages/core/api/luma.md#lumacreatedevice) accepts `disabledFeatures` to
+  test fallback paths. WebGL polls for completion by default when creating pipelines asynchronously
+  on browsers with `KHR_parallel_shader_compile`.
+
 - [CanvasContext](./packages/core/api/canvas-context.md) picks up canvas resizes made by
   other renderers between frames. Attached WebGL overlays no longer need to forward
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.

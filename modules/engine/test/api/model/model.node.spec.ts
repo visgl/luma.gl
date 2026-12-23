@@ -486,32 +486,22 @@ it('skips vertex array allocation when a model is destroyed during async compila
   expect(createVertexArray).not.toHaveBeenCalled();
 });
 
-it('skips draws while a deferred pipeline compiles and requests a redraw when it is ready', async () => {
+it('skips draws while its pipeline compiles and requests a redraw when it is ready', async () => {
   using device = makeWebGPUDevice({_asyncRenderPipelines: true});
-  let finishCompilation!: () => void;
-  const createDeferred = vi
-    .spyOn(device, '_createRenderPipelineDeferred')
-    .mockImplementation(props => {
-      const pipeline = device.createRenderPipeline(props);
-      pipeline.linkStatus = 'pending';
-      pipeline._compilation = new Promise<void>(resolve => {
-        finishCompilation = () => {
-          pipeline._compilation = null;
-          pipeline.linkStatus = 'success';
-          resolve();
-        };
-      });
-      return pipeline;
-    });
   using model = new Model(device, {source: WGSL_SOURCE, vertexCount: 1});
   const renderPass = device.getDefaultRenderPass();
   const draw = vi.spyOn(renderPass, 'draw');
+  let finishCompilation!: () => void;
+  let compilation: Promise<void> | null = new Promise<void>(resolve => {
+    finishCompilation = resolve;
+  });
+  model.pipeline._compileAsync = () => compilation;
 
-  expect(createDeferred).toHaveBeenCalledOnce();
   expect(model.draw(renderPass)).toBe(false);
   expect(draw).not.toHaveBeenCalled();
   expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
 
+  compilation = null;
   finishCompilation();
   await Promise.resolve();
   expect(model.needsRedraw()).toBe('render pipeline ready');
@@ -519,12 +509,13 @@ it('skips draws while a deferred pipeline compiles and requests a redraw when it
   expect(draw).toHaveBeenCalledOnce();
 });
 
-it('keeps synchronous pipelines when _asyncRenderPipelines is off', () => {
+it('does not wait for a compilation when _asyncRenderPipelines is off', () => {
   using device = makeWebGPUDevice();
-  const createDeferred = vi.spyOn(device, '_createRenderPipelineDeferred');
   using model = new Model(device, {source: WGSL_SOURCE, vertexCount: 1});
-  expect(createDeferred).not.toHaveBeenCalled();
-  expect(model.pipeline._compilation).toBe(null);
+  const compileAsync = vi.fn(() => null);
+  model.pipeline._compileAsync = compileAsync;
+  expect(model.draw(device.getDefaultRenderPass())).toBe(true);
+  expect(compileAsync).not.toHaveBeenCalled();
 });
 
 it('releases the previous model pipeline on replacement and on a same-pipeline cache hit', () => {
