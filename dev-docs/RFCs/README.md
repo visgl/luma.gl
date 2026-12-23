@@ -22,6 +22,7 @@ These are early ideas not yet associated with any release
 | RFC | Author | Status | Description |
 | --- | --- | --- | --- |
 | **WIP/Draft** | | | |
+| [WGSL `buffer_view` support](vNext/wgsl-buffer-view-rfc.md) | | **Draft** | Typed reads from packed storage buffers with a portable WGSL fallback |
 | [Adopt supplied resources by owner state](vNext/resource-ownership-rfc.md) | | **Draft** | Shared resource lifetime in core and Model geometry |
 | [**Automatic Shader Module Injection**](vNext/glsl-function-replacement-rfc.md) | @ibgreen | **Draft** | Replace functions and inject attributes in shaders |
 | [**Automatic Shader Module Injection**](vNext/dynamic-shader-regeneration-rfc.md) | @ibgreen | **Draft** | Automatically recompile shader modules when "props" are updated. |
