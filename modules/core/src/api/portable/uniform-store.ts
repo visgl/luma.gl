@@ -247,12 +247,9 @@ function getShaderBlockLayout(
   uniformTypes: Record<string, CompositeShaderType>,
   layout: UniformBufferLayoutType
 ): ShaderBlockLayout {
-  let layouts = SHADER_BLOCK_LAYOUTS.get(uniformTypes);
-  if (!layouts) {
-    layouts = {};
-    SHADER_BLOCK_LAYOUTS.set(uniformTypes, layouts);
-  }
+  const layouts = SHADER_BLOCK_LAYOUTS.get(uniformTypes) ?? {};
   layouts[layout] ??= makeShaderBlockLayout(uniformTypes, {layout});
+  SHADER_BLOCK_LAYOUTS.set(uniformTypes, layouts);
   return layouts[layout];
 }
 

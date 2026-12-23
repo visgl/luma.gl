@@ -26,7 +26,7 @@ export class ShaderFactory {
    * Shaders by stage and then by source. The source is the key itself: it can be long, and a key
    * made from it would be hashed again for each lookup.
    */
-  private readonly _cache = new Map<ShaderProps['stage'], Map<string, CacheItem>>();
+  private readonly _cache: Record<string, Map<string, CacheItem>> = {};
 
   get [Symbol.toStringTag](): string {
     return 'ShaderFactory';
@@ -47,11 +47,8 @@ export class ShaderFactory {
       return this.device.createShader(props);
     }
 
-    let cache = this._cache.get(props.stage);
-    if (!cache) {
-      cache = new Map();
-      this._cache.set(props.stage, cache);
-    }
+    this._cache[props.stage!] ??= new Map();
+    const cache = this._cache[props.stage!];
     let cacheEntry = cache.get(props.source);
     if (!cacheEntry) {
       const resource = this.device.createShader({
@@ -83,7 +80,7 @@ export class ShaderFactory {
       return;
     }
 
-    const cache = this._cache.get(shader.stage);
+    const cache = this._cache[shader.stage!];
     const cacheEntry = cache?.get(shader.source);
     if (cacheEntry) {
       cacheEntry.useCount--;

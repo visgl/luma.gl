@@ -114,7 +114,9 @@ export class PipelineFactory {
       return this.device.createRenderPipeline(props);
     }
 
-    return this._acquireRenderPipeline(this._hashRenderPipeline(props), props);
+    return this._acquirePipeline(this._renderPipelineCache, this._hashRenderPipeline(props), () =>
+      this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props))
+    );
   }
 
   /**
@@ -134,7 +136,11 @@ export class PipelineFactory {
 
     const baseHash = pipeline.hash.slice(0, pipeline.hash.lastIndexOf(PARAMETER_HASH_SEPARATOR));
     const hash = baseHash + this._hashRenderPipelineParameters(pipeline.props, parameters);
-    return this._acquireRenderPipeline(hash, pipeline.props, parameters);
+    return this._acquirePipeline(this._renderPipelineCache, hash, () =>
+      this.device.createRenderPipeline(
+        this._getCachedRenderPipelineProps({...pipeline.props, parameters})
+      )
+    );
   }
 
   /**
@@ -181,25 +187,15 @@ export class PipelineFactory {
 
     const allProps: Required<ComputePipelineProps> = {...ComputePipeline.defaultProps, ...props};
 
-    const cache = this._computePipelineCache;
-    const hash = this._hashComputePipeline(allProps);
-
-    const existing = cache[hash];
-    let pipeline: ComputePipeline = existing?.resource;
-    if (!pipeline) {
-      pipeline = this.device.createComputePipeline({
-        ...allProps,
-        id: allProps.id ? `${allProps.id}-cached` : undefined
-      });
-      pipeline.hash = hash;
-      cache[hash] = {resource: pipeline, useCount: 1};
-    } else {
-      existing.useCount++;
-    }
-    if (this.device.props.debugFactories) {
-      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
-    }
-    return pipeline;
+    return this._acquirePipeline(
+      this._computePipelineCache,
+      this._hashComputePipeline(allProps),
+      () =>
+        this.device.createComputePipeline({
+          ...allProps,
+          id: allProps.id ? `${allProps.id}-cached` : undefined
+        })
+    );
   }
 
   /**
@@ -287,36 +283,24 @@ export class PipelineFactory {
 
   // PRIVATE
 
-  /** Returns the cached render pipeline with this hash, or creates and caches one. */
-  private _acquireRenderPipeline(
+  /** Adds a reference to the cached pipeline with this hash. Creates and caches it if necessary. */
+  private _acquirePipeline<ResourceT extends RenderPipeline | ComputePipeline>(
+    cache: Record<string, CacheItem<ResourceT>>,
     hash: string,
-    props: RenderPipelineProps,
-    parameters = props.parameters
-  ): RenderPipeline {
-    const cache = this._renderPipelineCache;
+    create: () => ResourceT
+  ): ResourceT {
     const existing = cache[hash];
-    const pipeline: RenderPipeline =
-      existing?.resource ??
-      this.device.createRenderPipeline(this._getCachedRenderPipelineProps({...props, parameters}));
-    if (existing) {
-      existing.useCount++;
-    } else {
-      pipeline.hash = hash;
-      cache[hash] = {resource: pipeline, useCount: 1};
+    const item = existing ?? {resource: create(), useCount: 0};
+    item.useCount++;
+    if (!existing) {
+      item.resource.hash = hash;
+      cache[hash] = item;
     }
     if (this.device.props.debugFactories) {
-      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
+      const action = existing ? 'reused' : 'created';
+      log.log(3, `${this}: ${item.resource} ${action}, count=${item.useCount}`)();
     }
-    return pipeline;
-  }
-
-  /** Log acquisition and the updated reference count for a created or reused pipeline. */
-  private _logPipeline(
-    pipeline: RenderPipeline | ComputePipeline,
-    count: number,
-    reused: boolean
-  ): void {
-    log.log(3, `${this}: ${pipeline} ${reused ? 'reused' : 'created'}, count=${count}`)();
+    return item.resource;
   }
 
   /** Share pending work and reconcile a synchronous cache entry created during compilation. */
