@@ -237,6 +237,7 @@ export default class VirtualGeometryCanyonAnimationLoopTemplate extends Animatio
     const frame = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: 'depth24plus'});
+    if (!frame) return;
     const encoding = resources.compiled.encode(device.commandEncoder, {
       parameters: undefined,
       frameTextures: {

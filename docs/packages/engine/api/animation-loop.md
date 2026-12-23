@@ -44,6 +44,7 @@ const animationLoop = new AnimationLoop({
 
   onRender({device, canvasContext}) {
     const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
     const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 1]});
     // Draw application models here.
     renderPass.end();
@@ -96,7 +97,6 @@ Important fields include:
 | `needsRedraw` | `false \| string` | Last redraw reason, if any. |
 | `timeline` | `Timeline \| null` | Attached timeline, if any. |
 | `animationFrame` | `unknown \| null` | Experimental frame payload from a custom animation frame provider. |
-| `_mousePosition` | `[number, number] \| null` | Experimental mouse position. |
 
 ## Properties
 

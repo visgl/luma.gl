@@ -5,7 +5,13 @@
 import {expect, test} from 'vitest';
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {GPUGraph, GPUVector, gpuCompact, gpuExpression} from '@luma.gl/graph/api';
+import {
+  inspectCompiledGPUGraph,
+  GPUGraph,
+  GPUVector,
+  gpuCompact,
+  gpuExpression
+} from '@luma.gl/graph/api';
 import {gpuMeshFaceNormals, gpuMeshVertexNormals} from '@luma.gl/graph/gpu-geometry';
 import {gpuPointCloudRadiusFilter} from '@luma.gl/graph/gpu-pointcloud';
 import {gpuRasterThreshold} from '@luma.gl/graph/gpu-raster';
@@ -222,7 +228,7 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
             const {counts} = await captureGraphWork(device, () =>
               compiled.run({inputs: inputs[index], outputTargets: targets[index]})
             );
-            expect(counts.submissions).toBe(1);
+            expect(counts).toMatchObject({submissions: 1, copyCommands: 1, deviceCopyBytes: 4});
             if (iteration > 0)
               expect(counts).toMatchObject({
                 commandCompilations: 0,
@@ -231,7 +237,7 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
               });
             await verify(targets[index], identifiers[index], rows[index]);
           }
-          expect(compiled.inspect().cache?.hits).toBe(2);
+          expect(inspectCompiledGPUGraph(compiled).cache?.hits).toBe(2);
           const executable = compiled.instantiate({inputs: inputs[0], outputTargets: targets[0]});
           try {
             for (const index of [0, 1, 0]) {
@@ -240,6 +246,8 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
               );
               expect(rebinding.counts).toMatchObject({
                 commandCompilations: 0,
+                copyCommands: 0,
+                deviceCopyBytes: 0,
                 submissions: 0,
                 bufferAllocations: 0,
                 textureAllocations: 0
@@ -249,21 +257,23 @@ for (const name of Object.keys(replayCases) as (keyof typeof replayCases)[]) {
                 executable.rebind({outputTargets: {selected: inputs[index]['ids']}})
               ).toThrow(/Aliased/);
               poison(targets[index]);
-              const encoder = device.createCommandEncoder();
-              try {
-                const {counts} = await captureGraphWork(device, () => {
+              const {counts} = await captureGraphWork(device, () => {
+                const encoder = device.createCommandEncoder();
+                try {
                   executable.encode(encoder);
                   device.submit(encoder.finish());
-                });
-                expect(counts).toMatchObject({
-                  submissions: 1,
-                  commandCompilations: 0,
-                  bufferAllocations: 0,
-                  textureAllocations: 0
-                });
-              } finally {
-                encoder.destroy();
-              }
+                } finally {
+                  encoder.destroy();
+                }
+              });
+              expect(counts).toMatchObject({
+                submissions: 1,
+                commandCompilations: 0,
+                copyCommands: 1,
+                deviceCopyBytes: 4,
+                bufferAllocations: 0,
+                textureAllocations: 0
+              });
               await verify(targets[index], identifiers[index], rows[index]);
             }
             expect(executable.getStats().cpuReadbackCount).toBe(0);

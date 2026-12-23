@@ -353,12 +353,9 @@ export default class LightmapExample extends AnimationLoopTemplate {
       enablePan: false
     });
     this.controls.update(time);
-    this.preview.render(
-      canvasContext.getCurrentFramebuffer(),
-      this.mode,
-      time,
-      this.controls.getEyePosition()
-    );
+    const framebuffer = canvasContext.getCurrentFramebuffer();
+    if (!framebuffer) return;
+    this.preview.render(framebuffer, this.mode, time, this.controls.getEyePosition());
   }
   onFinalize() {
     this.disposed = true;

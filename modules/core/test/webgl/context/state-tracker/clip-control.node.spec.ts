@@ -46,17 +46,17 @@ function createMockContext(options: {withClipControl: boolean}) {
 
 it('clip-control-webgl feature reports EXT_clip_control', () => {
   const present = createMockContext({withClipControl: true});
-  const presentFeatures = new WebGLDeviceFeatures(present.gl, {}, {});
+  const presentFeatures = new WebGLDeviceFeatures(present.gl, {});
   expect(presentFeatures.has('clip-control-webgl'), 'feature present').toBe(true);
   expect(present.getExtension, 'feature check enables the extension').toHaveBeenCalledWith(
     'EXT_clip_control'
   );
 
   const absent = createMockContext({withClipControl: false});
-  const absentFeatures = new WebGLDeviceFeatures(absent.gl, {}, {});
+  const absentFeatures = new WebGLDeviceFeatures(absent.gl, {});
   expect(absentFeatures.has('clip-control-webgl'), 'feature absent').toBe(false);
 
-  const disabledFeatures = new WebGLDeviceFeatures(present.gl, {}, {'clip-control-webgl': true});
+  const disabledFeatures = new WebGLDeviceFeatures(present.gl, {}, ['clip-control-webgl']);
   expect(disabledFeatures.has('clip-control-webgl'), 'feature disabled by props').toBe(false);
 });
 

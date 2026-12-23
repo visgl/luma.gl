@@ -1,4 +1,7 @@
+const graphOptionalResources = ['dynamic-buffer', 'dynamic-texture', 'wgsl-interface-scan'];
 const graphDiagnostics = [
+  'gpu-command-execution',
+  'gpu-execution-report',
   'gpu-command-graph-autotuner',
   'gpu-command-graph-budget-controller',
   'gpu-command-graph-submission-pacer',
@@ -21,6 +24,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     external: [],
     excludeModules: [
       ...graphDiagnostics,
+      ...graphOptionalResources,
+      'vendor/jsep/runtime', 'gpu-expression-validation', 'gpu-expression-fusion', 'gpu-state-update',
       'gpu-group-aggregation', 'gpu-reduction', 'gpu-adaptive-spmv', 'gpu-dot-product-scalar',
       'gpu-expression-kernel', 'webgl-expression-kernel', 'gpu-shader-pass-kernel', 'backend-registry'
     ],
@@ -32,9 +37,18 @@ export const BUNDLE_SIZE_FIXTURES = [
     label:'GPU Graph single expression',
     entry:'test/size/gpu-graph-expression.ts',
     external:[],
-    excludeModules: graphDiagnostics,
+    excludeModules: [...graphDiagnostics, ...graphOptionalResources],
     maximum:{minified:365000,gzip:104000,brotli:93000},
     targetGzip:75000
+  },
+  {
+    name: 'gpu-graph-expression-ast-webgpu',
+    label: 'GPU Graph pre-parsed WebGPU expression',
+    entry: 'test/size/gpu-graph-expression-ast-webgpu.ts',
+    external: [],
+    excludeModules: [...graphDiagnostics, ...graphOptionalResources, 'vendor/jsep/runtime', 'webgl-expression-kernel'],
+    maximum: {minified: 285000, gzip: 80000, brotli: 71000},
+    targetGzip: 75000
   },
   {
     name: 'wgsl-inspect',

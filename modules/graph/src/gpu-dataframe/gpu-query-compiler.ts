@@ -406,7 +406,7 @@ export type GPUDataFrameExtendedQueryPlan<Compiled, Result extends object> = {
   compile(graph: GPUCommandGraph<GPUDataFrameQueryParameters>): Compiled;
   [gpuCommandGraphContribution](
     graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-    options: {id: string}
+    options: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
   ): GPUCommandGraphContribution<Result>;
 };
 
@@ -444,7 +444,10 @@ export function planGPUDataFrameExtendedQuery<
     },
     [gpuCommandGraphContribution](
       graph: GPUCommandGraph<GPUDataFrameQueryParameters>,
-      {id}: {id: string}
+      {
+        id,
+        filterMask
+      }: {id: string; filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>}
     ) {
       validate?.(graph);
       return addGPUDataFrameExtendedQueryToGraph(
@@ -455,7 +458,8 @@ export function planGPUDataFrameExtendedQuery<
         derivedColumns,
         id,
         extension,
-        describe
+        describe,
+        filterMask
       );
     }
   };
@@ -480,7 +484,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     sourceSelection: GPUDataFrameContributionSelection,
     selection?: GPUDataFrameContributionSelection,
     ordering?: GPUDataFrameContributionOrdering
-  ) => Fields
+  ) => Fields,
+  filterMask?: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>
 ): GPUCommandGraphContribution<GPUDataFrameTableContribution<Result> & Fields> {
   const {resources, views, resultSelection, resultOrdering} = prepareGPUDataFrameQuery(
     source,
@@ -489,7 +494,8 @@ export function addGPUDataFrameExtendedQueryToGraph<
     graph,
     derivedColumns,
     id,
-    extension
+    extension,
+    filterMask
   );
   try {
     const selection = resultSelection && {
@@ -1202,12 +1208,32 @@ function addGPUQueryControlUpload(
   graph.addCopyPass({
     id: `${queryId}-upload-controls`,
     resources: [{buffer: controls, usage: 'copy-destination'}],
-    compile: ({device}) => ({
-      encode: ({commandEncoder, getBuffer, parameters}) => {
-        const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
-        device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+    compile: ({device}) => {
+      // Literal-only controls are immutable. The transient destination may be reused between
+      // passes, so replay the copy in order even though we can retain its source.
+      if (plan.controls.every(control => control.name === undefined)) {
+        /** Literal words shared by every encoding of this compiled pass. */
+        const data = encodeGPUQueryExpressionControls(plan.controls, {});
+        /** Pass-owned source for ordered copies into transient control storage. */
+        const sourceBuffer = device.createBuffer({data, usage: Buffer.COPY_SRC});
+        return {
+          encode: ({commandEncoder, getBuffer}) =>
+            commandEncoder.copyBufferToBuffer({
+              sourceBuffer,
+              destinationBuffer: getBuffer(controls),
+              size: data.byteLength
+            }),
+          destroy: () => sourceBuffer.destroy()
+        };
       }
-    })
+      return {
+        encode: ({commandEncoder, getBuffer, parameters}) => {
+          /** Resolve named controls for this invocation only. */
+          const values = encodeGPUQueryExpressionControls(plan.controls, parameters);
+          device.writeBufferViaCommandEncoder(commandEncoder, getBuffer(controls), values);
+        }
+      };
+    }
   });
 }
 

@@ -15,6 +15,7 @@ import {
   CubeGeometry,
   EffectRenderer,
   Model,
+  addSceneCapturePass,
   encodeSceneCapturePass,
   type AnimationProps,
   type SceneCapturePassDefinition
@@ -125,7 +126,7 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
 
   /** Rebuilds compiled views only on resize and executes the current frame. */
   override onRender({time, width, height, aspect}: AnimationProps): void {
-    if (width === 0 || height === 0) return;
+    if (this.device.isLost || width === 0 || height === 0) return;
     if (!this.pipeline || this.outputSize[0] !== width || this.outputSize[1] !== height) {
       this.pipeline?.destroy();
       this.outputSize = [width, height];
@@ -270,24 +271,24 @@ export default class SceneEffectsExample extends AnimationLoopTemplate {
         output
       )
     );
-    const capture = this.getCapture();
-    graph.addRenderPass({
-      id: capture.name,
-      attachments: {
-        colorAttachments: [color, normalTexture],
-        depthStencilAttachment: depthTexture
-      },
-      compile: () => ({
-        getRenderPassProps: () => ({
+    addSceneCapturePass(
+      graph,
+      {
+        ...this.getCapture(),
+        pass: {
           clearColors: [new Float32Array(CLEAR), Float32Array.of(0.5, 0.5, 1, 1)],
           clearDepth: 1
-        }),
-        prepare: ({commandEncoder, parameters}) => capture.prepare?.(commandEncoder, parameters),
-        encode: ({renderPass, parameters}) => {
-          capture.draw(renderPass, parameters);
         }
-      })
-    });
+      },
+      {
+        targets: {
+          scene: {
+            colorAttachments: [color, normalTexture],
+            depthStencilAttachment: depthTexture
+          }
+        }
+      }
+    );
     const attachments = {
       color,
       normalTexture,

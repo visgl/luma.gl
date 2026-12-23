@@ -56,7 +56,7 @@ export class NullDevice extends Device {
   readonly preferredColorFormat = 'rgba8unorm';
   readonly preferredDepthFormat = 'depth24plus';
 
-  features: DeviceFeatures = new DeviceFeatures([], this.props._disabledFeatures);
+  features: DeviceFeatures = new DeviceFeatures([], this.props.disabledFeatures);
   limits: NullDeviceLimits = new NullDeviceLimits();
   readonly info = NullDeviceInfo;
 

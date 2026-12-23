@@ -65,18 +65,31 @@ export class WEBGLRenderPipeline extends RenderPipeline {
     return 'WEBGLRenderPipeline';
   }
 
-  constructor(device: WebGLDevice, props: RenderPipelineProps) {
+  constructor(
+    device: WebGLDevice,
+    props: RenderPipelineProps,
+    linkedProgram?: WEBGLSharedRenderPipeline
+  ) {
     super(device, props);
     this.device = device;
     const webglSharedRenderPipeline =
+      linkedProgram ||
       (this.sharedRenderPipeline as WEBGLSharedRenderPipeline | null) ||
-      (this.device._createSharedRenderPipelineWebGL(props) as WEBGLSharedRenderPipeline);
+      this.device._createSharedRenderPipelineWebGL(props);
 
     this.sharedRenderPipeline = webglSharedRenderPipeline;
     this.handle = webglSharedRenderPipeline.handle;
     this.vs = webglSharedRenderPipeline.vs;
     this.fs = webglSharedRenderPipeline.fs;
+    const error = webglSharedRenderPipeline.finishLink();
     this.linkStatus = webglSharedRenderPipeline.linkStatus;
+    if (error) {
+      this.introspectedLayout = {attributes: [], bindings: []};
+      this.shaderLayout = props.shaderLayout || this.introspectedLayout;
+      device.reportError(error, webglSharedRenderPipeline)();
+      device.debug();
+      return;
+    }
     // Uniform-block metadata is wrapper-specific and intentionally excluded from the shared
     // WebGLProgram cache. Resolve it only after the shared program has been selected.
     this.introspectedLayout = getShaderLayoutFromGLSL(this.device.gl, this.handle, {
@@ -219,9 +232,6 @@ export class WEBGLRenderPipeline extends RenderPipeline {
 
   /** Apply any bindings (before each draw call) */
   _applyBindings(bindings: Bindings, _options?: {disableWarnings?: boolean}) {
-    this._syncLinkStatus();
-
-    // If we are using async linking, we need to wait until linking completes
     if (this.linkStatus !== 'success') {
       return;
     }
@@ -325,10 +335,6 @@ export class WEBGLRenderPipeline extends RenderPipeline {
         setUniform(this.device.gl, location, type, value);
       }
     }
-  }
-
-  _syncLinkStatus(): void {
-    this.linkStatus = (this.sharedRenderPipeline as WEBGLSharedRenderPipeline).linkStatus;
   }
 }
 

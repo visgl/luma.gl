@@ -156,17 +156,14 @@ Use `device.createPresentationContext()` when one device must present to several
 const leftPresentationContext = device.createPresentationContext({canvas: leftCanvas});
 const rightPresentationContext = device.createPresentationContext({canvas: rightCanvas});
 
-const leftFramebuffer = leftPresentationContext.getCurrentFramebuffer();
-const leftRenderPass = device.beginRenderPass({framebuffer: leftFramebuffer});
-// draw left view
-leftRenderPass.end();
-leftPresentationContext.present();
-
-const rightFramebuffer = rightPresentationContext.getCurrentFramebuffer();
-const rightRenderPass = device.beginRenderPass({framebuffer: rightFramebuffer});
-// draw right view
-rightRenderPass.end();
-rightPresentationContext.present();
+for (const context of [leftPresentationContext, rightPresentationContext]) {
+  const framebuffer = context.getCurrentFramebuffer();
+  if (!framebuffer) continue;
+  const pass = device.beginRenderPass({framebuffer});
+  // Draw this view.
+  pass.end();
+  context.present();
+}
 ```
 
 ## High-dynamic-range presentation

@@ -3,6 +3,8 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuSpatial.
 
+import {makePolygonShader, validateSpatialPolygon} from './gpu-spatial-polygon';
+import type {GPUPointSpatialQueryPolygon} from './gpu-point-spatial-query';
 import type {GPUCommandGraphNode} from '../api/graph/commands/gpu-command-node';
 import {
   GPUCommandGraph,
@@ -29,7 +31,7 @@ import {getSpatialCommandNodes, validateSpatialWrites} from './gpu-spatial-utils
 const POINT_FILTER_WORKGROUP_SIZE = 256;
 
 /** Exact point predicate evaluated by {@link GPUPointSpatialFilter}. */
-export type GPUPointSpatialFilterKind = 'bounds' | 'radius';
+export type GPUPointSpatialFilterKind = 'bounds' | 'radius' | 'polygon';
 
 /** Optional compact candidate rows used instead of scanning every source point. */
 export type GPUPointSpatialFilterCandidates = {
@@ -53,6 +55,8 @@ export type GPUPointSpatialFilterProps = {
   kind: GPUPointSpatialFilterKind;
   /** Packed bounds or center/radius values, mutable between graph encodings. */
   query: GPUGraphDataView<'float32'>;
+  /** Optional 2D polygon rings. Supply their conservative bounds in query for polygon filters. */
+  polygon?: GPUPointSpatialQueryPolygon;
   /** Source-row-aligned mask, cleared on every encoding. */
   outputMask: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
   /** Receives candidate truncation or producer overflow. */
@@ -62,7 +66,7 @@ export type GPUPointSpatialFilterProps = {
 };
 
 /**
- * Evaluates exact bounds or radius predicates over packed 2D or 3D points.
+ * Evaluates bounds, radius or 2D polygon predicates over packed 2D or 3D points.
  *
  * Without candidates, every source point is scanned and the primitive provides an unindexed
  * correctness and cost baseline. With candidates, only the compact source-row IDs produced by a
@@ -76,6 +80,8 @@ export class GPUPointSpatialFilter {
     | GPUGraphVectorView<'float32x2' | 'float32x3'>;
   readonly kind: GPUPointSpatialFilterKind;
   readonly query: GPUGraphDataView<'float32'>;
+  /** Packed polygon rings for a 2D polygon filter. */
+  readonly polygon?: GPUPointSpatialQueryPolygon;
   readonly outputMask: GPUGraphDataView<'uint32'> | GPUGraphVectorView<'uint32'>;
   readonly overflow: GPUGraphDataView<'uint32'>;
   readonly candidates?: GPUPointSpatialFilterCandidates;
@@ -85,6 +91,7 @@ export class GPUPointSpatialFilter {
     this.id = props.id ?? 'gpu-point-spatial-filter';
     this.positions = props.positions;
     this.kind = props.kind;
+    this.polygon = props.polygon;
     this.query = props.query;
     this.outputMask = props.outputMask;
     this.overflow = props.overflow;
@@ -103,7 +110,9 @@ export class GPUPointSpatialFilter {
     if (this.overflow.length < 1) {
       throw new Error(`${this.id} overflow must contain one uint32 row`);
     }
-    const expectedQueryLength = this.kind === 'bounds' ? this.dimension * 2 : this.dimension + 1;
+    validateSpatialPolygon(this);
+    /** Bounds and polygon queries supply two corners. Radius queries supply a center and radius. */
+    const expectedQueryLength = this.kind === 'radius' ? this.dimension + 1 : this.dimension * 2;
     if (this.query.length !== expectedQueryLength) {
       throw new Error(`${this.id} ${this.kind} query must contain ${expectedQueryLength} floats`);
     }
@@ -129,6 +138,7 @@ export class GPUPointSpatialFilter {
       [
         ...getGraphVectorData(this.positions),
         this.query,
+        ...(this.polygon ? [this.polygon.positions, this.polygon.ringOffsets] : []),
         ...(this.candidates
           ? [
               ...getGraphVectorData(this.candidates.ids),
@@ -151,6 +161,7 @@ export class GPUPointSpatialFilter {
       this.query,
       this.outputMask,
       this.overflow,
+      ...(this.polygon ? [this.polygon.positions, this.polygon.ringOffsets] : []),
       ...(this.candidates
         ? [
             this.candidates.ids,
@@ -279,7 +290,7 @@ ${candidates?.overflow ? '@group(0) @binding(2) var<storage, read> sourceOverflo
 
 function addFilterPass<Parameters>(
   graph: GPUCommandGraph<Parameters>,
-  filter: Pick<GPUPointSpatialFilter, 'id' | 'kind' | 'dimension' | 'query'> & {
+  filter: Pick<GPUPointSpatialFilter, 'id' | 'kind' | 'dimension' | 'query' | 'polygon'> & {
     positions: GPUGraphDataView<'float32x2' | 'float32x3'>;
     outputMask: GPUGraphDataView<'uint32'>;
     positionStart: number;
@@ -326,6 +337,7 @@ ${candidateConstants}
 @group(0) @binding(1) var<storage, read> queryValues: array<f32>;
 @group(0) @binding(2) var<storage, read_write> outputMask: array<atomic<u32>>;
 ${candidateBindings}
+${makePolygonShader(filter.polygon, filter.candidates ? 5 : 3)}
 
 fn finite(value: f32) -> bool {
   return value == value && abs(value) <= 3.402823466e+38;
@@ -345,6 +357,12 @@ fn finite(value: f32) -> bool {
     {buffer: filter.positions, usage: 'storage-read'},
     {buffer: filter.query, usage: 'storage-read'},
     {buffer: filter.outputMask, usage: 'storage-read-write'},
+    ...(filter.polygon
+      ? [
+          {buffer: filter.polygon.positions, usage: 'storage-read'} as const,
+          {buffer: filter.polygon.ringOffsets, usage: 'storage-read'} as const
+        ]
+      : []),
     ...(filter.candidates
       ? ([
           {buffer: filter.candidates.ids, usage: 'storage-read'},
@@ -363,6 +381,9 @@ fn finite(value: f32) -> bool {
         outputMask: filter.outputMask,
         ...(filter.candidates
           ? {candidateIds: filter.candidates.ids, candidateCount: filter.candidates.count}
+          : {}),
+        ...(filter.polygon
+          ? {polygonPositions: filter.polygon.positions, ringOffsets: filter.polygon.ringOffsets}
           : {})
       },
       dispatch
@@ -381,7 +402,7 @@ function makePredicate(filter: Pick<GPUPointSpatialFilter, 'kind' | 'dimension'>
     )
     .join('\n  ');
   const finitePosition = axes.map(axis => `finite(position${axis})`).join(' && ');
-  if (filter.kind === 'bounds') {
+  if (filter.kind !== 'radius') {
     const queryValues = axes
       .map(
         (axis, axisIndex) =>
@@ -400,7 +421,7 @@ function makePredicate(filter: Pick<GPUPointSpatialFilter, 'kind' | 'dimension'>
       .join(' && ');
     return `${positionValues}
   ${queryValues}
-  let selected = ${finitePosition} && ${validBounds} && ${inside};`;
+  let selected = ${finitePosition} && ${validBounds} && ${inside}${filter.kind === 'polygon' ? ' && pointInPolygon(vec2f(positionX,positionY))' : ''};`;
   }
 
   const centerValues = axes

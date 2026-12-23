@@ -63,6 +63,12 @@ export class WebGLAdapter extends Adapter {
     props = resolveWebGLDebugProps(props);
     await loadWebGLDebugTools(props);
 
+    /** Another caller may have attached to this context while debug tools loaded. */
+    const attachedDevice = WebGLDevice.getDeviceFromContext(gl);
+    if (attachedDevice) {
+      return attachedDevice;
+    }
+
     const createCanvasContext = props.createCanvasContext === true ? {} : props.createCanvasContext;
 
     // We create a new device using the provided WebGL context and its canvas

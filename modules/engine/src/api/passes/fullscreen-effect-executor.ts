@@ -210,6 +210,7 @@ export class FullscreenEffectExecutor {
     const framebuffer =
       target ??
       this.device.getDefaultCanvasContext().getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return;
     // Prepare fullscreen presentation bindings before opening the render pass so WebGPU
     // uploads stay on the parent command encoder rather than the active render pass encoder.
     this.textureModel.setProps({backgroundTexture: outputTexture}, [

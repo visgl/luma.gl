@@ -91,7 +91,9 @@ export class LegacyPickingManager {
    * use the center pixel location in device pixel range
    */
   getPickPosition(mousePosition: [number, number]): [number, number] {
-    const devicePixels = this.device.getCanvasContext().cssToDevicePixels(mousePosition);
+    const devicePixels = this.device
+      .getCanvasContext()
+      .cssToDevicePixels(mousePosition, true, this.framebuffer ?? undefined);
     const pickX = devicePixels.x + Math.floor(devicePixels.width / 2);
     const pickY = devicePixels.y + Math.floor(devicePixels.height / 2);
     return [pickX, pickY];

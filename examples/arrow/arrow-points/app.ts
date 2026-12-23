@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {CanvasMouseTracker} from '../../canvas-mouse-tracker';
 import type {Device} from '@luma.gl/core/api';
 import type {AnimationProps} from '@luma.gl/engine/api';
 import {AnimationLoopTemplate} from '@luma.gl/engine/api';
@@ -26,6 +27,9 @@ export default class ArrowPointAnimationLoopTemplate extends AnimationLoopTempla
   currentTimeMilliseconds = 0;
   lastRenderSeconds: number | null = null;
 
+  /** Tracks hover coordinates for picking until this example is finalized. */
+  private readonly mouseTracker = new CanvasMouseTracker();
+
   constructor({device}: AnimationProps) {
     super();
     this.layer = new ArrowPointRenderer(device as Device, {modelMode: 'attributes'});
@@ -47,7 +51,7 @@ export default class ArrowPointAnimationLoopTemplate extends AnimationLoopTempla
     this.dataSource.initialize();
   }
 
-  override onRender({aspect, device, time, _mousePosition}: AnimationProps): void {
+  override onRender({canvas, aspect, device, time}: AnimationProps): void {
     const seconds = time / 1000;
     if (this.lastRenderSeconds === null) this.lastRenderSeconds = seconds;
     const elapsedSeconds = Math.max(seconds - this.lastRenderSeconds, 0);
@@ -65,13 +69,14 @@ export default class ArrowPointAnimationLoopTemplate extends AnimationLoopTempla
     const renderPass = device.beginRenderPass({clearColor: [0.012, 0.026, 0.055, 1]});
     this.layer.draw(renderPass, {aspect});
     renderPass.end();
-    this.layer.pick(_mousePosition, {
+    this.layer.pick(this.mouseTracker.getPosition(canvas), {
       force: this.dataSource.animate && this.dataSource.timeKind !== 'none'
     });
     this.dataSource.setCurrentTime(this.currentTimeMilliseconds);
   }
 
   override onFinalize(): void {
+    this.mouseTracker.destroy();
     this.dataSource.finalize();
     this.layer.destroy();
   }

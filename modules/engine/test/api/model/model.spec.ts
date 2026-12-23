@@ -377,6 +377,24 @@ it('Model#draw uses vertexCount for indexed draws when indexCount is unset', asy
   void 0;
 });
 
+it('Model.createAsync returns a WebGL model ready for the first draw', async () => {
+  const device = await getWebGLTestDevice();
+  const model = await Model.createAsync(device, {
+    vs: DUMMY_VS,
+    fs: DUMMY_FS,
+    vertexCount: 3,
+    pipelineFactory: new PipelineFactory(device)
+  });
+  const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+  try {
+    expect(model.pipeline.isPending).toBe(false);
+    expect(model.draw(renderPass)).toBe(true);
+  } finally {
+    renderPass.destroy();
+    model.destroy();
+  }
+});
+
 it('Model.createAsync prepares a WebGPU render pipeline and vertex array', async () => {
   const webgpuDevice = await getWebGPUTestDevice();
   if (!webgpuDevice) return;
@@ -508,6 +526,7 @@ it('Model#draw skips WebGPU render pipelines that failed init', async () => {
   const framebuffer = webgpuDevice
     .getDefaultCanvasContext()
     .getCurrentFramebuffer({depthStencilFormat: false});
+  if (!framebuffer) throw new Error('Expected a drawable test canvas');
   const renderPass = webgpuDevice.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
 
   expect(model.draw(renderPass), 'first draw is skipped when the pipeline is errored').toBe(false);
@@ -796,6 +815,7 @@ it('Model#topology', async () => {
     const framebuffer = device
       .getDefaultCanvasContext()
       .getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) throw new Error('Expected a drawable test canvas');
     const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
     model.draw(renderPass);
 

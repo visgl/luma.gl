@@ -42,6 +42,7 @@ A Yes applies to the exact pipeline and layout listed. Untested means no claim a
 | Parquet PLAIN BOOLEAN → dataframe filter → stable compaction | Two packed pages, three and two rows | Untested | Untested | Yes | Untested | Short second page |
 | Point radius → grouped counts + compaction → gather → indirect draw | Six points, one invalid, repeated labels and a shrinking instance count | Untested | Untested | Yes | Untested | Invalid gather count view |
 | Crossfilter → trace window → envelope + compacted detail gather | Eight spans, two bins, changing brush and independent sample validity | Untested | Untested | Yes | Untested | Invalid gather count view |
+| Arrow → projection → polygon → regional counts + indirect map | Three uneven batches, a hole, batch replacement and target resize | Untested | Untested | Yes | Untested | Changed batch layout |
 <!-- compatibility -->
 
 ## From a selection to a consumer
@@ -68,3 +69,11 @@ The [Parquet test](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-
 4. Run `yarn test-headless --no-coverage gpu-module-interop.spec.ts` and `yarn test-headless --no-coverage gpu-parquet-plain-boolean-decoder.spec.ts`. Check for skipped tests on machines without WebGPU.
 
 See the [interoperability roadmap](./gpugraph-interoperability.md) for larger workflows and remaining boundaries.
+
+## Replay copy accounting
+
+The six cached and persistent workflows above each record one four-byte device copy per execution, including the first ordinary run. Rebinding records zero copies. The [browser regression](../../modules/graph/test/api/graph/gpu-module-interop.spec.ts) creates the caller encoder inside the instrumentation scope so the same counter observes both execution paths. This counts encoder copy commands. Queue writes and shader loads are outside that number.
+
+The [Parquet workflow](../../modules/graph/test/gpu-parse/parquet/gpu-parquet-plain-boolean-decoder.spec.ts) records three copies totaling 28 bytes. Eight bytes supply the DataFrame comparison control. The other 20 bytes copy the two mask chunks into a validation buffer. Reading that buffer after submission is outside the measured scope.
+
+The [spatial workflow](../benchmarks/gpu-spatial-analytics.md) separately checks eight bytes per updated batch and zero copies on a pure shrink.

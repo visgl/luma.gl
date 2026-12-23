@@ -24,6 +24,7 @@ import {
   type GPUHistogramEdges
 } from '../gpu-primitives/gpu-histogram';
 import {GPUMask} from '../gpu-primitives/gpu-mask';
+import {GPURowSelection} from '../api/scene/gpu-row-selection';
 import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {createTransientView} from '../api/graph/utils/graph-data-view-utils';
 import {
@@ -408,9 +409,22 @@ export class GPUCrossfilter<Parameters = void> {
   ): void {
     const selectionMask = mask ?? this.createAllRowsMask(view.id);
     this.viewMasks.set(view.id, selectionMask);
+    const id = `${this.id}/view/${view.id.length}:${view.id}`;
+    // Wider count views retain the visibility workflow's first-word write contract.
+    if (
+      view.count.length === 1 &&
+      !view.sourceIds &&
+      view.firstSourceIndex === undefined &&
+      !view.outputMask
+    ) {
+      this.graph.add(
+        new GPURowSelection({id, mask: selectionMask, indices: view.output, count: view.count})
+      );
+      return;
+    }
     this.graph.add(
       new GPUVisibilityWorkflow({
-        id: `${this.id}/view/${view.id.length}:${view.id}`,
+        id,
         predicates: [{kind: 'selection', mask: selectionMask}],
         output: view.output,
         count: view.count,

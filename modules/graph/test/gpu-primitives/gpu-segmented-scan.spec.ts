@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUCommandGraph} from '../../src/api/graph/commands/gpu-command-graph';
 import {GPUCommandGraphInspector} from '../../src/api/graph/diagnostics/gpu-command-graph-inspector';
@@ -53,7 +53,10 @@ it.each([
 ] as const)('scans offset views across tiles and dispatch rows in %s mode', async mode => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
-  const segmentCount = device.limits.maxComputeWorkgroupsPerDimension + 1;
+  // Put the final nonempty segment on the second dispatch row without launching
+  // tens of thousands of empty workgroups on software adapters.
+  const dispatchLimit = 4;
+  const segmentCount = dispatchLimit + 1;
   const input = Uint32Array.from({length: 521}, (_, index) =>
     index === 1 ? 0xffffffff : index % 7
   );
@@ -72,16 +75,23 @@ it.each([
     );
   }
 
-  graph.add(
-    new GPUSegmentedScan({
-      input: importView('input', input),
-      segmentOffsets: importView('offsets', offsets),
-      output: importView('output', output),
-      mode
-    })
-  );
+  const scan = new GPUSegmentedScan({
+    input: importView('input', input),
+    segmentOffsets: importView('offsets', offsets),
+    output: importView('output', output),
+    mode
+  });
+  const limit = vi
+    .spyOn(device.limits, 'maxComputeWorkgroupsPerDimension', 'get')
+    .mockReturnValue(dispatchLimit);
+  try {
+    graph.add(scan);
+  } finally {
+    limit.mockRestore();
+  }
   const compiled = graph.compile();
   try {
+    expect(compiled.preflight.maximumWorkgroupCount).toBe(2 * dispatchLimit);
     const encoder = device.createCommandEncoder();
     compiled.encode(encoder, {parameters: undefined});
     device.submit(encoder.finish());

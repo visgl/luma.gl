@@ -5,6 +5,7 @@
 import {adaptSplatTopology, type SplatAdaptationOptions} from './splat-topology';
 import {addSphericalHarmonicTraining, copyAppearanceRows} from './spherical-harmonic-training';
 import {
+  createGPUCommandGraphExecution,
   type GPUGraphBufferHandle,
   GPUCommandGraph,
   type GPUCommandGraphExecutionBudgetController
@@ -401,7 +402,9 @@ export async function trainSplatScene(
         const controller = options.executionBudgetController;
         const plan =
           controller &&
-          graph.createExecution(controller.budget, {latencyPriority: controller.latencyPriority});
+          createGPUCommandGraphExecution(graph, controller.budget, {
+            latencyPriority: controller.latencyPriority
+          });
         do {
           const encoder = device.commandEncoder;
           const encode = () => {

@@ -201,7 +201,7 @@ export function createDeckLanternLayers(
           stroked: false,
           filled: true,
           parameters,
-          getPolygonOffset: () => [0, 0]
+          autoDepthBias: false
         }),
         new PolygonLayer<Station>({
           id: 'courtyard-data-stations',
@@ -224,7 +224,7 @@ export function createDeckLanternLayers(
           extruded: true,
           parameters,
           pickable: true,
-          getPolygonOffset: () => [0, 0]
+          autoDepthBias: false
         }),
         new ScatterplotLayer<Station>({
           id: 'courtyard-beacons',
@@ -237,7 +237,7 @@ export function createDeckLanternLayers(
           antialiasing: false,
           billboard: false,
           parameters,
-          getPolygonOffset: () => [0, 0]
+          autoDepthBias: false
         })
       ]
     : [];

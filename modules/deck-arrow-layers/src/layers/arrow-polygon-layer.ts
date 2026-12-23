@@ -7,6 +7,7 @@ import {
   log,
   picking,
   project32,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
@@ -286,13 +287,17 @@ export class ArrowPolygonLayer extends Layer<ArrowPolygonLayerProps> {
     return model ? [model] : [];
   }
 
-  override draw({renderPass, context}: Parameters<Layer<ArrowPolygonLayerProps>['draw']>[0]): void {
+  override draw(options: LayerDrawOptions): void {
+    const {renderPass, context} = options;
     const renderer = this.getRenderer();
     const model = renderer.model;
     if (model?.device.type === 'webgpu') {
       setDeckArrowViewport(model, context.viewport);
     }
-    renderer.draw(renderPass, {aspect: getViewportAspect(context.viewport)});
+    renderer.draw(renderPass, {
+      ...(model ? this.getModelDrawOptions(model, options) : options.modelDrawOptions),
+      aspect: getViewportAspect(context.viewport)
+    });
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): ArrowLayerPickingInfo {

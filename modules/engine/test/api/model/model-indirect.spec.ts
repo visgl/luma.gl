@@ -5,7 +5,7 @@
 import {expect, it} from 'vitest';
 import {Buffer, Texture, type Device, type Framebuffer} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {GPUCommandGraph, Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
+import {DrawCommandBuffer, GPUCommandGraph, Kernel, GPUData, GPUVector} from '@luma.gl/graph/api';
 
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -132,7 +132,7 @@ it('Model#drawIndirect reads indexed records at an offset', async () => {
   });
   // Record at a non-zero offset inside a larger buffer; the instanceCount word is pre-seeded.
   const drawRecords = device.createBuffer({
-    usage: Buffer.INDIRECT | Buffer.COPY_DST | Buffer.COPY_SRC,
+    usage: Buffer.INDIRECT | Buffer.STORAGE | Buffer.COPY_DST | Buffer.COPY_SRC,
     data: new Uint32Array([0, 0, 0, 0, 99, 6, 3, 0, 0, 0])
   });
   const model = new Model(device, {
@@ -146,8 +146,20 @@ it('Model#drawIndirect reads indexed records at an offset', async () => {
   const renderPass = device.beginRenderPass({framebuffer, clearColor: [0, 0, 0, 0]});
   const original = renderPass.getParameters();
   const authored = model.parameters;
+  const commands = new DrawCommandBuffer(device, {
+    type: 'draw-indexed',
+    buffer: drawRecords,
+    capacity: 2
+  });
+  const incompatible = new DrawCommandBuffer(device, {
+    type: 'draw',
+    buffer: drawRecords,
+    capacity: 2
+  });
+  expect(() => model.drawCommand(renderPass, incompatible)).toThrow();
+  expect(() => model.drawCommand(renderPass, commands, 2)).toThrow();
   expect(
-    model.drawIndirect(renderPass, drawRecords, 20, {
+    model.drawCommand(renderPass, commands, 1, {
       pipelineParameters: {colorMask: 0x1},
       renderPassParameters: {scissorRect: [1, 0, 2, 1]}
     })
@@ -168,6 +180,9 @@ it('Model#drawIndirect reads indexed records at an offset', async () => {
   expect(words[4], 'words outside the record are untouched').toBe(99);
 
   model.destroy();
+  commands.destroy();
+  incompatible.destroy();
+  expect(drawRecords.destroyed).toBe(false);
   drawRecords.destroy();
   indexBuffer.destroy();
   framebuffer.destroy();

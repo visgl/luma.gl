@@ -5,47 +5,18 @@ on:
     # 07:17 UTC: 03:17 Eastern daylight time / 02:17 Eastern standard time.
     - cron: '17 7 * * *'
   workflow_dispatch:
-  # Validate the full matrix when its definition or scheduling changes.
-  pull_request:
-    paths:
-      - '.github/workflows/physics-endurance.yml'
-      - '.nvmrc'
-      - 'package.json'
-      - 'yarn.lock'
-      - 'test/utils/browser-process-shim.mjs'
-      - 'modules/graph/test/gpu-physics/physics-test-utils.ts'
-      - 'modules/graph/test/gpu-physics/domino-spiral.spec.ts'
-      - 'examples/experimental/gpu-rigid-body-world/scenes.ts'
-      - 'test/utils/browser-test-groups.ts'
-      - 'vitest.config.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-stack-*.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-block-contacts*.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-stability*.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-rotating-contact*.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-difficult-stacks.spec.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-mass-ratio-stacks.spec.ts'
-      - 'modules/graph/test/gpu-physics/rigid-body-offset-stacks.spec.ts'
 
 permissions:
   contents: read
 
 concurrency:
-  group: physics-endurance-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: physics-endurance-${{ github.ref }}
 
 jobs:
   endurance:
-    name: ${{ matrix.name }}
+    name: Native physics and endurance
     runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' &&
-          '[{"name":"Full physics endurance matrix","group":"physics-endurance","shard":"1/1","artifact":"physics-endurance-results"}]' ||
-          '[{"name":"Full physics endurance matrix","group":"physics-endurance","shard":"1/1","artifact":"physics-endurance-results"},
-            {"name":"Native physics (1/2)","group":"physics","shard":"1/2","artifact":"physics-native-1-results"},
-            {"name":"Native physics (2/2)","group":"physics","shard":"2/2","artifact":"physics-native-2-results"}]') }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
@@ -76,33 +47,34 @@ jobs:
       - name: Require WebGPU and WebGL presentation
         timeout-minutes: 2
         run: yarn test-presentation
-      - name: Run native physics shard
-        if: matrix.group == 'physics'
+      - name: Run native physics
+        id: native
         shell: bash
         env:
           LUMA_TEST_BROWSER_GROUP: physics
         run: |
-          yarn test-headless --shard=${{ matrix.shard }} --no-coverage --reporter=default --reporter=junit --outputFile.junit=test-results/physics.xml 2>&1 | tee physics.log
+          yarn test-headless --no-coverage --reporter=default --reporter=junit --outputFile.junit=test-results/physics.xml 2>&1 | tee physics.log
       - name: Run full endurance matrix
-        if: matrix.group == 'physics-endurance'
+        id: endurance
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
         shell: bash
         run: |
           yarn test-physics-endurance --reporter=default --reporter=junit --outputFile.junit=test-results/physics-endurance.xml 2>&1 | tee physics-endurance.log
       - name: Verify the entire matrix executed
-        if: matrix.group == 'physics-endurance'
+        if: ${{ !cancelled() && steps.endurance.outcome == 'success' }}
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
           const report = readFileSync('test-results/physics-endurance.xml', 'utf8');
-          assert.match(report, /<testsuites\b[^>]*\btests="20"/);
+          assert.match(report, /<testsuites\b[^>]*\btests="26"/);
           assert.doesNotMatch(report, /<skipped(?:\s|\/|>)/);
           NODE
       - name: Upload endurance results
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: ${{ matrix.artifact }}
+          name: physics-endurance-results
           path: |
             test-results/physics*.xml
             physics*.log

@@ -83,9 +83,6 @@ function makeAnimationProps(
     time: 16,
     width,
     height,
-    aspect: width / height,
-    _mousePosition: [0, 0],
-    _mousePositionRaw: [0, 0],
-    _mousePositionDevicePixels: [0, 0]
+    aspect: width / height
   } as AnimationProps;
 }

@@ -131,6 +131,27 @@ test('spatial validation rejects writable overlap, packed-layout mismatches, and
       new GPUGridBinning({...shared, output: foreignMask}).getCommandNodes(fixture.graph)
     ).toThrow(/target graph/);
     const filter = {positions, outputMask: mask, query, overflow, kind: 'bounds' as const};
+    const polygon = {
+      positions: fixture.output('vertices', 'float32x2', 4),
+      ringOffsets: fixture.output('rings', 'uint32', 2)
+    };
+    const region = {...filter, kind: 'polygon' as const, polygon};
+    expect(() => new GPUPointSpatialFilter({...filter, kind: 'polygon'})).toThrow(
+      /two-dimensional/
+    );
+    expect(() => new GPUPointSpatialFilter({...filter, polygon})).toThrow(/only valid/);
+    expect(
+      () => new GPUPointSpatialFilter({...region, polygon: {...polygon, ringOffsets: overflow}})
+    ).toThrow(/two offsets/);
+    expect(
+      () => new GPUPointSpatialFilter({...region, polygon: {...polygon, ringOffsets: mask.data[0]}})
+    ).toThrow(/overlap/);
+    expect(() =>
+      new GPUPointSpatialFilter({
+        ...region,
+        polygon: {...polygon, positions: foreign.output('vertices', 'float32x2', 4)}
+      }).getCommandNodes(fixture.graph)
+    ).toThrow(/target graph/);
     expect(() => new GPUPointSpatialFilter({...filter, outputMask: overlappingMask})).toThrow(
       /overlap/
     );

@@ -164,7 +164,8 @@ export function InlineGPUExample<Settings>({
               const framebuffer = presentationContext.getCurrentFramebuffer({
                 depthStencilFormat: depthFormat === 'depth16' ? 'depth16unorm' : depthFormat
               });
-              renderer.draw(settingsRef.current, framebuffer, width / height);
+if (!framebuffer) return;
+              renderer.draw(settingsRef.current, framebuffer, framebuffer.width / framebuffer.height);
               presentationContext.present();
               setStatus('ready');
             } catch (error) {

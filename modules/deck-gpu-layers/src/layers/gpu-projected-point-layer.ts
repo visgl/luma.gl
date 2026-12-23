@@ -7,12 +7,13 @@ import {
   picking,
   project32,
   type Color,
+  type LayerDrawOptions,
   type LayerContext,
   type LayerProps,
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import {Buffer, type RenderPass} from '@luma.gl/core/api';
+import {Buffer} from '@luma.gl/core/api';
 import {GPUVectorModel} from '@luma.gl/engine/api';
 import type {GPUVector} from '@luma.gl/graph/api';
 import type {ProjectionCoordinates} from '@luma.gl/graph/gpu-project';
@@ -156,7 +157,7 @@ export class GPUProjectedPointLayer extends Layer<GPUProjectedPointLayerProps> {
     }
   }
 
-  override draw({renderPass}: {renderPass: RenderPass}): void {
+  override draw(options: LayerDrawOptions): void {
     this.validateFrame();
     this.validateVectors();
     const state = this.state as ProjectedPointState;
@@ -182,15 +183,19 @@ export class GPUProjectedPointLayer extends Layer<GPUProjectedPointLayerProps> {
     const floats = new Float32Array(bytes);
     const integers = new Uint32Array(bytes);
     floats.set([red / 255, green / 255, blue / 255, alpha / 255, this.props.pointSize ?? 4]);
-    model.drawBatches(renderPass, {
-      vectors: {positions: this.props.getPosition, validity: this.props.inputValidity},
-      onBatch: batch => {
-        integers[5] = batch.rowIndexOffset;
-        const binding = getGPUVectorStyleBufferBinding(styleBuffer, 32, batch.batchIndex);
-        styleBuffer.write(new Uint8Array(bytes), binding.offset);
-        model.setBindings({projectedPointStyle: binding});
-      }
-    });
+    model.drawBatches(
+      options.renderPass,
+      {
+        vectors: {positions: this.props.getPosition, validity: this.props.inputValidity},
+        onBatch: batch => {
+          integers[5] = batch.rowIndexOffset;
+          const binding = getGPUVectorStyleBufferBinding(styleBuffer, 32, batch.batchIndex);
+          styleBuffer.write(new Uint8Array(bytes), binding.offset);
+          model.setBindings({projectedPointStyle: binding});
+        }
+      },
+      this.getModelDrawOptions(model, options)
+    );
   }
 
   override getPickingInfo({info}: {info: PickingInfo}): GPUProjectedPointPickingInfo {
