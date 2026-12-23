@@ -24,6 +24,9 @@ type PendingCacheItem<ResourceT extends DeviceResource<any>> = {
   useCount: number;
 };
 
+/** Starts the part of a render pipeline hash that depends on the pipeline parameters. */
+const PARAMETER_HASH_SEPARATOR = '|';
+
 const asyncCompilationByDevice = new WeakMap<Device, Promise<unknown>[]>();
 
 /**
@@ -111,22 +114,31 @@ export class PipelineFactory {
       return this.device.createRenderPipeline(props);
     }
 
-    const cache = this._renderPipelineCache;
     const hash = this._hashRenderPipeline(props);
+    return this._reuseRenderPipeline(hash) ?? this._createCachedRenderPipeline(hash, props);
+  }
 
-    const existing = cache[hash];
-    let pipeline: RenderPipeline = existing?.resource;
-    if (!pipeline) {
-      pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
-      pipeline.hash = hash;
-      cache[hash] = {resource: pipeline, useCount: 1};
-    } else {
-      existing.useCount++;
+  /**
+   * Returns a pipeline that differs from `pipeline` only in its parameters. `pipeline` must come from
+   * this factory. Models call this for each WebGPU draw with parameters, so a cached variant is
+   * found without a new hash of the shaders and layouts.
+   *
+   * @internal
+   */
+  _createRenderPipelineVariant(
+    pipeline: RenderPipeline,
+    parameters: RenderPipelineProps['parameters']
+  ): RenderPipeline {
+    if (!this.device.props._cachePipelines) {
+      return this.device.createRenderPipeline({...pipeline.props, parameters});
     }
-    if (this.device.props.debugFactories) {
-      this._logPipeline(pipeline, cache[hash].useCount, Boolean(existing));
-    }
-    return pipeline;
+
+    const baseHash = pipeline.hash.slice(0, pipeline.hash.lastIndexOf(PARAMETER_HASH_SEPARATOR));
+    const hash = baseHash + this._hashRenderPipelineParameters(pipeline.props, parameters);
+    return (
+      this._reuseRenderPipeline(hash) ??
+      this._createCachedRenderPipeline(hash, {...pipeline.props, parameters})
+    );
   }
 
   /**
@@ -279,6 +291,30 @@ export class PipelineFactory {
 
   // PRIVATE
 
+  /** Adds a reference to the cached render pipeline, if there is one. */
+  private _reuseRenderPipeline(hash: string): RenderPipeline | undefined {
+    const cacheItem = this._renderPipelineCache[hash];
+    if (!cacheItem) {
+      return undefined;
+    }
+    cacheItem.useCount++;
+    if (this.device.props.debugFactories) {
+      this._logPipeline(cacheItem.resource, cacheItem.useCount, true);
+    }
+    return cacheItem.resource;
+  }
+
+  /** Creates a render pipeline and caches it with one reference. */
+  private _createCachedRenderPipeline(hash: string, props: RenderPipelineProps): RenderPipeline {
+    const pipeline = this.device.createRenderPipeline(this._getCachedRenderPipelineProps(props));
+    pipeline.hash = hash;
+    this._renderPipelineCache[hash] = {resource: pipeline, useCount: 1};
+    if (this.device.props.debugFactories) {
+      this._logPipeline(pipeline, 1, false);
+    }
+    return pipeline;
+  }
+
   /** Log acquisition and the updated reference count for a created or reused pipeline. */
   private _logPipeline(
     pipeline: RenderPipeline | ComputePipeline,
@@ -392,10 +428,7 @@ export class PipelineFactory {
       const uniformBlockLayoutHash = this._getHash(
         JSON.stringify(props._uniformBlockLayouts) ?? '[]'
       );
-      const parameterHash = this._getHash(
-        getRenderPipelineParameterKey(props.parameters, true, true)
-      );
-      return `webgl/R/${vsHash}/${fsHash}V${varyingHash}T${topology}P${parameterHash}SL${shaderLayoutHash}UBL${uniformBlockLayoutHash}BL${bufferLayoutHash}`;
+      return `webgl/R/${vsHash}/${fsHash}V${varyingHash}T${topology}SL${shaderLayoutHash}UBL${uniformBlockLayoutHash}BL${bufferLayoutHash}${this._hashRenderPipelineParameters(props, props.parameters)}`;
     }
 
     const vertexEntryPoint =
@@ -405,20 +438,41 @@ export class PipelineFactory {
     const entryPointHash = this._getHash(
       `${vertexEntryPoint.length}:${vertexEntryPoint}${fragmentEntryPoint}`
     );
+    const colorFormatHash = this._getHash(
+      props.colorAttachmentFormats
+        ? JSON.stringify(props.colorAttachmentFormats)
+        : `["${this.device.preferredColorFormat}"]`
+    );
+    return `webgpu/R/${vsHash}/${fsHash}T${topology}EP${entryPointHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${colorFormatHash}${this._hashRenderPipelineParameters(props, props.parameters)}`;
+  }
+
+  /** Builds the last part of a render pipeline hash, which `_createRenderPipelineVariant` replaces. */
+  private _hashRenderPipelineParameters(
+    props: RenderPipelineProps,
+    parameters: RenderPipelineProps['parameters']
+  ): string {
+    if (this.device.type === 'webgl') {
+      const parameterKey = getRenderPipelineParameterKey(parameters, true, true);
+      return `${PARAMETER_HASH_SEPARATOR}${this._getHash(parameterKey)}`;
+    }
+
+    const topology = props.topology ?? RenderPipeline.defaultProps.topology;
     const colorAttachmentFormats = props.colorAttachmentFormats;
     const hasColorTarget = Boolean(
       props.fs &&
         (colorAttachmentFormats ? colorAttachmentFormats[0] : this.device.preferredColorFormat)
     );
-    const parameterHash = this._getHash(
-      getRenderPipelineParameterKey(props.parameters, false, hasColorTarget)
-    );
+    const parameterKey = getRenderPipelineParameterKey(parameters, false, hasColorTarget);
     const stripIndexFormat =
       topology === 'line-strip' || topology === 'triangle-strip'
-        ? (props.parameters?.stripIndexFormat ?? '')
+        ? (parameters?.stripIndexFormat ?? '')
         : '';
-    const attachmentHash = this._getWebGPUAttachmentHash(props);
-    return `webgpu/R/${vsHash}/${fsHash}T${topology}I${stripIndexFormat}EP${entryPointHash}P${parameterHash}SL${shaderLayoutHash}BL${bufferLayoutHash}A${attachmentHash}`;
+    // The depth format is resolved from the parameters and the attachment format.
+    const depthFormat = getPipelineDepthStencilFormat(this.device, {
+      parameters,
+      depthStencilAttachmentFormat: props.depthStencilAttachmentFormat
+    });
+    return `${PARAMETER_HASH_SEPARATOR}${this._getHash(parameterKey)}I${stripIndexFormat}D${depthFormat ?? ''}`;
   }
 
   // This is the only gate for shared `WebGLProgram` reuse.
@@ -441,13 +495,5 @@ export class PipelineFactory {
 
   private _getWebGLVaryingHash(props: RenderPipelineProps): number {
     return this._getHash(`${JSON.stringify(props.varyings) ?? '[]'}/${props.bufferMode ?? ''}`);
-  }
-
-  private _getWebGPUAttachmentHash(props: RenderPipelineProps): number {
-    const colorFormats = props.colorAttachmentFormats
-      ? JSON.stringify(props.colorAttachmentFormats)
-      : `["${this.device.preferredColorFormat}"]`;
-    const depthFormat = getPipelineDepthStencilFormat(this.device, props);
-    return this._getHash(`${colorFormats}/${depthFormat ?? ''}`);
   }
 }

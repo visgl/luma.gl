@@ -596,6 +596,48 @@ it('PipelineFactory#caching with explicit WebGPU depth attachments when depth wr
   void 0;
 });
 
+it('PipelineFactory variants match full lookups for every kind of parameter', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device?.props._cachePipelines) return;
+
+  const factory = new PipelineFactory(device);
+  const shader = device.createShader({source: webgpuRenderSource});
+  const props: RenderPipelineProps = {
+    vs: shader,
+    fs: shader,
+    topology: 'triangle-strip',
+    colorAttachmentFormats: ['bgra8unorm']
+  };
+  const parameterSets: RenderPipelineProps['parameters'][] = [
+    {},
+    {cullMode: 'back'},
+    {depthWriteEnabled: true, depthCompare: 'less-equal'},
+    {depthWriteEnabled: true, depthCompare: 'less-equal', depthFormat: 'depth32float'},
+    {depthFormat: 'depth24plus-stencil8', stencilPassOperation: 'replace'},
+    {stripIndexFormat: 'uint16'},
+    {stripIndexFormat: 'uint32'}
+  ];
+
+  const basePipeline = factory.createRenderPipeline({...props, parameters: {cullMode: 'front'}});
+  const pipelines = new Set<RenderPipeline>([basePipeline]);
+  const references = [basePipeline];
+  for (const parameters of parameterSets) {
+    const variant = factory._createRenderPipelineVariant(basePipeline, parameters);
+    const pipeline = factory.createRenderPipeline({...props, parameters});
+    expect(pipeline, JSON.stringify(parameters)).toBe(variant);
+    // A variant is also a valid base for other variants.
+    expect(factory._createRenderPipelineVariant(variant, {cullMode: 'front'})).toBe(basePipeline);
+    pipelines.add(variant);
+    references.push(variant, pipeline, basePipeline);
+  }
+  expect(pipelines.size, 'different parameters never share a pipeline').toBe(
+    parameterSets.length + 1
+  );
+
+  for (const pipeline of references) factory.release(pipeline);
+  shader.destroy();
+});
+
 it('PipelineFactory#caching with shaderLayout on webgl', async () => {
   const webglDevice = await getWebGLTestDevice();
   if (!webglDevice.props._cachePipelines) {

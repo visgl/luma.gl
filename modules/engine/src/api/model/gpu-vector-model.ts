@@ -837,10 +837,10 @@ export class GPUVectorModel extends Resource {
         ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
         : this._getDrawParameters();
       if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
-        pipelineVariant = this.pipelineFactory.createRenderPipeline({
-          ...this.pipeline.props,
-          parameters: this._getPipelineParameters(drawParameters)
-        });
+        pipelineVariant = this.pipelineFactory._createRenderPipelineVariant(
+          this.pipeline,
+          this._getPipelineParameters(drawParameters)
+        );
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
 
