@@ -152,8 +152,12 @@ vec4 atmosphere_getColor(vec4 color, vec3 position, vec3 camera) {
   float distance = length(difference);
   if (distance < 0.001 || atmosphere.enabled < 0.5) return color;
   AtmosphereSample scatteringSample = atmosphere_getScattering(camera, difference / distance, distance);
-  vec3 scattering = vec3(1.0) - exp(-scatteringSample.radiance * atmosphere.exposure);
-  return vec4(color.rgb * scatteringSample.transmittance + scattering, color.a);
+  // Extinction dims the display color, so a path with no scattered light returns
+  // color * transmittance. The exposure curve is 1 - exp(-x), so adding the scattered light under
+  // that curve multiplies the remaining darkness by exp(-radiance * exposure). The result stays in
+  // display range and approaches the tone-mapped scattered light as the transmittance goes to zero.
+  vec3 darkness = vec3(1.0) - clamp(color.rgb, vec3(0.0), vec3(1.0)) * scatteringSample.transmittance;
+  return vec4(vec3(1.0) - darkness * exp(-scatteringSample.radiance * atmosphere.exposure), color.a);
 }
 `,
   source: /* wgsl */ `
@@ -266,8 +270,12 @@ fn atmosphere_getColor(color: vec4f,
   var distance: f32 = length(difference);
   if (distance < 0.001 || atmosphere.enabled < 0.5) { return color; }
   var scatteringSample: AtmosphereSample = atmosphere_getScattering(camera, difference / distance, distance);
-  var scattering: vec3f = vec3f(1.0) - exp(-scatteringSample.radiance * atmosphere.exposure);
-  return vec4f(color.rgb * scatteringSample.transmittance + scattering, color.a);
+  // Extinction dims the display color, so a path with no scattered light returns
+  // color * transmittance. The exposure curve is 1 - exp(-x), so adding the scattered light under
+  // that curve multiplies the remaining darkness by exp(-radiance * exposure). The result stays in
+  // display range and approaches the tone-mapped scattered light as the transmittance goes to zero.
+  let darkness = vec3f(1.0) - clamp(color.rgb, vec3f(0.0), vec3f(1.0)) * scatteringSample.transmittance;
+  return vec4f(vec3f(1.0) - darkness * exp(-scatteringSample.radiance * atmosphere.exposure), color.a);
 }
 `
 } as const satisfies ShaderModule<AtmosphereProps, AtmosphereUniforms>;
