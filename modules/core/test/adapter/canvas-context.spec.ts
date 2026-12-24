@@ -100,6 +100,17 @@ it('non-DOM contexts start initialized without a resize request', async () => {
   context.destroy();
 });
 
+it('OffscreenCanvas contexts report a host size change', () => {
+  if (typeof OffscreenCanvas === 'undefined') return;
+  const context = new TestCanvasContext({canvas: new OffscreenCanvas(24, 13)});
+  const onResize = vi.spyOn(context.device.props, 'onResize');
+  context.setCSSSize(24, 13);
+  expect(onResize).not.toHaveBeenCalled();
+  context.setCSSSize(48, 26);
+  expect(onResize).toHaveBeenCalledTimes(1);
+  context.destroy();
+});
+
 it('HTML readiness requires a measurement even with manual sizing', async () => {
   if (!isBrowser()) return;
   const context = new TestCanvasContext({autoResize: false}, false);
@@ -299,6 +310,58 @@ function createContextSuite(
     expect(calls.onResize, 'destroyed context does not emit resize events').toBe(0);
 
     void 0;
+  });
+
+  it(`${label}#setCSSSize calls onResize only when an initialized canvas changes size`, () => {
+    if (!isBrowser()) return;
+    const canvasContext = createContext();
+    const onResize = vi.fn();
+    // @ts-expect-error read only
+    canvasContext.device = {
+      ...canvasContext.device,
+      props: {...canvasContext.device.props, onResize}
+    };
+    const measure = (width: number, height: number) =>
+      (canvasContext as any)._handleResize([
+        {target: canvasContext.canvas, contentBoxSize: [{inlineSize: width, blockSize: height}]}
+      ]);
+
+    canvasContext.isInitialized = false;
+    canvasContext.setCSSSize(30, 40);
+    expect(canvasContext.getCSSSize(), 'size is stored before the first measurement').toEqual([
+      30, 40
+    ]);
+    expect(onResize, 'no notification before the first measurement').not.toHaveBeenCalled();
+
+    measure(10, 20);
+    expect(onResize, 'one notification per measurement').toHaveBeenCalledTimes(1);
+    measure(50, 60);
+    expect(onResize, 'one notification per changed measurement').toHaveBeenCalledTimes(2);
+
+    const pixelSize = canvasContext.getDevicePixelSize();
+    const drawingBufferSize = canvasContext.getDrawingBufferSize();
+    onResize.mockImplementation(context => {
+      expect(context.getCSSSize(), 'the new size applies during the callback').toEqual([70, 80]);
+    });
+    canvasContext.setCSSSize(70, 80);
+    expect(onResize).toHaveBeenCalledTimes(3);
+    expect(onResize).toHaveBeenLastCalledWith(canvasContext, {oldPixelSize: pixelSize});
+    expect(canvasContext.getDevicePixelSize(), 'pixel size waits for a measurement').toEqual(
+      pixelSize
+    );
+    expect(canvasContext.getDrawingBufferSize(), 'no drawing buffer request').toEqual(
+      drawingBufferSize
+    );
+    canvasContext.setCSSSize(70, 80);
+    expect(onResize, 'the same size does not notify').toHaveBeenCalledTimes(3);
+
+    // The measurement still notifies at an unchanged CSS size, as the pixel size can differ.
+    measure(70, 80);
+    expect(onResize).toHaveBeenCalledTimes(4);
+
+    canvasContext.destroy();
+    expect(() => canvasContext.setCSSSize(1, 2), 'safe after destroy').not.toThrow();
+    expect(onResize).toHaveBeenCalledTimes(4);
   });
 
   it(`${label}#destroy is idempotent`, () => {
@@ -860,6 +923,34 @@ it('CanvasContext#getDevicePixelRatio', async () => {
     });
   }
   void 0;
+});
+
+it('CanvasContext#setCSSSize during a render pass keeps the drawing buffer', async () => {
+  if (!isBrowser()) return;
+  const testedDevices: string[] = [];
+  for (const device of await getTestDevices()) {
+    const canvasContext = device.getDefaultCanvasContext();
+    if (!canvasContext.isInitialized) continue;
+    testedDevices.push(device.type);
+    const [width, height] = canvasContext.getCSSSize();
+    const drawingBufferSize = canvasContext.getDrawingBufferSize();
+    const onResize = vi.spyOn(device.props, 'onResize').mockImplementation(() => {});
+    const renderPass = device.beginRenderPass({clearColor: [0, 0, 0, 0]});
+    try {
+      canvasContext.setCSSSize(width + 7, height + 5);
+      expect(onResize, `${device.type}: reported inside the pass`).toHaveBeenCalledTimes(1);
+      expect(canvasContext.getDrawingBufferSize(), device.type).toEqual(drawingBufferSize);
+      expect([canvasContext.canvas.width, canvasContext.canvas.height], device.type).toEqual(
+        drawingBufferSize
+      );
+    } finally {
+      renderPass.end();
+      device.submit();
+      canvasContext.setCSSSize(width, height);
+      onResize.mockRestore();
+    }
+  }
+  expect(testedDevices).toContain('webgl');
 });
 
 // TODO - can these tests be moved up into canvas-context.spec?
