@@ -22,7 +22,7 @@ const PLATFORM_INFO: PlatformInfo = {
 
 const FP64_INTEGER_MARKER = 'fn fp64_two_sum_integer_bits';
 const FP64_HYBRID_MARKER = 'let crossTerms = prevent_fp64_optimization';
-const FP64_CLASSIC_MARKER = 'let splitValue = prevent_fp64_optimization';
+const FP64_CLASSIC_MARKER = 'let highProduct = prevent_fp64_optimization(aFp64.x * bFp64.x)';
 const FP64_BARRIER_MARKER = 'bitcast<u32>(value) | fp64_runtime_zero_bits()';
 const FP64_PREDICATE_MARKERS = ['fn twoSum', 'fn twoSub', 'fn mul_fp64', 'fn sub_fp64'] as const;
 const FP64_GENERIC_VALUE_MARKERS = [
