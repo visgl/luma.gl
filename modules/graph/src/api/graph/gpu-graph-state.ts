@@ -55,7 +55,9 @@ export class GPUGraphState<Bindings extends GPUGraphStateBindings = GPUGraphStat
     private readonly owner: object,
     declarations: readonly GPUGraphVector[],
     bindings: Bindings,
-    options: GPUGraphStateOptions = {}
+    options: GPUGraphStateOptions = {},
+    /** Extra buffer usages the program's operations declared for each state vector. */
+    usages: ReadonlyMap<string, number> = new Map()
   ) {
     this.ownsValues = options.copy ?? false;
     for (const name of Object.keys(bindings)) {
@@ -91,7 +93,8 @@ export class GPUGraphState<Bindings extends GPUGraphStateBindings = GPUGraphStat
               device,
               declaration.id,
               input.data.map(chunk => chunk.length),
-              declaration.format
+              declaration.format,
+              usages.get(declaration.id)
             )
           : input;
       }
