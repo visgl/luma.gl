@@ -33,7 +33,7 @@
   ],
   "sideEffects": false,
   "dependencies": {
-    "@deck.gl/core": "10.0.0-rc.2",
+    "@deck.gl/core": "10.0.0-rc.3",
     "@luma.gl/anari": "10.0.0",
     "@luma.gl/core": "10.0.0",
     "@luma.gl/engine": "10.0.0",
@@ -43,6 +43,6 @@
     "@math.gl/earth": "^5.0.6"
   },
   "devDependencies": {
-    "@deck.gl/layers": "10.0.0-rc.2"
+    "@deck.gl/layers": "10.0.0-rc.3"
   }
 }
