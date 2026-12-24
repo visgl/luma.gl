@@ -45,7 +45,7 @@ fn evaluate(a: vec2f, b: vec2f) -> vec4f {
 }
 
 // Automatic selection covers the integer barrier on Apple GPUs. The forced case covers it elsewhere.
-const ARITHMETIC = [
+const ARITHMETIC: {label: string; defines: Record<string, boolean>}[] = [
   {label: 'automatic arithmetic', defines: {}},
   {
     label: 'classic arithmetic with the integer barrier',
@@ -95,6 +95,10 @@ test.for(
 }, context) => {
   const device = await getWebGPUTestDevice();
   if (!device) return context.skip('WebGPU unavailable');
+  // Without the barrier, `split` multiplies by 4097 and overflows above about 2^116.
+  if (!defines.LUMA_FP64_CODE_ELIMINATION_WORKAROUND && device.info.gpu !== 'apple') {
+    return context.skip('Automatic arithmetic uses the barrier only on Apple GPUs');
+  }
 
   // `a` goes from 2^64 to almost 2^128, the end of the f32 range. The results stay in the range.
   const operands = Array.from({length: CASE_COUNT}, (_, index) => ({
