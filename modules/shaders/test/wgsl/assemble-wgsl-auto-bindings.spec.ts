@@ -23,6 +23,7 @@ const PLATFORM_INFO: PlatformInfo = {
 const FP64_INTEGER_MARKER = 'fn fp64_two_sum_integer_bits';
 const FP64_HYBRID_MARKER = 'let crossTerms = prevent_fp64_optimization';
 const FP64_CLASSIC_MARKER = 'let splitValue = prevent_fp64_optimization';
+const FP64_BARRIER_MARKER = 'bitcast<u32>(value) | fp64_runtime_zero_bits()';
 const FP64_PREDICATE_MARKERS = ['fn twoSum', 'fn twoSub', 'fn mul_fp64', 'fn sub_fp64'] as const;
 const FP64_GENERIC_VALUE_MARKERS = [
   'fn fp64_add_raw_f32_bits',
@@ -114,12 +115,16 @@ it('assembleWGSLShader#selects optimizer-independent fp64 arithmetic', () => {
     modules: [fp64arithmetic]
   }).source;
   expect(
-    Boolean(appleSource.includes(FP64_INTEGER_MARKER)),
-    'Apple WebGPU selects integer arithmetic'
+    Boolean(appleSource.includes(FP64_CLASSIC_MARKER)),
+    'Apple WebGPU render shaders select classic arithmetic'
   ).toBe(true);
   expect(
-    Boolean(appleSource.includes(FP64_CLASSIC_MARKER)),
-    'Apple WebGPU omits classic arithmetic'
+    Boolean(appleSource.includes(FP64_BARRIER_MARKER)),
+    'Apple WebGPU render shaders select the integer barrier'
+  ).toBe(true);
+  expect(
+    Boolean(appleSource.includes(FP64_INTEGER_MARKER)),
+    'Apple WebGPU render shaders omit integer arithmetic'
   ).toBe(false);
 
   const defaultSource = shaderAssembler.assembleWGSLShader({
@@ -134,6 +139,10 @@ it('assembleWGSLShader#selects optimizer-independent fp64 arithmetic', () => {
   expect(
     Boolean(defaultSource.includes(FP64_INTEGER_MARKER)),
     'integer arithmetic is not enabled globally'
+  ).toBe(false);
+  expect(
+    Boolean(defaultSource.includes(FP64_BARRIER_MARKER)),
+    'the integer barrier is not enabled globally'
   ).toBe(false);
 
   const forcedSource = shaderAssembler.assembleWGSLShader({
@@ -185,6 +194,54 @@ it('assembleWGSLShader#selects optimizer-independent fp64 arithmetic', () => {
   ).toBe(false);
 
   void 0;
+});
+
+it('assembleWGSLShader#keeps integer fp64 arithmetic on Apple without the fp64 uniforms', () => {
+  const shaderAssembler = new WGSLShaderAssembler();
+  const platformInfo = {...PLATFORM_INFO, gpu: 'apple'};
+  const modules = [fp64arithmetic];
+
+  const sources = {
+    'compute shader': shaderAssembler.assembleWGSLShader({
+      platformInfo,
+      source: '@compute @workgroup_size(1) fn computeMain() {}',
+      computeEntryPoint: 'computeMain',
+      shaderStage: 'compute',
+      modules
+    }).source,
+    'module without uniforms': shaderAssembler.assembleWGSLShader({
+      platformInfo,
+      source: APP_WGSL,
+      modules: [{name: fp64arithmetic.name, source: fp64arithmetic.source}]
+    }).source,
+    'caller that forces integers': shaderAssembler.assembleWGSLShader({
+      platformInfo,
+      source: APP_WGSL,
+      modules,
+      defines: {LUMA_FP64_INTEGER_ARITHMETIC: true}
+    }).source
+  };
+
+  for (const [label, source] of Object.entries(sources)) {
+    expect(source.includes(FP64_INTEGER_MARKER), label).toBe(true);
+    expect(source.includes(FP64_CLASSIC_MARKER), label).toBe(false);
+  }
+});
+
+it('assembleWGSLShader#selects the fp64 barrier through a module dependency', () => {
+  const dependentModule = {
+    name: 'dependentModule',
+    source: '',
+    dependencies: [fp64arithmetic]
+  } as ShaderModule;
+  const {source} = new WGSLShaderAssembler().assembleWGSLShader({
+    platformInfo: {...PLATFORM_INFO, gpu: 'apple'},
+    source: APP_WGSL,
+    modules: [dependentModule]
+  });
+
+  expect(source.includes(FP64_BARRIER_MARKER)).toBe(true);
+  expect(source.includes(FP64_INTEGER_MARKER)).toBe(false);
 });
 
 it('assembleWGSLShader#specializes integer fp64 predicate sources', () => {

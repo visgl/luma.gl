@@ -17,9 +17,10 @@ Pan a grid of points spaced one unit apart. At large coordinates, adjacent point
 
 That distinction matters on WebGPU. Classic double-single arithmetic can be
 fast, but its correctness depends on individual `f32` rounding points that WGSL
-does not require a compiler to preserve. luma.gl therefore uses an
-integer-controlled double-single path automatically on Apple WebGPU adapters,
-while retaining the classic path where it is known to work.
+does not require a compiler to preserve. luma.gl therefore protects this
+arithmetic automatically on Apple WebGPU adapters: render shaders use classic
+arithmetic with an integer barrier, and compute shaders use an
+integer-controlled path. Other adapters keep the classic path.
 
 ## Live Mandelbrot And Compute Benchmark
 
@@ -171,32 +172,46 @@ when correctness depends on it.
 
 ## luma.gl's Apple/Metal Path
 
-On Apple WebGPU adapters, `fp64arithmetic` replaces the rounding-sensitive
-transforms with integer-controlled operations. Each `f32` limb is decoded into
-sign, exponent, and significand fields. `TwoSum`, `TwoProd`, and the required
-renormalization use `u32` limbs with explicit round-to-nearest, ties-to-even
+On Apple WebGPU adapters, the shader assembler selects one of two protected
+paths:
+
+| Shader | Automatic path |
+| --- | --- |
+| Render shader that includes `fp64arithmetic` | Classic arithmetic with an integer barrier |
+| Compute shader | Integer-controlled arithmetic |
+
+The integer barrier keeps the classic transforms. It passes each rounded result
+through a bitwise OR with zero bits that come from a uniform. The compiler
+cannot see that these bits are zero, so it cannot simplify the floating-point
+expression across that point. The barrier is much faster than the
+integer-controlled path, but it is not a WGSL guarantee. It also needs the
+`fp64arithmetic` uniforms. `Model` binds them. A compute pass with an explicit
+layout can omit them, so compute shaders keep the integer-controlled path.
+
+The integer-controlled path replaces the rounding-sensitive transforms with
+integer operations. Each `f32` limb is decoded into sign, exponent, and
+significand fields. `TwoSum`, `TwoProd`, and the required renormalization use `u32` limbs with explicit round-to-nearest, ties-to-even
 packing back to `f32`. A 24-by-24-bit product needs only 48 exact bits, so this
 is considerably narrower than full software binary64.
 
 The public representation and function names remain `vec2f` double-single, so
-existing `fp64arithmetic` WGSL callers do not need a second API. The shader
-assembler selects this path automatically when the backend is WebGPU and the
-adapter is Apple. Applications can force it for testing on another adapter, or
-explicitly disable it on Apple:
+existing `fp64arithmetic` WGSL callers do not need a second API. Applications
+can force the integer-controlled path in a render shader or on another adapter,
+or explicitly disable it in an Apple compute shader:
 
 ```ts
 const computation = new Computation(device, {
   // ...
   modules: [fp64arithmetic],
   defines: {
-    LUMA_FP64_INTEGER_ARITHMETIC: true // false overrides the Apple default
+    LUMA_FP64_INTEGER_ARITHMETIC: true // false overrides the Apple compute default
   }
 });
 ```
 
-This path favors reliable rounding points over throughput. It still represents
-an expansion with essentially the `f32` exponent range, not binary64. While
-both limbs are normal it provides approximately 48 significand bits. For result
+The integer-controlled path favors reliable rounding points over throughput. It
+still represents an expansion with essentially the `f32` exponent range, not
+binary64. While both limbs are normal it provides approximately 48 significand bits. For result
 magnitudes between roughly `2^-126` and `2^-102`, the low limb is subnormal, so
 available precision gradually tapers from about 48 bits toward 24 bits as the
 result approaches `f32` underflow.
@@ -339,9 +354,9 @@ Its lower-level
 [`fp64arithmetic`](/docs/packages/shaders/modules/fp64-arithmetic)
 dependency provides the add, subtract, multiply, divide, and square-root
 helpers in both GLSL and WGSL. Non-Apple WGSL uses the classic floating-point
-transforms by default. Apple WebGPU uses the integer-controlled implementation
-automatically, and callers can use `LUMA_FP64_INTEGER_ARITHMETIC` to test or
-override that choice.
+transforms by default. Apple WebGPU automatically uses the integer barrier in
+render shaders and the integer-controlled implementation in compute shaders.
+Callers can use `LUMA_FP64_INTEGER_ARITHMETIC` to test or override that choice.
 
 WGSL also provides these targeted helpers for `fp64u32` values:
 
