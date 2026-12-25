@@ -12,7 +12,7 @@ import {
   type RenderPipeline,
   type TextureFormatColor
 } from '@luma.gl/core/api';
-import {Model} from '@luma.gl/engine/api';
+import {Model, type ModelProps} from '@luma.gl/engine/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Draws one point at the center of clip space. A unique green value forces a pipeline cache miss. */
@@ -219,6 +219,113 @@ it('A use that needs an async WebGPU pipeline at once compiles it synchronously'
     await vi.waitFor(() => expect(pipeline.linkStatus).toBe('success'));
   } finally {
     restoreProps();
+    model.destroy();
+  }
+});
+
+it('Model draws at once after a synchronous use of its async WebGPU pipeline', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const target = createTarget(device);
+  const model = new Model(device, {
+    id: 'model-async-pipeline-synchronous-use-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  const draw = (): boolean => {
+    const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
+    const drew = model.draw(renderPass);
+    renderPass.end();
+    return drew;
+  };
+  try {
+    expect(draw()).toBe(false);
+    expect(model.pipeline.handle).toBeTruthy();
+    expect(draw(), 'the native pipeline is usable').toBe(true);
+    device.submit();
+  } finally {
+    restoreProps();
+    model.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('Model reports a ready async WebGPU pipeline when nothing read the waiting reason', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const target = createTarget(device);
+  const model = new Model(device, {
+    id: 'model-async-pipeline-unread-reason-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  try {
+    const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
+    expect(model.draw(renderPass)).toBe(false);
+    renderPass.end();
+    await model.pipeline._compileAsync!();
+    expect(model.needsRedraw()).toBe('render pipeline ready');
+  } finally {
+    restoreProps();
+    model.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('Model compiles a draw-parameter variant at once without a pipeline cache', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {
+    _asyncRenderPipelines: true,
+    _cachePipelines: false
+  });
+  const target = createTarget(device);
+  const model = new Model(device, {
+    id: 'model-async-pipeline-uncached-variant-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  try {
+    const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
+    expect(model.draw(renderPass, {pipelineParameters: {colorMask: 0x1}})).toBe(true);
+    renderPass.end();
+    device.submit();
+  } finally {
+    model.destroy();
+    restoreProps();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('Model.createAsync rejects an invalid cached pipeline with _asyncRenderPipelines', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const reportedErrors = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
+  const props: ModelProps = {
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1,
+    // A float fragment output cannot write to an integer color attachment.
+    colorAttachmentFormats: ['rgba8uint']
+  };
+  const model = new Model(device, {...props, id: 'model-async-pipeline-invalid-test'});
+  try {
+    await expect(
+      Model.createAsync(device, {...props, id: 'model-async-pipeline-create-invalid-test'})
+    ).rejects.toThrow(/creation failed/);
+    expect(model.pipeline.linkStatus).toBe('error');
+  } finally {
+    restoreProps();
+    reportedErrors.mockRestore();
     model.destroy();
   }
 });

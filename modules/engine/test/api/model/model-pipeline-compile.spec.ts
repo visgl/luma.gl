@@ -4,7 +4,7 @@
 
 import {expect, it, vi} from 'vitest';
 import {Buffer, Texture} from '@luma.gl/core/api';
-import {Model} from '@luma.gl/engine/api';
+import {Model, type ModelProps} from '@luma.gl/engine/api';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Draws one point at the center of clip space. Each test has its own source, so its own pipelines. */
@@ -117,6 +117,7 @@ it('Model.createAsync compiles a cached pipeline that another Model did not draw
   const context = await setup(0.125);
   if (!context) return;
   const {device, model, compile, restore} = context;
+  const compileAsync = vi.spyOn(device.handle, 'createRenderPipelineAsync');
   let asyncModel: Model | undefined;
   try {
     expect(compile).not.toHaveBeenCalled();
@@ -127,10 +128,41 @@ it('Model.createAsync compiles a cached pipeline that another Model did not draw
       vertexCount: 1
     });
     expect(asyncModel.pipeline, 'the models share the cached pipeline').toBe(model.pipeline);
-    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compileAsync).toHaveBeenCalledTimes(1);
+    expect(compile, 'the compilation does not block the page').not.toHaveBeenCalled();
+    expect(asyncModel.pipeline.linkStatus).toBe('success');
   } finally {
     asyncModel?.destroy();
+    compileAsync.mockRestore();
     restore();
+  }
+});
+
+it('Model.createAsync rejects when a cached pipeline that did not draw is invalid', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const reportError = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
+  // A float fragment output cannot write to an integer color attachment.
+  const props: ModelProps = {
+    source: getSource(0.375),
+    topology: 'point-list',
+    vertexCount: 1,
+    colorAttachmentFormats: ['rgba8uint']
+  };
+  const model = new Model(device, {...props, id: 'model-pipeline-compile-invalid-test'});
+  try {
+    const {pipeline} = model;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await expect(
+        Model.createAsync(device, {...props, id: 'model-pipeline-compile-async-invalid-test'})
+      ).rejects.toThrow(/creation failed/);
+    }
+    expect(pipeline.linkStatus).toBe('error');
+    expect(pipeline.destroyed, 'the first model still owns the pipeline').toBe(false);
+    expect(reportError).toHaveBeenCalledTimes(1);
+  } finally {
+    model.destroy();
+    reportError.mockRestore();
   }
 });
 

@@ -60,6 +60,8 @@ export class WebGPURenderPipeline extends RenderPipeline {
   private _isCompileDeferred = false;
   /** Settles when the compilation in the background ends */
   private _compilation: Promise<void> | null = null;
+  /** Settles when the validation of the synchronous compilation ends */
+  private _validation: Promise<void> | null = null;
   readonly descriptor: GPURenderPipelineDescriptor | null;
 
   readonly vs: WebGPUShader;
@@ -135,6 +137,15 @@ export class WebGPURenderPipeline extends RenderPipeline {
     this._compilation = null;
   }
 
+  override async _waitForCompilation(): Promise<void> {
+    await this._compileAsync();
+    // A synchronous use can replace the compilation in the background.
+    await this._validation;
+    if (this._linkStatus === 'error') {
+      throw new Error(`${this} creation failed`);
+    }
+  }
+
   override _compileAsync(): Promise<void> | null {
     if (this._isCompileDeferred) {
       this._isCompileDeferred = false;
@@ -166,13 +177,14 @@ export class WebGPURenderPipeline extends RenderPipeline {
 
   private _compile(): void {
     this._isCompileDeferred = false;
+    this._compilation = null;
     this.device.pushErrorScope('validation');
     this._handle = this.device.handle.createRenderPipeline(this.descriptor!);
     this._handle.label = this.props.id;
     const validationPromise = this.device.popErrorScope((error: GPUError) =>
       this._reportCompileError(error)
     );
-    validationPromise.then(() => {
+    this._validation = validationPromise.then(() => {
       if (this._linkStatus !== 'error') {
         this.linkStatus = 'success';
       }

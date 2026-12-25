@@ -163,6 +163,13 @@ export abstract class RenderPipeline extends DeviceResource<RenderPipelineProps>
    */
   _compileAsync?(): Promise<void> | null;
 
+  /**
+   * Compiles a pipeline that waits for its first use. Resolves when the pipeline is valid, and
+   * rejects when its compilation failed. WebGPU only.
+   * @internal
+   */
+  _waitForCompilation?(): Promise<void>;
+
   /** Whether shader or pipeline compilation/linking is still in progress */
   get isPending(): boolean {
     return this._hasStatus(this.linkStatus, 'pending');
