@@ -71,6 +71,9 @@ export class TextureTransform extends Resource {
         })
       );
 
+      // The caller reads the output of one draw.
+      this.model._canSkipDraws = false;
+
       if (inputVectors) this.model.setGPUVectors(inputVectors, {count: 'vertex'});
       this.framebuffer = device.createFramebuffer({
         owner: this,

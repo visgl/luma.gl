@@ -389,6 +389,12 @@ export class GPUVectorModel extends Resource {
   private _pipelineRequest = 0;
   private _installedPipelineRequest = 0;
   private _needsRedraw: string | false = 'initializing';
+  /**
+   * Whether a later draw can replace a draw that waits for `_asyncRenderPipelines`. An owner that
+   * uses the output of one draw sets this to `false`, so the pipeline compiles at once.
+   * @internal
+   */
+  _canSkipDraws = true;
   private _drawBlockedReason: string | false = false;
   private _vertexCountSet = false;
 
@@ -849,7 +855,7 @@ export class GPUVectorModel extends Resource {
       // Without a cache, or with `_destroyPipelines`, the release after this draw destroys the
       // variant, so it must compile now.
       const isVariantDestroyed = pipelineVariant && (!_cachePipelines || _destroyPipelines);
-      if (_asyncRenderPipelines && !isVariantDestroyed) {
+      if (_asyncRenderPipelines && this._canSkipDraws && !isVariantDestroyed) {
         compilation = drawPipeline._compileAsync?.();
       }
 

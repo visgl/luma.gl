@@ -12,7 +12,8 @@ import {
   type RenderPipeline,
   type TextureFormatColor
 } from '@luma.gl/core/api';
-import {Model, type ModelProps} from '@luma.gl/engine/api';
+import {gpuModel, Model, TextureTransform, type ModelProps} from '@luma.gl/engine/api';
+import {GPUGraph} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
 /** Draws one point at the center of clip space. A unique green value forces a pipeline cache miss. */
@@ -327,6 +328,63 @@ it('Model.createAsync rejects an invalid cached pipeline with _asyncRenderPipeli
     restoreProps();
     reportedErrors.mockRestore();
     model.destroy();
+  }
+});
+
+it('A graph draws in its first run with _asyncRenderPipelines', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const graph = new GPUGraph();
+  graph.add(
+    gpuModel({
+      source: getPointSource(Math.random()),
+      shaderLayout: {attributes: [], bindings: []},
+      topology: 'point-list'
+    }),
+    {
+      id: 'draw-point',
+      draw: {vertexCount: 1},
+      colors: [{output: 'result', format: 'rgba8unorm', extent: {width: 1, height: 1}}]
+    }
+  );
+  const compiled = graph.compile<{result: Texture}>(device, {outputs: ['result']});
+  const target = createTarget(device);
+  try {
+    await compiled.run({}, {outputTargets: {result: target.texture}});
+    expect(await readRedChannel(target.texture)).toBe(255);
+  } finally {
+    restoreProps();
+    compiled.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('TextureTransform draws in its first run with _asyncRenderPipelines', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const target = createTarget(device);
+  const source = getPointSource(Math.random());
+  const transform = new TextureTransform(device, {
+    source,
+    vs: source,
+    fs: source,
+    topology: 'point-list',
+    vertexCount: 1,
+    targetTexture: target.texture,
+    targetTextureChannels: 4,
+    targetTextureVarying: 'unused'
+  });
+  try {
+    transform.run({clearColor: [0, 0, 0, 0]});
+    expect(await readRedChannel(target.texture)).toBe(255);
+  } finally {
+    restoreProps();
+    transform.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
   }
 });
 
