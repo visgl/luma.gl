@@ -138,11 +138,21 @@ export class WebGPURenderPipeline extends RenderPipeline {
   }
 
   override async _waitForCompilation(): Promise<void> {
-    await this._compileAsync();
+    this._compileAsync();
+    await this._compilation;
     // A synchronous use can replace the compilation in the background.
     await this._validation;
-    if (this._linkStatus === 'error') {
+    if (this.destroyed || this._linkStatus === 'error') {
       throw new Error(`${this} creation failed`);
+    }
+  }
+
+  /** The pipeline is invalid also if a synchronous use without `debug` did not report an error. */
+  private async _reportAsyncCompileError(error: Error): Promise<void> {
+    this._compilation = null;
+    await this._validation;
+    if (!this.destroyed && this._linkStatus !== 'error') {
+      this._reportCompileError(error);
     }
   }
 
@@ -159,14 +169,11 @@ export class WebGPURenderPipeline extends RenderPipeline {
             this.device.props._onRenderPipelineReady?.(this);
           }
         },
-        (error: Error) => {
-          if (this._endCompilation()) {
-            this._reportCompileError(error);
-          }
-        }
+        (error: Error) => this._reportAsyncCompileError(error)
       );
     }
-    return this._compilation;
+    // Draws do not wait after a synchronous use made the native pipeline.
+    return this._handle ? null : this._compilation;
   }
 
   /** Returns whether this pipeline still needs the result of the compilation in the background. */
@@ -177,7 +184,6 @@ export class WebGPURenderPipeline extends RenderPipeline {
 
   private _compile(): void {
     this._isCompileDeferred = false;
-    this._compilation = null;
     this.device.pushErrorScope('validation');
     this._handle = this.device.handle.createRenderPipeline(this.descriptor!);
     this._handle.label = this.props.id;

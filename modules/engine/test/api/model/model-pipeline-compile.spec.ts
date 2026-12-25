@@ -177,6 +177,35 @@ it.each([
   }
 });
 
+it('A synchronous use does not hide the error of an invalid pipeline without debug', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const deviceProps = device.props as {debug: boolean};
+  const previousDebug = deviceProps.debug;
+  deviceProps.debug = false;
+  const reportError = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
+  const model = new Model(device, {
+    id: 'model-pipeline-compile-hidden-error-test',
+    source: getSource(0.3125),
+    topology: 'point-list',
+    vertexCount: 1,
+    // A float fragment output cannot write to an integer color attachment.
+    colorAttachmentFormats: ['rgba8uint']
+  });
+  try {
+    const {pipeline} = model;
+    const compilation = pipeline._waitForCompilation!();
+    expect(pipeline.handle).toBeTruthy();
+    await expect(compilation).rejects.toThrow(/creation failed/);
+    expect(pipeline.linkStatus).toBe('error');
+    expect(reportError).toHaveBeenCalledTimes(1);
+  } finally {
+    model.destroy();
+    reportError.mockRestore();
+    deviceProps.debug = previousDebug;
+  }
+});
+
 it('A destroyed pipeline does not compile on WebGPU', async () => {
   const context = await setup(0.25);
   if (!context) return;
