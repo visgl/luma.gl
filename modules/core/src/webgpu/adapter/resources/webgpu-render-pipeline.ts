@@ -138,15 +138,21 @@ export class WebGPURenderPipeline extends RenderPipeline {
           this.linkStatus = 'success';
         }
       } catch (error) {
-        if (this._isCompileDeferred) {
-          this._isCompileDeferred = false;
-          this._reportCompileError(error as Error);
-        }
+        this._isCompileDeferred = false;
+        await this._reportAsyncCompileError(error as Error);
       }
     }
     await this._validation;
-    if (this._linkStatus === 'error') {
+    if (this.destroyed || this._linkStatus === 'error') {
       throw new Error(`${this} creation failed`);
+    }
+  }
+
+  /** The pipeline is invalid also if a synchronous use without `debug` did not report an error. */
+  private async _reportAsyncCompileError(error: Error): Promise<void> {
+    await this._validation;
+    if (!this.destroyed && this._linkStatus !== 'error') {
+      this._reportCompileError(error);
     }
   }
 
