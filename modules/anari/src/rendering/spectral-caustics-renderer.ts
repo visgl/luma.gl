@@ -508,6 +508,8 @@ function createSpectralCausticsRendererResources(
         parameters: SPLAT_PARAMETERS
       })
     );
+    // The caller samples the caustic map after one draw.
+    splatModel._canSkipDraws = false;
 
     return {
       frontNormalTexture,
