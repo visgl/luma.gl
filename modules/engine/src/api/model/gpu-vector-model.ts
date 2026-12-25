@@ -872,10 +872,17 @@ export class GPUVectorModel extends Resource {
         log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_COMPILING}`)();
         compilation.then(() => {
           if (!this.destroyed) {
-            // The new reason replaces the waiting reason if nothing read it.
-            if (this._needsRedraw === PIPELINE_COMPILING) this._needsRedraw = false;
+            const {isErrored} = drawPipeline;
+            // The new reason replaces the waiting reason if nothing read it. A ready pipeline can
+            // draw, so it also replaces the failure of another pipeline.
+            if (
+              this._needsRedraw === PIPELINE_COMPILING ||
+              (!isErrored && this._needsRedraw === PIPELINE_INITIALIZATION_FAILED)
+            ) {
+              this._needsRedraw = false;
+            }
             this.setNeedsRedraw(
-              drawPipeline.isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
+              isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
             );
           }
         });
@@ -946,6 +953,10 @@ export class GPUVectorModel extends Resource {
     } else if (pipelineErrored) {
       this._needsRedraw = PIPELINE_INITIALIZATION_FAILED;
       this._drawBlockedReason = PIPELINE_INITIALIZATION_FAILED;
+    } else if (pipelineVariant?.isErrored) {
+      // The compilation reported the failure. A redraw cannot repair the variant.
+      this._lastDrawTimestamp = this.device.timestamp;
+      this._needsRedraw = false;
     } else if (compilation) {
       this._needsRedraw = PIPELINE_COMPILING;
     } else if (this._drawBlockedReason) {

@@ -480,6 +480,31 @@ it('A failed async WebGPU pipeline is never without a status', async () => {
   }
 });
 
+it('A failed async WebGPU draw variant does not request endless redraws', async () => {
+  await testVariants(async ({draw, compilations, model}) => {
+    expect(draw(0x1)).toBe(false);
+    compilations[0].reject(new Error('invalid'));
+    await vi.waitFor(() =>
+      expect(model.needsRedraw()).toBe('render pipeline initialization failed')
+    );
+    expect(draw(0x1)).toBe(false);
+    expect(model.needsRedraw()).toBe(false);
+  });
+});
+
+it('A ready async WebGPU pipeline replaces the reason of an older failure', async () => {
+  await testVariants(async ({draw, compilations, model, getErrorCount, onReady}) => {
+    expect(draw(0x1)).toBe(false);
+    expect(draw(0x2)).toBe(false);
+    compilations[0].reject(new Error('invalid'));
+    await vi.waitFor(() => expect(getErrorCount()).toBe(1));
+    compilations[1].resolve({label: ''} as GPURenderPipeline);
+    await vi.waitFor(() => expect(onReady).toHaveBeenCalledOnce());
+    await Promise.resolve();
+    expect(model.needsRedraw()).toBe('render pipeline ready');
+  });
+});
+
 it('Model ignores _asyncRenderPipelines on WebGL', async () => {
   const device = await getWebGLTestDevice();
   const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
@@ -507,6 +532,63 @@ void main() { fragmentColor = vec4(1.0); }`,
     target.texture.destroy();
   }
 });
+
+type VariantTest = {
+  model: Model;
+  /** Draws with one color mask, so with one pipeline variant. */
+  draw: (colorMask: number) => boolean;
+  /** The compilations that the draws started, in order. */
+  compilations: PromiseWithResolvers<GPURenderPipeline>[];
+  getErrorCount: () => number;
+  onReady: ReturnType<typeof vi.fn>;
+};
+
+/** Runs a test that controls when the compilation of each draw variant ends. */
+async function testVariants(run: (test: VariantTest) => Promise<void>): Promise<void> {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const onReady = vi.fn();
+  const restoreProps = setDeviceProps(device, {
+    _asyncRenderPipelines: true,
+    _onRenderPipelineReady: onReady
+  });
+  const reportedErrors = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
+  const compilations: PromiseWithResolvers<GPURenderPipeline>[] = [];
+  const compile = vi.spyOn(device.handle, 'createRenderPipelineAsync').mockImplementation(() => {
+    const compilation = Promise.withResolvers<GPURenderPipeline>();
+    compilations.push(compilation);
+    return compilation.promise;
+  });
+  const target = createTarget(device);
+  const model = new Model(device, {
+    id: 'model-async-pipeline-controlled-variant-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  const draw = (colorMask: number): boolean => {
+    const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
+    const drew = model.draw(renderPass, {pipelineParameters: {colorMask}});
+    renderPass.end();
+    return drew;
+  };
+  try {
+    await run({
+      model,
+      draw,
+      compilations,
+      getErrorCount: () => reportedErrors.mock.calls.length,
+      onReady
+    });
+  } finally {
+    restoreProps();
+    compile.mockRestore();
+    reportedErrors.mockRestore();
+    model.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+}
 
 /** Sets device props for one test and returns a function that restores them. */
 function setDeviceProps(device: Device, props: Partial<DeviceProps>): () => void {
