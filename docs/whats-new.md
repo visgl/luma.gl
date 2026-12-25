@@ -15,6 +15,10 @@
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
 
+- [`fp64arithmetic`](./packages/shaders/modules/fp64-arithmetic.md) is much faster in WebGPU render
+  shaders on Apple GPUs. These shaders now protect classic arithmetic with an integer barrier. Compute
+  shaders keep the integer-controlled path.
+
 ## Version 10.0
 
 - **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.

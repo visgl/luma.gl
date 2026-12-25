@@ -646,11 +646,17 @@ ${fp64arithmeticWGSLInteger}
 ${fp64arithmeticWGSLHybrid}
 #else
 fn split(a: f32) -> vec2f {
+#ifdef LUMA_FP64_CODE_ELIMINATION_WORKAROUND
+  // Keep the upper 12 bits of the significand. Unlike a product with SPLIT, this cannot overflow.
+  let aHi = bitcast<f32>(bitcast<u32>(a) & 0xfffff000u);
+  let aLo = prevent_fp64_optimization(a - aHi);
+#else
   let splitValue = prevent_fp64_optimization(fp64arithmetic.SPLIT + fp64_runtime_zero());
   let t = prevent_fp64_optimization(a * splitValue);
   let temp = prevent_fp64_optimization(t - a);
   let aHi = prevent_fp64_optimization(t - temp);
   let aLo = prevent_fp64_optimization(a - aHi);
+#endif
   return vec2f(aHi, aLo);
 }
 
