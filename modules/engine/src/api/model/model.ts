@@ -50,6 +50,8 @@ export class Model extends GPUVectorModel {
       ...props,
       bufferLayout: [...(props.bufferLayout ?? []), ...inputs.bufferLayout]
     });
+    // Later graph nodes read the output of this draw.
+    model._canSkipDraws = false;
     return {
       prepare(context) {
         inputs.apply(model, context);

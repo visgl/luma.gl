@@ -497,6 +497,14 @@ export type DeviceProps = {
    * Enable this if the application creates very large numbers of distinct pipelines and needs cache eviction.
    */
   _destroyPipelines?: boolean;
+  /**
+   * WebGPU only. Models compile render pipelines with `GPUDevice.createRenderPipelineAsync()`
+   * and skip their draws until the pipeline is ready. The synchronous path makes the next
+   * queue call wait for the backend pipeline compilation. WebGL is not affected.
+   */
+  _asyncRenderPipelines?: boolean;
+  /** Called when a render pipeline from the `_asyncRenderPipelines` path is ready. Use it to request a redraw. */
+  _onRenderPipelineReady?: (pipeline: RenderPipeline) => unknown;
 
   /** @deprecated Internal, Do not use directly! Use `luma.attachDevice()` to attach to pre-created contexts/devices. */
   _handle?: unknown; // WebGL2RenderingContext | GPUDevice | null;

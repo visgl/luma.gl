@@ -156,6 +156,14 @@ export abstract class RenderPipeline extends DeviceResource<RenderPipelineProps>
   sharedRenderPipeline: SharedRenderPipeline | null = null;
 
   /**
+   * Compiles a pipeline that waits for its first use in the background. Returns a promise that
+   * settles when the compilation ends, or `null` when none runs. Draws must skip the pipeline
+   * until then. WebGPU only.
+   * @internal
+   */
+  _compileAsync?(): Promise<void> | null;
+
+  /**
    * Compiles a pipeline that waits for its first use. Resolves when the pipeline is valid, and
    * rejects when its compilation failed. WebGPU only.
    * @internal
