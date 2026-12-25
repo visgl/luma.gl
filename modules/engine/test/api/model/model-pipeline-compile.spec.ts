@@ -138,13 +138,23 @@ it('Model.createAsync compiles a cached pipeline that another Model did not draw
   }
 });
 
-it('Model.createAsync rejects when a cached pipeline that did not draw is invalid', async () => {
+it.each([
+  {debug: true, red: 0.375},
+  {debug: false, red: 0.4375}
+])('Model.createAsync rejects an invalid cached pipeline with debug=$debug', async ({
+  debug,
+  red
+}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
+  // Without `debug`, the device does not read the errors of synchronous calls.
+  const deviceProps = device.props as {debug: boolean};
+  const previousDebug = deviceProps.debug;
+  deviceProps.debug = debug;
   const reportError = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
   // A float fragment output cannot write to an integer color attachment.
   const props: ModelProps = {
-    source: getSource(0.375),
+    source: getSource(red),
     topology: 'point-list',
     vertexCount: 1,
     colorAttachmentFormats: ['rgba8uint']
@@ -163,6 +173,7 @@ it('Model.createAsync rejects when a cached pipeline that did not draw is invali
   } finally {
     model.destroy();
     reportError.mockRestore();
+    deviceProps.debug = previousDebug;
   }
 });
 
