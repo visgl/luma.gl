@@ -931,6 +931,7 @@ or create a device with the 'debug: true' prop.`;
   /**
    * Generate mipmaps for a WebGPU texture.
    * WebGPU textures must be created up front with the required mip count, usage flags, and a format that supports the chosen generation path.
+   * 2D textures with power-of-two sizes, `Texture.STORAGE` usage and a filterable storage format use a compute path. Other 2D, array and cube textures need `Texture.RENDER` usage.
    * WebGL uses `Texture.generateMipmapsWebGL()` directly because the backend manages mip generation on the texture object itself.
    */
   generateMipmapsWebGPU(_texture: Texture): void {
