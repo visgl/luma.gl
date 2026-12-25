@@ -53,6 +53,8 @@ export class DepthTextureCopy {
       },
       parameters: {depthCompare: 'always', depthWriteEnabled: true, colorMask: 0}
     });
+    // Later draws in the same pass use the copied depth.
+    this.model._canSkipDraws = false;
   }
 
   /** Submit before changing options on this instance or destroying the borrowed texture. */
