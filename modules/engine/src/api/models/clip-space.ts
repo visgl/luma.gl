@@ -91,5 +91,7 @@ export class ClipSpace extends Model {
         }
       })
     });
+    // Later passes read the output of a full-screen pass.
+    this._canSkipDraws = false;
   }
 }

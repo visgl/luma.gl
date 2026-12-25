@@ -150,7 +150,8 @@ export class WebGPURenderPipeline extends RenderPipeline {
   /** The pipeline is invalid also if a synchronous use without `debug` did not report an error. */
   private async _reportAsyncCompileError(error: Error): Promise<void> {
     this._compilation = null;
-    await this._validation;
+    // Without a synchronous use, set the status now: a draw can come before the next microtask.
+    if (this._validation) await this._validation;
     if (!this.destroyed && this._linkStatus !== 'error') {
       this._reportCompileError(error);
     }

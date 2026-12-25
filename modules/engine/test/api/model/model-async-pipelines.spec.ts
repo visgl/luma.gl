@@ -12,7 +12,7 @@ import {
   type RenderPipeline,
   type TextureFormatColor
 } from '@luma.gl/core/api';
-import {gpuModel, Model, TextureTransform, type ModelProps} from '@luma.gl/engine/api';
+import {ClipSpace, gpuModel, Model, TextureTransform, type ModelProps} from '@luma.gl/engine/api';
 import {GPUGraph} from '@luma.gl/graph/api';
 import {getWebGLTestDevice, getWebGPUTestDevice} from '@luma.gl/core/test-utils';
 
@@ -385,6 +385,98 @@ it('TextureTransform draws in its first run with _asyncRenderPipelines', async (
     transform.destroy();
     target.framebuffer.destroy();
     target.texture.destroy();
+  }
+});
+
+it('A render bundle records its first draw with _asyncRenderPipelines', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const target = createTarget(device);
+  const model = new Model(device, {
+    id: 'model-async-pipeline-bundle-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  const encoder = device.createRenderBundleEncoder({
+    colorAttachmentFormats: ['rgba8unorm'],
+    depthStencilAttachmentFormat: false
+  });
+  try {
+    expect(model.draw(encoder)).toBe(true);
+    const bundle = encoder.finish();
+    const renderPass = device.beginRenderPass({
+      framebuffer: target.framebuffer,
+      clearColor: [0, 0, 0, 0]
+    });
+    renderPass.executeBundles([bundle]);
+    renderPass.end();
+    device.submit();
+    expect(await readRedChannel(target.texture)).toBe(255);
+    bundle.destroy();
+  } finally {
+    restoreProps();
+    model.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('A ClipSpace pass draws at once with _asyncRenderPipelines', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const target = createTarget(device);
+  const clipSpace = new ClipSpace(device, {
+    id: 'model-async-pipeline-clip-space-test',
+    source: /* wgsl */ `
+@fragment fn fragmentMain() -> @location(0) vec4<f32> {
+  return vec4<f32>(1.0, ${Math.random().toFixed(4)}, 0.0, 1.0);
+}
+`
+  });
+  try {
+    const renderPass = device.beginRenderPass({framebuffer: target.framebuffer});
+    expect(clipSpace.draw(renderPass)).toBe(true);
+    renderPass.end();
+    device.submit();
+    expect(await readRedChannel(target.texture)).toBe(255);
+  } finally {
+    restoreProps();
+    clipSpace.destroy();
+    target.framebuffer.destroy();
+    target.texture.destroy();
+  }
+});
+
+it('A failed async WebGPU pipeline is never without a status', async () => {
+  const device = await getWebGPUTestDevice();
+  if (!device) return;
+  const restoreProps = setDeviceProps(device, {_asyncRenderPipelines: true});
+  const reportedErrors = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
+  const compile = vi
+    .spyOn(device.handle, 'createRenderPipelineAsync')
+    .mockRejectedValue(new Error('invalid'));
+  const model = new Model(device, {
+    id: 'model-async-pipeline-error-gap-test',
+    source: getPointSource(Math.random()),
+    topology: 'point-list',
+    vertexCount: 1
+  });
+  try {
+    const {pipeline} = model;
+    // A draw can come after each microtask. It must see the compilation or the error.
+    for (let microtask = 0; microtask < 10; microtask++) {
+      expect(Boolean(pipeline._compileAsync!()) || pipeline.isErrored).toBe(true);
+      await Promise.resolve();
+    }
+    expect(pipeline.isErrored).toBe(true);
+  } finally {
+    restoreProps();
+    compile.mockRestore();
+    reportedErrors.mockRestore();
+    model.destroy();
   }
 });
 

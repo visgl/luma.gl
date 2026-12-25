@@ -27,6 +27,7 @@ import {
   Texture,
   TextureView,
   RenderPipeline,
+  RenderBundleEncoder,
   RenderPass,
   PipelineFactory,
   ShaderFactory,
@@ -855,7 +856,9 @@ export class GPUVectorModel extends Resource {
       // Without a cache, or with `_destroyPipelines`, the release after this draw destroys the
       // variant, so it must compile now.
       const isVariantDestroyed = pipelineVariant && (!_cachePipelines || _destroyPipelines);
-      if (_asyncRenderPipelines && this._canSkipDraws && !isVariantDestroyed) {
+      // A render bundle records this draw only once.
+      const canSkipDraw = this._canSkipDraws && !(renderPass instanceof RenderBundleEncoder);
+      if (_asyncRenderPipelines && canSkipDraw && !isVariantDestroyed) {
         compilation = drawPipeline._compileAsync?.();
       }
 
