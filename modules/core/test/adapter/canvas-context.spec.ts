@@ -237,6 +237,23 @@ function createContextSuite(
     canvasContext.destroy();
   });
 
+  it(`${label} can be used through a Proxy`, () => {
+    const context = createContext();
+    const proxy = new Proxy(context, {});
+    try {
+      proxy.setDrawingBufferSize(100, 50);
+      expect(proxy.getDrawingBufferSize()).toEqual([100, 50]);
+      proxy.drawingBufferWidth = 200;
+      expect([proxy.drawingBufferWidth, proxy.drawingBufferHeight]).toEqual([200, 50]);
+      // The mock backends throw this when a framebuffer is requested.
+      expect(() => proxy.getCurrentFramebuffer()).toThrow('test');
+      expect([context.canvas.width, context.canvas.height]).toEqual([200, 50]);
+      proxy._startObservers();
+    } finally {
+      proxy.destroy();
+    }
+  });
+
   it(`${label}#_handleIntersection does not call callbacks when destroyed`, () => {
     if (!isBrowser()) {
       void 0;
