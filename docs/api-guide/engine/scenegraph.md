@@ -295,7 +295,7 @@ Submit draws before you destroy the resources they use.
 - For glTF assets, submit the previous draw before you change the transforms or camera.
   The glTF prototype uses the same instance and camera buffers for each draw.
 - For assets from `createScenegraphAssetFromGeometry()`, you can record multiple WebGPU
-  views before submission. Each draw group reserves one instance buffer per pending draw.
+  views before submission. Each draw group reserves one instance buffer and one model per pending draw.
   The batch can use the buffer again after submission or discard. The batch retains
   these buffers until you destroy the batch.
 

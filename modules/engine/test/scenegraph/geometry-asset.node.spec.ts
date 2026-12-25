@@ -6,6 +6,7 @@ import {getNullTestDevice, getResourceCounts} from '@luma.gl/core/test-utils';
 import {Matrix4} from '@math.gl/core/matrix';
 import {BoxGeometry} from '@math.gl/geometry/primitives';
 import {Geometry} from '@luma.gl/engine/api';
+import {createPBRMaterial, type PBRMaterial} from '@luma.gl/engine/materials';
 import {
   Scenegraph,
   GroupNode,
@@ -14,7 +15,7 @@ import {
   type GeometryAssetOptions,
   type ScenegraphView
 } from '@luma.gl/engine/scenegraph';
-import {describe, expect, test, vi} from 'vitest';
+import {afterAll, beforeAll, describe, expect, test, vi} from 'vitest';
 
 /** Two named branches share one source mesh. */
 function example() {
@@ -38,16 +39,28 @@ function example() {
 /** Test surface. */
 const options: GeometryAssetOptions = {
   capacity: 2,
-  getMaterial: () => ({color: [0.5, 0.2, 0.1], metallic: 0, roughness: 0.8})
+  getMaterial: () => ({material: paint})
 };
+/** Two caller-owned finishes. */
+let paint: PBRMaterial;
+let steel: PBRMaterial;
+beforeAll(async () => {
+  const device = await getNullTestDevice();
+  paint = createPBRMaterial(device, {uniforms: {metallicRoughnessValues: [0, 0.8]}});
+  steel = createPBRMaterial(device, {uniforms: {metallicRoughnessValues: [1, 0.2]}});
+});
+afterAll(() => {
+  paint.destroy();
+  steel.destroy();
+});
 /** Camera for draw submission. */
 const view: ScenegraphView = {viewProjectionMatrix: new Matrix4(), cameraPosition: [0, 0, 4]};
 
-/** Read the clip-space X translation of each visible placement in a single-slot batch. */
+/** Read the world X translation of each visible placement in a single-slot batch. */
 async function readTranslations(buffer: Buffer, count: number): Promise<number[]> {
   const bytes = await buffer.readAsync();
   const records = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
-  return Array.from({length: count}, (_, index) => records[index * 32 + 12]);
+  return Array.from({length: count}, (_, index) => records[index * 16 + 12]);
 }
 
 describe('Geometry asset', () => {
@@ -84,7 +97,7 @@ describe('Geometry asset', () => {
         expect(await readTranslations(buffer, 2)).toEqual([1, 5]);
         const movedView = {...view, viewProjectionMatrix: new Matrix4().translate([-2, 0, 0])};
         expect(graph.draw(pass, movedView)).toBe(1);
-        expect(await readTranslations(buffer, 2)).toEqual([-1, 3]);
+        expect(await readTranslations(buffer, 2)).toEqual([1, 5]);
         first.display = false;
         expect(graph.draw(pass, view)).toBe(1);
         expect(await readTranslations(buffer, 1)).toEqual([5]);
@@ -136,7 +149,7 @@ describe('Geometry asset', () => {
         const group = asset.groups[0];
         expect(group.slots).toBe(strategy === 'instance' ? 2 : 1);
         expect(group.triangles).toBe(24);
-        expect(group.instanceBytes).toBe(options.capacity * group.slots * 128);
+        expect(group.instanceBytes).toBe(options.capacity * group.slots * 64);
         expect(group.getPartPath(0, 0)).toEqual(['desk', 'left', 'leg']);
         expect(
           group.getPartPath(strategy === 'instance' ? 1 : 0, strategy === 'instance' ? 0 : 12)
@@ -185,7 +198,7 @@ describe('Geometry asset', () => {
       expect(() =>
         createScenegraphAssetFromGeometry(device, root, {...options, getMaterial: () => undefined})
       ).toThrow(/desk\/left\/leg/);
-      root.setMatrix(new Matrix4().scale([-1, 1, 1]));
+      root.setMatrix(new Matrix4().scale([0, 1, 1]));
       expect(() => createScenegraphAssetFromGeometry(device, root, options)).toThrow(/transform/);
       root.setMatrix(new Matrix4());
       root.add(new GroupNode({id: 'left'}));
@@ -226,4 +239,46 @@ test('merging unindexed triangles promotes large indices and retains the last ra
     asset.destroy();
   }
   expect(getResourceCounts()).toEqual(start);
+});
+
+test('groups parts by material, sides and winding, and shares their mesh', async () => {
+  const device = await getNullTestDevice();
+  const geometry = new Geometry(new BoxGeometry());
+  const part = (id: string, scale: [number, number, number]) =>
+    new GeometryNode({id, geometry, scale});
+  const root = new GroupNode({
+    id: 'rig',
+    children: [
+      part('port', [-1, 1, 1]),
+      part('starboard', [1, 1, 1]),
+      part('port-steel', [1, -1, 1]),
+      part('panel', [1, 1, 1]),
+      // Two reflections cancel.
+      part('turned', [-1, -1, 1])
+    ]
+  });
+  const getMaterial: GeometryAssetOptions['getMaterial'] = node => ({
+    material: node.id === 'port-steel' ? steel : paint,
+    doubleSided: node.id === 'panel'
+  });
+  const instanced = createScenegraphAssetFromGeometry(device, root, {capacity: 1, getMaterial});
+  const merged = createScenegraphAssetFromGeometry(device, root, {
+    capacity: 1,
+    getMaterial,
+    strategy: 'merge-static'
+  });
+  root.destroy();
+  const names = instanced.groups.map(group =>
+    Array.from({length: group.slots}, (_, slot) => group.getPartPath(slot, 0)?.at(-1))
+  );
+  expect(names).toEqual([['port'], ['starboard', 'turned'], ['port-steel'], ['panel']]);
+  expect(instanced.groups.map(group => group.geometryBytes > 0)).toEqual([
+    true,
+    false,
+    false,
+    false
+  ]);
+  expect(merged.groups.map(group => group.triangles)).toEqual([36, 12, 12]);
+  instanced.destroy();
+  merged.destroy();
 });

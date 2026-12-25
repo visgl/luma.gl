@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
+import {createPBRMaterial} from '@luma.gl/engine/materials';
 import {webgpuAdapter} from '@luma.gl/core/webgpu';
 import {webgl2Adapter} from '@luma.gl/core/webgl';
 import {Matrix4} from '@math.gl/core/matrix';
@@ -10,7 +11,20 @@ import {
   type GeometryAssetOptions,
   type GroupNode
 } from '@luma.gl/engine/scenegraph';
-import {vessel} from './vessel';
+import {paints, vessel} from './vessel';
+
+/** Studio lamps. The factory reads them at each draw. */
+const shaderInputs = {
+  lighting: {
+    enabled: true,
+    lights: [
+      {type: 'ambient', color: [255, 255, 255], intensity: 0.35},
+      {type: 'directional', color: [255, 255, 255], intensity: 2.6, direction: [0.45, -0.8, -0.5]},
+      {type: 'directional', color: [214, 232, 255], intensity: 1.1, direction: [-0.6, -0.7, 0.4]}
+    ]
+  },
+  pbrScene: {toneMapMode: 0, outputEncoding: 1}
+};
 
 /** Display any device or scene error in the page. */
 function fail(error: unknown) {
@@ -71,6 +85,18 @@ async function start() {
   void device.lost.then(info => {
     if (info.reason !== 'destroyed') fail(Error('Device lost. ' + info.message));
   });
+  const materials = new Map(
+    Object.entries(paints).map(([name, {color, metallic, roughness}]) => [
+      name,
+      createPBRMaterial(device, {
+        id: name,
+        uniforms: {
+          baseColorFactor: [...color, 1],
+          metallicRoughnessValues: [metallic, roughness]
+        }
+      })
+    ])
+  );
   const placements: GroupNode[] = [];
   let graph = new Scenegraph();
   let asset: ReturnType<typeof createScenegraphAssetFromGeometry> | undefined;
@@ -85,7 +111,7 @@ async function start() {
   function rebuild() {
     const {
       root,
-      materials,
+      finishes,
       scanner: scannerRoot,
       scannerPivot: pivot
     } = vessel(
@@ -99,7 +125,11 @@ async function start() {
       const options: GeometryAssetOptions = {
         capacity: 128,
         strategy: strategy.value === 'merge-static' ? 'merge-static' : 'instance',
-        getMaterial: node => materials.get(node)
+        getMaterial: node => {
+          const material = materials.get(finishes.get(node) ?? '');
+          return material && {material};
+        },
+        getShaderInputs: () => shaderInputs
       };
       const next = createScenegraphAssetFromGeometry(device, root, options);
       let nextScanner: typeof asset;
@@ -120,7 +150,7 @@ async function start() {
       graph = new Scenegraph();
       asset = next;
       placements.length = 0;
-      document.querySelector('#parts')!.textContent = String(materials.size);
+      document.querySelector('#parts')!.textContent = String(finishes.size);
       const groups = [...asset.groups, ...(scannerAsset?.groups ?? [])];
       const bytes = groups.reduce((total, group) => total + group.geometryBytes, 0);
       document.body.dataset.meshBytes = String(bytes);
@@ -253,6 +283,7 @@ async function start() {
     graph.destroy();
     scannerAsset?.destroy();
     asset?.destroy();
+    for (const material of materials.values()) material.destroy();
     device.destroy();
   });
   schedule();

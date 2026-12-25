@@ -33,7 +33,7 @@ Each leaf is a `GeometryNode`. The two hulls share one mesh. The support uses a 
 ```ts
 import {BoxGeometry} from '@math.gl/geometry/primitives';
 import {Geometry} from '@luma.gl/engine/api';
-import {GeometryNode, GroupNode, type GeometryMaterial} from '@luma.gl/engine/scenegraph';
+import {GeometryNode, GroupNode} from '@luma.gl/engine/scenegraph';
 
 const platformRoot = new GroupNode({id: 'platform'});
 const hull = new Geometry(new BoxGeometry());
@@ -56,9 +56,13 @@ platformRoot.add(new GeometryNode({
 The factory passes the node IDs to `getMaterial` in order from the root to the leaf. The hull paths are `platform/port/hull` and `platform/starboard/hull`. The support path is `platform/support`.
 
 ```ts
+import {createPBRMaterial} from '@luma.gl/engine/materials';
 import {Scenegraph, createScenegraphAssetFromGeometry} from '@luma.gl/engine/scenegraph';
 
-const paint: GeometryMaterial = {color: [0.02, 0.06, 0.1], metallic: 0.2, roughness: 0.5};
+const material = createPBRMaterial(device, {
+  uniforms: {baseColorFactor: [0.02, 0.06, 0.1, 1], metallicRoughnessValues: [0.2, 0.5]}
+});
+const paint = {material};
 const palette = new Map([
   ['platform/port/hull', paint],
   ['platform/starboard/hull', paint],
@@ -67,7 +71,8 @@ const palette = new Map([
 const asset = createScenegraphAssetFromGeometry(device, platformRoot, {
   capacity: 128,
   strategy: 'instance',
-  getMaterial: (node, path) => palette.get(path.join('/'))
+  getMaterial: (node, path) => palette.get(path.join('/')),
+  getShaderInputs: () => ({lighting: {enabled: true, lights}})
 });
 platformRoot.destroy();
 
@@ -82,9 +87,22 @@ graph.draw(pass, view);
 first.destroy();
 graph.destroy();
 asset.destroy();
+material.destroy();
 ```
 
 With `strategy: 'instance'`, the hulls share one draw and the support uses a second draw. Set `strategy: 'merge-static'` to combine all three parts in one draw. They have the same material. Both strategies keep the three part paths.
+
+### Materials and lights
+
+The material callback returns an engine `PBRMaterial` and an optional `doubleSided` flag. The factory draws with `createPBRModel`. It has no shader of its own. The caller owns each material and destroys it after the asset. A change to a material uniform applies to the next draw without a new asset.
+
+`getShaderInputs` supplies scene inputs such as `lighting` and `pbrScene` at each draw. `environment` supplies image-based light. A material uses that light only if it sets `IBLenabled: true`.
+
+Parts share a draw only if they share the material object and the `doubleSided` value. The `instance` strategy also requires the same mesh and the same winding. The example vessel therefore uses 12 instanced draws where per-instance colors needed five. The merged count stays at five. Each instance record is 64 bytes in place of 128.
+
+### Mirrored parts
+
+A part transform can contain a reflection. With `merge-static`, math.gl reverses the triangle winding of the reflected part. With `instance`, reflected parts use a separate draw with the opposite front face. That draw shares the mesh buffers. Two reflections in one path cancel. A placement with a reflection is still rejected, because it would change the winding of every group.
 
 ### Separate rigid placements at a joint
 
@@ -96,15 +114,15 @@ The factory needs no mutable part paths or animation API. The additional asset h
 
 ### Input and lifetime
 
-- Accept a `GroupNode` tree with `GeometryNode` leaves. Use indexed or unindexed triangle lists. Initially support float32 positions and normals with three components each. The material callback supplies an opaque linear base color, metallic factor and roughness. Reject missing materials and unsupported shader inputs with the part path.
+- Accept a `GroupNode` tree with `GeometryNode` leaves. Use indexed or unindexed triangle lists. Initially support float32 positions and normals with three components each. The material callback supplies an opaque material without texture maps. Reject missing materials and unsupported shader inputs with the part path.
 - Snapshot the visible hierarchy and part transforms during preparation. Paths are arrays of node IDs from the root. The example assumes IDs without slashes. Require unique sibling IDs. Two groups can each contain a leaf named `float`. Treat shared geometry arrays as immutable. A change to the part shape, finish or local pose requires a new asset.
 - The caller owns the input tree and the asset. One asset belongs to one device. Each graph borrows the asset and owns its batch. Removing the last placement in one graph releases that batch. Other graphs can continue to draw. Destroy the asset after its placements. Release partial allocations on failure.
 - Capacity counts visible placements per asset per graph. Validate it before allocation. If a draw exceeds capacity, fail before writing the batch buffers. Include the required and available counts. Do not truncate the placement list.
 
 ### Preparation and drawing
 
-1. Compose part transforms relative to the asset origin once. The graph supplies the scene and placement transforms. Apply each transform exactly once. Apply the inverse transpose to each normal. Normalize the result before interpolation and again in the fragment shader. Reject singular transforms. The prototype also rejects reflections until the winding policy is settled.
-2. With `instance`, share geometry by identity within the asset. Group leaves with compatible vertex layouts, topology, shader inputs, bindings and render state. Keep local part transforms and compatible material factors in instance data. Check the product of part count and placement capacity before allocating buffers.
+1. Compose part transforms relative to the asset origin once. The graph supplies the scene and placement transforms. Apply each transform exactly once. Apply the inverse transpose to each normal. Normalize the result before interpolation and again in the fragment shader. Reject singular transforms. Accept reflected parts and reject reflected placements.
+2. With `instance`, share geometry by identity within the asset. Group leaves with compatible vertex layouts, topology, shader inputs, bindings and render state. Keep local part transforms in instance data. Check the product of part count and placement capacity before allocating buffers.
 3. With an optional `merge-static` strategy, use math.gl to apply the local transforms and combine opaque triangles with the same material and compatible layout. Select an index width that covers the combined vertex range. This can duplicate repeated geometry. Keep `instance` as the default until measurements justify another choice.
 4. Expose an immutable list of draw groups on the asset. Each group provides a CPU lookup, `getPartPath(localSlot, triangleIndex)`, with zero-based indices. A local slot identifies a part instance within one placement. For merged meshes, keep triangle ranges. For repeated geometry, keep a slot-to-path table. This lookup identifies the part within an asset. The existing batch callback receives transforms without stable placement IDs. Application-level picking needs a separate placement identity contract.
 5. Reuse the graph's render pass and view. The batch records draws and returns the number submitted. The caller owns submission. Moving a placement must leave the geometry buffers intact.
@@ -138,6 +156,8 @@ The draft batch writes all visible records on each draw. A later implementation 
 **Add a new procedural model class.** A fluent authoring API may be useful later. It would introduce another node hierarchy and resource lifetime before we know whether the existing graph is insufficient.
 
 ## Evidence and acceptance tests
+
+The timings and instance byte counts below come from an earlier version of the draft. That version had its own shader and stored the material factors per instance. They have not been repeated with `createPBRModel`.
 
 A local recording batch verified transform composition, visibility filtering and independent batch release across two graphs and three placements. It issued no GPU commands. A separate generic renderer prototype submitted six draws for 128 platforms at full detail and six at distant detail. The triangle counts were 810,496 and 245,248. At 32 platforms, mixed detail increased the draw count from six to twelve. These are null-device workload counts. They establish neither GPU speed nor the benefit of the proposed factory.
 
@@ -199,7 +219,7 @@ Defer transparent sorting across assets, textures, animation, automatic simplifi
 ## Questions for maintainers
 
 1. Should this factory live in the scenegraph entry point or start as an example that implements the existing asset interface?
-2. Can the initial material callback use an existing engine material descriptor without binding the factory to one shading model?
+2. The material callback now returns a `PBRMaterial`. Is it acceptable to bind the first version to this shading model?
 3. Does `createScenegraphAssetFromNodes` describe the input tree more clearly than `createScenegraphAssetFromGeometry`? The latter identifies the source of the mesh data and distinguishes geometry leaves from arbitrary nodes.
-4. Should the factory reject mirrored parts or support them? A merged mesh can reverse triangle winding for reflected parts. Instancing may need separate draws with opposite front-face state. Test both with back-face culling and nonuniform scale.
+4. The draft supports mirrored parts and rejects mirrored placements. Should placements support reflections in the first release?
 5. Is a part path lookup enough for the first release, or should the graph expose stable placement IDs before picking support ships?

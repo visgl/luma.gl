@@ -9,10 +9,13 @@ import {
   TorusGeometry
 } from '@math.gl/geometry/primitives';
 import {Geometry} from '@luma.gl/engine/api';
-import {GeometryNode, GroupNode, type GeometryMaterial} from '@luma.gl/engine/scenegraph';
+import {GeometryNode, GroupNode} from '@luma.gl/engine/scenegraph';
 
-/** Linear colors for the deck, wheelhouse and equipment. */
-const paints: Record<string, GeometryMaterial> = {
+/** Finish with a linear color. */
+export type Paint = {color: [number, number, number]; metallic: number; roughness: number};
+
+/** Finishes for the deck, wheelhouse and equipment. */
+export const paints: Record<string, Paint> = {
   navy: {color: [0.018, 0.055, 0.092], metallic: 0.25, roughness: 0.46},
   ice: {color: [0.86, 0.92, 0.92], metallic: 0.08, roughness: 0.48},
   glass: {color: [0.014, 0.12, 0.17], metallic: 0.65, roughness: 0.16},
@@ -65,7 +68,7 @@ export function vessel(
     })
   );
   const root = new GroupNode({id: 'survey'});
-  const materials = new Map<GeometryNode, GeometryMaterial>();
+  const finishes = new Map<GeometryNode, string>();
   const deck = new GroupNode({id: 'deck', position: [0, 0.18 * explode, 0]});
   const bridge = new GroupNode({id: 'bridge', position: [0, 0.7 * explode, 0]});
   const radar = new GroupNode({id: 'radar', position: [0, 1.3 * explode, 0]});
@@ -155,7 +158,7 @@ export function vessel(
   add(radar, 'mast', cylinder, [-0.36, 2.14, 0], [0.085, 0.78, 0.085], 'navy');
   add(radar, 'dome', sphere, [-0.36, 2.6, 0], [0.34, 0.34, 0.34], 'ice');
   add(deck, 'hatch', box, [2.25, 0.46, 0], [0.73, 0.19, 1.07], 'steel');
-  return {root, materials, scanner, scannerPivot};
+  return {root, finishes, scanner, scannerPivot};
 
   /** Each leaf has its own name and material, but shares a mesh. */
   function add(
@@ -175,6 +178,6 @@ export function vessel(
       rotation
     });
     parent.add(node);
-    materials.set(node, paints[color]);
+    finishes.set(node, color);
   }
 }

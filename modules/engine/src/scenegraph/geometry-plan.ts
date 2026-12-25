@@ -7,25 +7,29 @@ import {Geometry} from '../api/geometry/geometry';
 import {GroupNode} from './group-node';
 import {GeometryNode} from './geometry-node';
 import type {ScenegraphNode} from './scenegraph-node';
+import type {PBRLightingEnvironment} from '../lighting/pbr-environment';
+import type {PBRMaterial} from '../materials/pbr-material';
 
-/** Opaque linear color and surface parameters. */
+/** Surface of one part. The caller keeps ownership of the material. */
 export type GeometryMaterial = {
-  /** Linear RGB components in the unit interval. */
-  color: readonly [number, number, number];
-  /** Metallic fraction. */
-  metallic: number;
-  /** Perceptual roughness. */
-  roughness: number;
+  /** Opaque physically based material without texture maps. Parts share draws by its identity. */
+  material: PBRMaterial;
+  /** Draw and light both sides. Defaults to false, which culls back faces. */
+  doubleSided?: boolean;
 };
 
 /** Options for one static geometry asset. */
 export type GeometryAssetOptions = {
   /** Maximum visible placements per graph. */
   capacity: number;
-  /** Share by geometry identity or bake by material. */
+  /** Share by geometry and material identity, or bake by material. */
   strategy?: 'instance' | 'merge-static';
   /** Resolve a material at preparation time. */
   getMaterial: (node: GeometryNode, path: readonly string[]) => GeometryMaterial | undefined;
+  /** Borrowed image-based light. Materials that use it must set `IBLenabled: true`. */
+  environment?: PBRLightingEnvironment;
+  /** Scene shader inputs, read at each draw. For example `lighting` and `pbrScene`. */
+  getShaderInputs?: () => Record<string, Record<string, unknown>>;
 };
 
 /** Source of a consecutive triangle range. */
@@ -42,8 +46,6 @@ type Range = {
 export type Slot = {
   /** Local to asset transform. */
   matrix: Matrix4;
-  /** Snapshot of RGB, metallic and roughness. */
-  surface: number[];
   /** Source ranges in this slot. */
   ranges: Range[];
 };
@@ -54,9 +56,13 @@ export type Plan = {
   geometry: Geometry;
   /** One slot per local instance. */
   slots: Slot[];
+  /** Surface shared by all slots. */
+  surface: GeometryMaterial;
+  /** Every slot reverses the triangle winding of the shared mesh. */
+  mirrored: boolean;
 };
 
-/** Reduce the input layout to the two attributes used by this shader. */
+/** Reduce the input layout to positions and normals. */
 function surfaceGeometry(source: Geometry, path: string): Geometry {
   const {POSITION: position, NORMAL: normal} = source.attributes;
   const indices = source.indices?.value;
@@ -89,7 +95,7 @@ function surfaceGeometry(source: Geometry, path: string): Geometry {
   });
 }
 
-/** Combine compatible parts. Preserve winding and transform normals separately. */
+/** Combine compatible parts. math.gl reverses the winding of each mirrored part. */
 function merge(parts: Plan[]): Plan {
   const ranges: Range[] = [];
   let end = 0;
@@ -112,14 +118,18 @@ function merge(parts: Plan[]): Plan {
         NORMAL: {size: 3, value: new Float32Array(normals)}
       }
     }),
-    slots: [{matrix: new Matrix4(), surface: parts[0].slots[0].surface, ranges}]
+    slots: [{matrix: new Matrix4(), ranges}],
+    surface: parts[0].surface,
+    mirrored: false
   };
 }
 
 /** Snapshot a visible hierarchy. No GPU resources are allocated here. */
 export function planGeometry(root: GroupNode, options: GeometryAssetOptions): Plan[] {
   const sources = new Map<Geometry, Geometry>();
-  const groups = new Map<string | Geometry, Plan[]>();
+  const groups = new Map<string, Plan[]>();
+  const identities = new Map<object, number>();
+  const merging = options.strategy === 'merge-static';
   const pending: {node: ScenegraphNode; parent: Matrix4; ancestors: readonly string[]}[] = [
     {node: root, parent: new Matrix4(), ancestors: []}
   ];
@@ -129,9 +139,10 @@ export function planGeometry(root: GroupNode, options: GeometryAssetOptions): Pl
     const path = Object.freeze([...ancestors, node.id]);
     const label = path.join('/');
     const matrix = new Matrix4(parent).multiplyRight(node.matrix);
+    const determinant = matrix.determinant();
     if (
       !matrix.every(Number.isFinite) ||
-      !(matrix.determinant() > 0) ||
+      !determinant ||
       matrix[3] ||
       matrix[7] ||
       matrix[11] ||
@@ -148,24 +159,33 @@ export function planGeometry(root: GroupNode, options: GeometryAssetOptions): Pl
       continue;
     }
     if (!(node instanceof GeometryNode)) throw Error('Unsupported node at ' + label);
-    const material = options.getMaterial(node, path);
-    if (!material || material.color.length !== 3) throw Error('Missing material at ' + label);
-    const surface = [...material.color, material.metallic, material.roughness];
-    if (!surface.every(v => v >= 0 && v <= 1)) throw Error('Invalid material at ' + label);
+    const surface = options.getMaterial(node, path);
+    if (!surface) throw Error('Missing material at ' + label);
     let geometry = sources.get(node.geometry);
     if (!geometry) {
       geometry = surfaceGeometry(node.geometry, label);
       sources.set(node.geometry, geometry);
     }
-    const key = options.strategy === 'merge-static' ? surface.join(',') : geometry;
+    const mirrored = !merging && determinant < 0;
+    const key = [
+      getIdentity(identities, surface.material),
+      Boolean(surface.doubleSided),
+      mirrored,
+      merging || getIdentity(identities, geometry)
+    ].join();
     const parts = groups.get(key) ?? [];
-    const slot = {matrix, surface, ranges: [{first: 0, end: geometry.vertexCount / 3, path}]};
-    parts.push({geometry, slots: [slot]});
+    const slot = {matrix, ranges: [{first: 0, end: geometry.vertexCount / 3, path}]};
+    parts.push({geometry, slots: [slot], surface, mirrored});
     groups.set(key, parts);
   }
   return Array.from(groups.values(), parts =>
-    options.strategy === 'merge-static'
-      ? merge(parts)
-      : {geometry: parts[0].geometry, slots: parts.map(part => part.slots[0])}
+    merging ? merge(parts) : {...parts[0], slots: parts.map(part => part.slots[0])}
   );
+}
+
+/** Number each object once, so that a string key can contain its identity. */
+function getIdentity(identities: Map<object, number>, value: object): number {
+  const identity = identities.get(value) ?? identities.size;
+  identities.set(value, identity);
+  return identity;
 }
