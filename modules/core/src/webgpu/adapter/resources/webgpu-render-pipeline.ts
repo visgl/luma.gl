@@ -55,6 +55,8 @@ export class WebGPURenderPipeline extends RenderPipeline {
   private _handle: GPURenderPipeline | null = null;
   /** Whether the first use of this pipeline, or the first read of its status, must compile it. */
   private _isCompileDeferred = false;
+  /** Settles when the validation of the synchronous compilation ends */
+  private _validation: Promise<void> | null = null;
   readonly descriptor: GPURenderPipelineDescriptor | null;
 
   readonly vs: WebGPUShader;
@@ -123,6 +125,14 @@ export class WebGPURenderPipeline extends RenderPipeline {
     this._isCompileDeferred = false;
   }
 
+  override async _waitForCompilation(): Promise<void> {
+    this._compileIfDeferred();
+    await this._validation;
+    if (this._linkStatus === 'error') {
+      throw new Error(`${this} creation failed`);
+    }
+  }
+
   private _compileIfDeferred(): void {
     if (this._isCompileDeferred) {
       this._isCompileDeferred = false;
@@ -139,7 +149,7 @@ export class WebGPURenderPipeline extends RenderPipeline {
       this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
       this.device.debug();
     });
-    validationPromise.then(() => {
+    this._validation = validationPromise.then(() => {
       if (this._linkStatus !== 'error') {
         this.linkStatus = 'success';
       }

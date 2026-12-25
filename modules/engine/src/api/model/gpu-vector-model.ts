@@ -1762,12 +1762,13 @@ export class GPUVectorModel extends Resource {
   async _updatePipelineAsync(): Promise<RenderPipeline> {
     const update = this._preparePipelineUpdate();
     if (update) {
-      let pipeline: RenderPipeline;
+      let pipeline: RenderPipeline | undefined;
       try {
         pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
-        // A cached pipeline of another model can still wait for its first use. This read compiles it.
-        void pipeline.linkStatus;
+        // A cached pipeline of another model can still wait for its first use, or be invalid.
+        await pipeline._waitForCompilation?.();
       } catch (error) {
+        if (pipeline) this.pipelineFactory.release(pipeline);
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         if (!this.destroyed && update.request < this._installedPipelineRequest)
           return this.pipeline;
