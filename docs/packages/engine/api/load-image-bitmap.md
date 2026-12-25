@@ -23,7 +23,7 @@ loadImageBitmap(url: string, options? : {crossOrigin?: string}): ImageBitmap
 A basic image loading function for loading a single image (or an array of mipmap images representing a single image).
 
 - `url`: The url for each image, it is called for each image with the `lod` of that image.
-- `options.crossOrigin`: Defaults to `'anonymous'`.
+- `options.crossOrigin`: `'anonymous'` (default) or `'use-credentials'`. Other values give `'anonymous'`, as in the browser.
 
 Returns:
 
