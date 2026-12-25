@@ -845,12 +845,11 @@ export class GPUVectorModel extends Resource {
         });
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
-      // With `_destroyPipelines`, the release after this draw destroys the variant, so it must
-      // compile now.
-      if (
-        this.device.props._asyncRenderPipelines &&
-        !(pipelineVariant && this.device.props._destroyPipelines)
-      ) {
+      const {_asyncRenderPipelines, _cachePipelines, _destroyPipelines} = this.device.props;
+      // Without a cache, or with `_destroyPipelines`, the release after this draw destroys the
+      // variant, so it must compile now.
+      const isVariantDestroyed = pipelineVariant && (!_cachePipelines || _destroyPipelines);
+      if (_asyncRenderPipelines && !isVariantDestroyed) {
         compilation = drawPipeline._compileAsync?.();
       }
 
@@ -864,6 +863,8 @@ export class GPUVectorModel extends Resource {
         log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_COMPILING}`)();
         compilation.then(() => {
           if (!this.destroyed) {
+            // The new reason replaces the waiting reason if nothing read it.
+            if (this._needsRedraw === PIPELINE_COMPILING) this._needsRedraw = false;
             this.setNeedsRedraw(
               drawPipeline.isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
             );
@@ -1784,14 +1785,13 @@ export class GPUVectorModel extends Resource {
   async _updatePipelineAsync(): Promise<RenderPipeline> {
     const update = this._preparePipelineUpdate();
     if (update) {
-      let pipeline: RenderPipeline;
+      let pipeline: RenderPipeline | undefined;
       try {
         pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
-        // A cached pipeline of another model can still wait for its first use. This read compiles it.
-        if (pipeline.isPending) {
-          await pipeline._compileAsync?.();
-        }
+        // A cached pipeline of another model can still wait for its first use, or be invalid.
+        await pipeline._waitForCompilation?.();
       } catch (error) {
+        if (pipeline) this.pipelineFactory.release(pipeline);
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         if (!this.destroyed && update.request < this._installedPipelineRequest)
           return this.pipeline;
