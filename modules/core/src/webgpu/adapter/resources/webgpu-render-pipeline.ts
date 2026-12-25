@@ -126,11 +126,34 @@ export class WebGPURenderPipeline extends RenderPipeline {
   }
 
   override async _waitForCompilation(): Promise<void> {
-    this._compileIfDeferred();
+    if (this._isCompileDeferred) {
+      // The asynchronous call reports an invalid pipeline also when the device does not `debug`.
+      try {
+        const handle = await this.device.handle.createRenderPipelineAsync(this.descriptor!);
+        // `destroy()` or a synchronous use can come before the result.
+        if (this._isCompileDeferred) {
+          this._isCompileDeferred = false;
+          this._handle = handle;
+          this._handle.label = this.props.id;
+          this.linkStatus = 'success';
+        }
+      } catch (error) {
+        if (this._isCompileDeferred) {
+          this._isCompileDeferred = false;
+          this._reportCompileError(error as Error);
+        }
+      }
+    }
     await this._validation;
     if (this._linkStatus === 'error') {
       throw new Error(`${this} creation failed`);
     }
+  }
+
+  private _reportCompileError(error: {message: string}): void {
+    this.linkStatus = 'error';
+    this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
+    this.device.debug();
   }
 
   private _compileIfDeferred(): void {
@@ -144,11 +167,9 @@ export class WebGPURenderPipeline extends RenderPipeline {
     this.device.pushErrorScope('validation');
     this._handle = this.device.handle.createRenderPipeline(this.descriptor!);
     this._handle.label = this.props.id;
-    const validationPromise = this.device.popErrorScope((error: GPUError) => {
-      this.linkStatus = 'error';
-      this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
-      this.device.debug();
-    });
+    const validationPromise = this.device.popErrorScope((error: GPUError) =>
+      this._reportCompileError(error)
+    );
     this._validation = validationPromise.then(() => {
       if (this._linkStatus !== 'error') {
         this.linkStatus = 'success';

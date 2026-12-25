@@ -117,6 +117,7 @@ it('Model.createAsync compiles a cached pipeline that another Model did not draw
   const context = await setup(0.125);
   if (!context) return;
   const {device, model, compile, restore} = context;
+  const compileAsync = vi.spyOn(device.handle, 'createRenderPipelineAsync');
   let asyncModel: Model | undefined;
   try {
     expect(compile).not.toHaveBeenCalled();
@@ -127,20 +128,33 @@ it('Model.createAsync compiles a cached pipeline that another Model did not draw
       vertexCount: 1
     });
     expect(asyncModel.pipeline, 'the models share the cached pipeline').toBe(model.pipeline);
-    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compileAsync).toHaveBeenCalledTimes(1);
+    expect(compile, 'the compilation does not block the page').not.toHaveBeenCalled();
+    expect(asyncModel.pipeline.linkStatus).toBe('success');
   } finally {
     asyncModel?.destroy();
+    compileAsync.mockRestore();
     restore();
   }
 });
 
-it('Model.createAsync rejects when a cached pipeline that did not draw is invalid', async () => {
+it.each([
+  {debug: true, red: 0.375},
+  {debug: false, red: 0.4375}
+])('Model.createAsync rejects an invalid cached pipeline with debug=$debug', async ({
+  debug,
+  red
+}) => {
   const device = await getWebGPUTestDevice();
   if (!device) return;
+  // Without `debug`, the device does not read the errors of synchronous calls.
+  const deviceProps = device.props as {debug: boolean};
+  const previousDebug = deviceProps.debug;
+  deviceProps.debug = debug;
   const reportError = vi.spyOn(device, 'reportError').mockImplementation(() => () => {});
   // A float fragment output cannot write to an integer color attachment.
   const props: ModelProps = {
-    source: getSource(0.375),
+    source: getSource(red),
     topology: 'point-list',
     vertexCount: 1,
     colorAttachmentFormats: ['rgba8uint']
@@ -159,6 +173,7 @@ it('Model.createAsync rejects when a cached pipeline that did not draw is invali
   } finally {
     model.destroy();
     reportError.mockRestore();
+    deviceProps.debug = previousDebug;
   }
 });
 
