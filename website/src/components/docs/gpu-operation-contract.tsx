@@ -453,6 +453,18 @@ export const GPUGRAPH_OPERATION_CONTRACTS = {
     cost: 'All candidate rows are masked and compacted; bound candidates before this workflow when possible.',
     mistake: 'Do not rebuild source IDs on the CPU when canonical GPU identity is already available.'
   },
+  'gpu-bucket-partition': {
+    problem: 'Split rows into K unordered index lists with draw-ready counts in one dispatch.',
+    readsWrites: 'Reads source-aligned uint32 keys, or float32 metrics and thresholds; writes K index lists and K counts.',
+    ownership: 'Inputs, lists, and counts are caller-owned; the operation adds no scratch storage.',
+    output: 'K unordered row-position lists; only the GPU-written count prefix of each list is valid.',
+    work: 'One one-lane count clear, then one pass with workgroup atomics and one global add per bucket and workgroup.',
+    chunks: 'Atomic packed views only; lists may share one buffer at separate ranges, and counts may share one buffer.',
+    execution: 'Contributes ordinary graph nodes and never compiles, submits, maps, or reads back.',
+    neighborhood: 'cull and LOD keys or metrics → GPUBucketPartition → DrawCommandBuffer → K indirect draws.',
+    cost: 'Each list needs one row per source row; the order inside a list changes from frame to frame.',
+    mistake: 'Use GPURowSelection per bucket when blending or picking needs the source order.'
+  },
   'gpu-virtual-geometry-selection': {
     problem: 'Select a deterministic hierarchy frontier from frustum visibility and projected error.',
     readsWrites: 'Reads hierarchy and view columns; writes stable cluster IDs, counts, and overflow.',

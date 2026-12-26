@@ -609,6 +609,7 @@
                   "packages/graph/gpu-primitives/gpu-segmented-layout",
                   "packages/graph/gpu-primitives/gpu-mask",
                   "packages/graph/gpu-primitives/gpu-visibility-workflow",
+                  "packages/graph/gpu-primitives/gpu-bucket-partition",
                   "packages/graph/gpu-primitives/gpu-virtual-geometry-selection"
                 ],
                 "link": {
