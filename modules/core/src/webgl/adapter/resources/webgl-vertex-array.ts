@@ -14,6 +14,9 @@ import {WEBGLBuffer} from './webgl-buffer';
 import {getGLFromVertexType} from '../converters/webgl-vertex-formats';
 import {fillArray} from '../../utils/fill-array';
 
+// Browser support is the same for all WebGL devices in this realm.
+let supportsConstantZero: boolean | undefined;
+
 /** WebGL vertex-array implementation backed by a native VAO. */
 export class WEBGLVertexArray extends VertexArray {
   override get [Symbol.toStringTag](): string {
@@ -35,7 +38,8 @@ export class WEBGLVertexArray extends VertexArray {
    * @returns `true` when constant attribute 0 is supported on the current browser.
    */
   static isConstantAttributeZeroSupported(device: Device): boolean {
-    return getBrowser() === 'Chrome';
+    supportsConstantZero ??= getBrowser() === 'Chrome';
+    return supportsConstantZero;
   }
 
   /**
@@ -236,10 +240,11 @@ export class WEBGLVertexArray extends VertexArray {
   protected _enable(location: number, enable = true): void {
     const webglContext = this.device.gl;
     // Attribute 0 cannot be disabled in most desktop OpenGL based browsers...
-    const canDisableAttributeZero = WEBGLVertexArray.isConstantAttributeZeroSupported(this.device);
-    const canDisableAttribute = canDisableAttributeZero || location !== 0;
-
-    if (enable || canDisableAttribute) {
+    if (
+      enable ||
+      location !== 0 ||
+      WEBGLVertexArray.isConstantAttributeZeroSupported(this.device)
+    ) {
       location = Number(location);
       webglContext.bindVertexArray(this.handle);
       if (enable) {
