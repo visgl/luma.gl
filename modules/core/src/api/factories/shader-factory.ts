@@ -22,7 +22,11 @@ export class ShaderFactory {
 
   public readonly device: Device;
 
-  private readonly _cache: Record<string, CacheItem> = {};
+  /**
+   * Shaders by stage and then by source. The source is the key itself: it can be long, and a key
+   * made from it would be hashed again for each lookup.
+   */
+  private readonly _cache: Record<string, Map<string, CacheItem>> = {};
 
   get [Symbol.toStringTag](): string {
     return 'ShaderFactory';
@@ -43,15 +47,16 @@ export class ShaderFactory {
       return this.device.createShader(props);
     }
 
-    const key = this._hashShader(props);
-
-    let cacheEntry = this._cache[key];
+    this._cache[props.stage!] ??= new Map();
+    const cache = this._cache[props.stage!];
+    let cacheEntry = cache.get(props.source);
     if (!cacheEntry) {
       const resource = this.device.createShader({
         ...props,
         id: props.id ? `${props.id}-cached` : undefined
       });
-      this._cache[key] = cacheEntry = {resource, useCount: 1};
+      cacheEntry = {resource, useCount: 1};
+      cache.set(props.source, cacheEntry);
       if (this.device.props.debugFactories) {
         log.log(3, `${this}: Created new shader ${resource.id}`)();
       }
@@ -75,13 +80,13 @@ export class ShaderFactory {
       return;
     }
 
-    const key = this._hashShader(shader);
-    const cacheEntry = this._cache[key];
+    const cache = this._cache[shader.stage!];
+    const cacheEntry = cache?.get(shader.source);
     if (cacheEntry) {
       cacheEntry.useCount--;
       if (cacheEntry.useCount === 0) {
         if (this.device.props._destroyShaders) {
-          delete this._cache[key];
+          cache!.delete(shader.source);
           cacheEntry.resource.destroy();
           if (this.device.props.debugFactories) {
             log.log(3, `${this}: Releasing shader ${shader.id}, destroyed`)();
@@ -93,11 +98,5 @@ export class ShaderFactory {
         log.log(3, `${this}: Releasing shader ${shader.id} count=${cacheEntry.useCount}`)();
       }
     }
-  }
-
-  // PRIVATE
-
-  protected _hashShader(value: Shader | ShaderProps): string {
-    return `${value.stage}:${value.source}`;
   }
 }

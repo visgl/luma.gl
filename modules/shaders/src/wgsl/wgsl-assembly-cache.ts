@@ -33,7 +33,7 @@ export class WGSLAssemblyCache {
     if (!entry) return undefined;
     this.entries.delete(key);
     this.entries.set(key, entry);
-    return structuredClone(entry.output);
+    return copyPlainData(entry.output);
   }
 
   /** Store a successful miss if it fits in the budget. */
@@ -42,7 +42,7 @@ export class WGSLAssemblyCache {
     const bytes =
       2 * (key.length + output.source.length + JSON.stringify({...output, source: ''}).length);
     if (bytes > this.byteLimit || this.entries.has(key)) return;
-    this.entries.set(key, {output: structuredClone(output), bytes});
+    this.entries.set(key, {output: copyPlainData(output), bytes});
     this.bytes += bytes;
     for (const [oldKey, entry] of this.entries) {
       if (this.bytes <= this.byteLimit) break;
@@ -50,4 +50,22 @@ export class WGSLAssemblyCache {
       this.bytes -= entry.bytes;
     }
   }
+}
+
+/**
+ * Copies nested plain objects and arrays. Each model creation reads the cache, and
+ * `structuredClone` is much slower for these small rows.
+ */
+function copyPlainData<DataT>(data: DataT): DataT {
+  if (typeof data !== 'object' || data === null) {
+    return data;
+  }
+  if (Array.isArray(data)) {
+    return data.map(copyPlainData) as DataT;
+  }
+  const copy = {...data};
+  for (const name in copy) {
+    copy[name] = copyPlainData(copy[name]);
+  }
+  return copy;
 }

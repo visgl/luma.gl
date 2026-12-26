@@ -1,3 +1,4 @@
+import {NullDevice} from '@luma.gl/core/test-utils';
 import {expect, it, vi} from 'vitest';
 import {makeShaderBlockLayout, ShaderBlockWriter, UniformStore} from '../../src/api/index';
 
@@ -571,4 +572,30 @@ it('UniformStore sees in-place changes to nested arrays and packed values', () =
     'lights[1].power': 5,
     'weights[0]': 6
   });
+});
+
+it('UniformStore shares the layout of the same uniform types, but not between layout rules', () => {
+  const device = new NullDevice({});
+  const uniformTypes = {scale: 'f32', matrix: 'mat3x3<f32>'} as const;
+  const makeStore = (layout: 'std140' | 'wgsl-uniform' | 'wgsl-storage', types = uniformTypes) =>
+    new UniformStore(device, {block: {uniformTypes: types, layout}});
+  const first = makeStore('std140');
+  const second = makeStore('std140');
+  const storage = makeStore('wgsl-storage');
+  const equalTypes = makeStore('std140', {...uniformTypes});
+
+  const layout = first.shaderBlockLayouts.get('block');
+  expect(second.shaderBlockLayouts.get('block')).toBe(layout);
+  expect(storage.shaderBlockLayouts.get('block')).not.toBe(layout);
+  expect(storage.shaderBlockLayouts.get('block')?.layout).toBe('wgsl-storage');
+  expect(equalTypes.shaderBlockLayouts.get('block')).toEqual(layout);
+
+  // Values stay separate.
+  first.setUniforms({block: {scale: 2}});
+  second.setUniforms({block: {scale: 3}});
+  expect(new Float32Array(first.getUniformBufferData('block').slice().buffer)[0]).toBe(2);
+  expect(new Float32Array(second.getUniformBufferData('block').slice().buffer)[0]).toBe(3);
+
+  for (const store of [first, second, storage, equalTypes]) store.destroy();
+  device.destroy();
 });
