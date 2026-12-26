@@ -111,6 +111,39 @@ describe('standards-native glTF extension runtime', () => {
     }
   });
 
+  test('preserves instance order when only translations are present', async () => {
+    const source = await loadNativeExtensionFixture('SimpleInstancing');
+    const node = source.nodes[0];
+    const extension = node.extensions!['EXT_mesh_gpu_instancing'];
+    const translation = extension.attributes.TRANSLATION;
+    const values = source.accessors[translation].value;
+    extension.attributes = {TRANSLATION: translation};
+
+    const instances = getGLTFNodeInstancing(source, node)!;
+    expect(instances.matrices).toHaveLength(source.accessors[translation].count);
+    for (const [index, matrix] of instances.matrices.entries()) {
+      const start = index * 3;
+      expect(Array.from(matrix)).toEqual([
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        values[start],
+        values[start + 1],
+        values[start + 2],
+        1
+      ]);
+    }
+  });
+
   test('preserves custom instance semantics and normalized signed rotation accessors', async () => {
     const source = await loadNativeExtensionFixture('SimpleInstancing');
     const extension = source.nodes[0].extensions!['EXT_mesh_gpu_instancing'];

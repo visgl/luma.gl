@@ -79,3 +79,30 @@ it('ModelNode#getBounds combines transformed instance bounds', async () => {
   node.destroy();
   emptyNode.destroy();
 });
+
+it('ModelNode#getBounds combines translations with reflected and sheared instances', async () => {
+  const device = await getWebGLTestDevice();
+  const shear = new Matrix4();
+  shear[4] = 0.000001;
+  const node = new ModelNode({
+    model: new Model(device, {vs: DUMMY_VS, fs: DUMMY_FS}),
+    bounds: [
+      [1, 2, 3],
+      [4, 6, 7]
+    ],
+    instanceMatrices: [
+      new Matrix4().translate([-10, 4, 2]),
+      new Matrix4().scale([-2, 1, -1]),
+      shear,
+      new Matrix4().translate([-1, -12, 1])
+    ]
+  });
+  try {
+    expect(node.getBounds()).toEqual([
+      [-9, -10, -7],
+      [4.000006, 10, 9]
+    ]);
+  } finally {
+    node.destroy();
+  }
+});
