@@ -141,7 +141,8 @@ export class UniformStore<
   getUniformBufferData(uniformBufferName: keyof TPropGroups): Uint8Array {
     const uniformValues = this.uniformBlocks.get(uniformBufferName)?.getAllUniforms() || {};
     const shaderBlockWriter = this.shaderBlockWriters.get(uniformBufferName);
-    return shaderBlockWriter?.getData(uniformValues) || new Uint8Array(0);
+    // The uniform block holds values that are already flattened
+    return shaderBlockWriter?.getFlatData(uniformValues) || new Uint8Array(0);
   }
 
   /**
