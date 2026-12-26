@@ -3,13 +3,14 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {toneMapping} from '@luma.gl/engine/effects';
+import {TONE_MAPPING_CURVE, toneMapping} from '@luma.gl/engine/effects';
 import {
   getShaderModuleUniforms,
   GLSLShaderAssembler,
   WGSLShaderAssembler,
   type PlatformInfo
 } from '@luma.gl/shaders';
+import {toneMappingFunctions} from '@luma.gl/shaders/modules';
 import {WgslReflect} from 'wgsl_reflect';
 
 const WEBGL_PLATFORM_INFO: PlatformInfo = {
@@ -95,6 +96,25 @@ it('toneMapping#cross-backend shader sources', () => {
   void 0;
 });
 
+it('toneMapping#curves', () => {
+  const defaultUniforms = getShaderModuleUniforms(toneMapping, {}, {});
+  const agxUniforms = getShaderModuleUniforms(toneMapping, {curve: TONE_MAPPING_CURVE.AGX}, {});
+  expect(defaultUniforms.curve, 'ACES stays the default curve').toBe(TONE_MAPPING_CURVE.ACES);
+  expect(agxUniforms.curve, 'curve accepts caller configuration').toBe(TONE_MAPPING_CURVE.AGX);
+  for (const shaderSource of [toneMapping.source, toneMapping.fs]) {
+    expect(shaderSource.includes('toneMapping.curve'), 'selects the curve at run time').toBe(true);
+    expect(shaderSource.includes('-12.47393'), 'includes the AgX minimum EV').toBe(true);
+    expect(shaderSource.includes('0.856627153315983'), 'includes the AgX inset matrix').toBe(true);
+    expect(
+      shaderSource.includes('toneMapKhronosPBRNeutral(exposedColor)'),
+      'uses the shared Khronos PBR Neutral curve'
+    ).toBe(true);
+  }
+  expect(toneMapping.dependencies, 'shares PBR Neutral with pbrMaterial').toContain(
+    toneMappingFunctions
+  );
+});
+
 it('toneMapping#WGSL assembly', () => {
   const shaderAssembler = new WGSLShaderAssembler();
   const assembledShader = shaderAssembler.assembleWGSLShader({
@@ -107,6 +127,10 @@ it('toneMapping#WGSL assembly', () => {
     Boolean(assembledShader.source.includes('fn toneMapping_filterColor_ext(')),
     'assembles the WGSL filter entrypoint'
   ).toBe(true);
+  expect(
+    assembledShader.source.split('fn toneMapKhronosPBRNeutral(').length - 1,
+    'includes the shared PBR Neutral function once'
+  ).toBe(1);
   expect(
     Boolean(new WgslReflect(assembledShader.source)),
     'assembled WGSL parses successfully'
@@ -130,6 +154,10 @@ it('toneMapping#GLSL assembly', () => {
   expect(
     Boolean(assembledShaders.fs.includes('layout(std140) uniform toneMappingUniforms')),
     'assembles the portable exposure uniform block'
+  ).toBe(true);
+  expect(
+    assembledShaders.fs.includes('vec3 toneMapKhronosPBRNeutral('),
+    'includes the shared PBR Neutral function'
   ).toBe(true);
   void 0;
 });

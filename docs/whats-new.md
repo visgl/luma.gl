@@ -15,6 +15,11 @@
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
 
+- [Tone mapping](./packages/engine/effects/passes/tone-mapping.mdx) has a `curve` option: ACES
+  (the default, with unchanged output), AgX and Khronos PBR Neutral, on WebGPU and WebGL2.
+  `pbrMaterial` and the effect share one PBR Neutral implementation in the new
+  [`toneMappingFunctions`](./packages/shaders/modules/tone-mapping-functions.md) shader module.
+
 ## Version 10.0
 
 - **Compose computations on the GPU.** Connect operations through named inputs and outputs, branch or loop on GPU values, and reuse a compiled graph with new data. [GPU Graph](./packages/graph/README.md) includes operations for vector and table analytics, geometry, and simulation.
