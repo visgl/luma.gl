@@ -20,8 +20,8 @@ const GPU_TIME_AND_MEMORY_STAT_ORDER = [
   'External Texture Memory',
   'Swap Chain Texture'
 ] as const;
-/** Name orders that each stats object already has. */
-const INITIALIZED_STAT_ORDERS = new WeakMap<Stats, Set<readonly string[]>>();
+/** The name order that each stats object has now. */
+const CURRENT_STAT_ORDERS = new WeakMap<Stats, readonly string[]>();
 
 /**
  * Helper class managing a collection of probe.gl stats objects
@@ -52,18 +52,14 @@ export const lumaStats: StatsManager = new StatsManager();
 
 /**
  * Creates the stats of `orderedStatNames` and moves them to the front of `stats`, in that order.
- * This is needed only once: stats are never removed, and new names go to the end.
+ * This is needed again only after another order: stats are never removed, and new names go to the
+ * end. WebGL and WebGPU devices share the stats, but not the order.
  */
 export function initializeStats(stats: Stats, orderedStatNames: readonly string[]): void {
-  let initializedOrders = INITIALIZED_STAT_ORDERS.get(stats);
-  if (initializedOrders?.has(orderedStatNames)) {
+  if (CURRENT_STAT_ORDERS.get(stats) === orderedStatNames) {
     return;
   }
-  if (!initializedOrders) {
-    initializedOrders = new Set();
-    INITIALIZED_STAT_ORDERS.set(stats, initializedOrders);
-  }
-  initializedOrders.add(orderedStatNames);
+  CURRENT_STAT_ORDERS.set(stats, orderedStatNames);
 
   const statsMap = stats.stats;
   const reorderedStats: Record<string, Stat> = {};

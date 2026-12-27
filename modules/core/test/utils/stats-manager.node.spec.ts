@@ -21,3 +21,15 @@ it('initializeStats puts ordered names first and keeps existing counts', () => {
   expect(stats.get('Custom').count).toBe(3);
   expect(stats.get('Second').count).toBe(2);
 });
+
+it('initializeStats restores an order after another one', () => {
+  const stats = new Stats({id: 'test'});
+  const webglOrder = ['Pipelines', 'Shared Pipelines', 'Textures'];
+  const webgpuOrder = ['Pipelines', 'Textures'];
+
+  initializeStats(stats, webglOrder);
+  initializeStats(stats, webgpuOrder);
+  expect(Object.keys(stats.stats)).toEqual(['Pipelines', 'Textures', 'Shared Pipelines']);
+  initializeStats(stats, webglOrder);
+  expect(Object.keys(stats.stats)).toEqual(webglOrder);
+});
