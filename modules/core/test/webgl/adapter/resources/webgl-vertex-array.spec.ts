@@ -7,7 +7,7 @@ import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
 import {VertexArray} from '@luma.gl/core/api';
 import {GL} from '@luma.gl/core/webgl-constants';
 import {WEBGLBuffer, WEBGLVertexArray} from '@luma.gl/core/webgl';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 
 function createVertexArray(device): WEBGLVertexArray {
   return device.createVertexArray({
@@ -96,6 +96,52 @@ it('WEBGLVertexArray#enable', async () => {
   }
 
   vertexArray.destroy();
+});
+
+it('WEBGLVertexArray#setConstantWebGL replaces a buffer at every location', async () => {
+  // Location 0 must not depend on browser detection. Report a browser other than Chrome.
+  const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Edge');
+  const device = await getWebGLTestDevice();
+  const {gl} = device;
+  const locations = [0, 1];
+
+  const vertexArray = device.createVertexArray({
+    shaderLayout: {
+      attributes: locations.map(location => ({
+        name: `value${location}`,
+        location,
+        type: 'f32' as const
+      })),
+      bindings: []
+    },
+    bufferLayout: locations.map(location => ({
+      name: `value${location}`,
+      format: 'float32' as const
+    }))
+  }) as WEBGLVertexArray;
+  const buffer = device.createBuffer({data: new Float32Array([1, 2, 3])});
+
+  const isEnabled = (location: number): boolean => {
+    gl.bindVertexArray(vertexArray.handle);
+    const enabled = gl.getVertexAttrib(location, GL.VERTEX_ATTRIB_ARRAY_ENABLED);
+    gl.bindVertexArray(null);
+    return enabled;
+  };
+
+  for (const location of locations) {
+    vertexArray.setBuffer(location, buffer);
+    expect(isEnabled(location), `location ${location} reads the buffer`).toBe(true);
+
+    vertexArray.setConstantWebGL(location, new Float32Array([5]));
+    expect(isEnabled(location), `location ${location} reads the constant`).toBe(false);
+
+    vertexArray.setBuffer(location, buffer);
+    expect(isEnabled(location), `location ${location} reads the buffer again`).toBe(true);
+  }
+
+  vertexArray.destroy();
+  buffer.destroy();
+  userAgent.mockRestore();
 });
 
 it('WEBGLVertexArray#getConstantBuffer', async () => {
