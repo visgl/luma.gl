@@ -4774,7 +4774,7 @@ __metadata:
     "@types/three": "npm:0.187.0"
     three: "npm:0.187.0"
   peerDependencies:
-    "@deck.gl/core": 10.0.0
+    "@deck.gl/core": ^10.0.0
     three: 0.187.0
   peerDependenciesMeta:
     "@deck.gl/core":
