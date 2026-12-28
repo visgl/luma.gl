@@ -177,7 +177,11 @@ test('the inline glTF viewer captures zero-factor transmission materials and fol
   const backdrop = {
     material: {
       shaderInputs: {
-        getUniformValues: () => ({pbrMaterial: {transmissionFactor: backdropFactor}})
+        moduleUniforms: {
+          get pbrMaterial() {
+            return {transmissionFactor: backdropFactor};
+          }
+        }
       }
     },
     parameters: {blend: false},
@@ -188,7 +192,7 @@ test('the inline glTF viewer captures zero-factor transmission materials and fol
   const glass = {
     ...backdrop,
     material: {
-      shaderInputs: {getUniformValues: () => ({pbrMaterial: {transmissionFactor: 1}})}
+      shaderInputs: {moduleUniforms: {pbrMaterial: {transmissionFactor: 1}}}
     },
     shaderInputs: {setProps: vi.fn()},
     draw: vi.fn(() => true)

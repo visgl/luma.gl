@@ -97,6 +97,12 @@ known when the `ShaderInputs` instance is created; subsequent `setProps()`,
 
 Returns the current uniform values grouped by module.
 
+The returned objects are the live values, so an application can change them in place. Each call marks every module as possibly changed, and the next `updateShaderInputs()` of a `Model` or `Material` compares and uploads all of them. Change the values after calling `getUniformValues()` and before the next `updateShaderInputs()`. A reference kept from an earlier call is not noticed. To read a value without this cost, read `moduleUniforms`.
+
+### `getChangedUniformValues(seen): Partial<Record<string, Record<string, UniformValue>>>`
+
+Returns the uniform values of the modules that `setProps()` replaced (or that `getUniformValues()` was called for) since the versions recorded in `seen`, and records the current versions there. `Model` and `Material` pass their own `seen` map, so each packs only the modules that changed since its last upload.
+
 ### `getBindingValues(): Record<string, Binding | TextureBindingSource>`
 
 Merges all module bindings into a single binding map suitable for a `Model` or `Computation`, including engine texture binding sources such as `DynamicTexture` and `VideoTexture`.

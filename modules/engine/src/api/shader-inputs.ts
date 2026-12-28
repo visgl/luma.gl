@@ -58,6 +58,8 @@ export class ShaderInputs<
   moduleBindings: Record<keyof ShaderPropsT, Record<string, ShaderInputBinding>>;
   /** Stores shader resource bindings that are not owned by a shader module. */
   directBindings: Record<string, ShaderInputBinding> = {};
+  /** Incremented each time a module's uniform values are replaced, so uploads can skip unchanged modules. */
+  moduleUniformVersions: Record<string, number> = {};
   /** Tracks if uniforms have changed */
   // moduleUniformsChanged: Record<keyof ShaderPropsT, false | string>;
 
@@ -144,7 +146,7 @@ export class ShaderInputs<
           module.uniformTypes as Readonly<Record<string, CompositeShaderType>>
         );
         this.moduleBindings[moduleName] = {...oldBindings, ...bindings};
-        // this.moduleUniformsChanged ||= moduleName;
+        this._bumpUniformVersion(moduleName as string);
       }
 
       // console.log(`setProps(${String(moduleName)}`, moduleName, this.moduleUniforms[moduleName])
@@ -174,10 +176,40 @@ export class ShaderInputs<
     }
   }
 
-  /** Get all uniform values for all modules */
+  /**
+   * Returns the uniform values of the modules whose values were replaced since the versions
+   * recorded in `seen`, and records the current versions there. A caller that uploads uniforms
+   * every draw passes its own `seen` map and re-packs only what changed.
+   */
+  getChangedUniformValues(
+    seen: Record<string, number>
+  ): Partial<Record<keyof ShaderPropsT, Record<string, ShaderModuleUniformValue>>> {
+    const changed: Partial<Record<keyof ShaderPropsT, Record<string, ShaderModuleUniformValue>>> =
+      {};
+    for (const moduleName in this.moduleUniformVersions) {
+      const version = this.moduleUniformVersions[moduleName];
+      if (seen[moduleName] !== version) {
+        changed[moduleName as keyof ShaderPropsT] =
+          this.moduleUniforms[moduleName as keyof ShaderPropsT];
+        seen[moduleName] = version;
+      }
+    }
+    return changed;
+  }
+
+  /**
+   * Get all uniform values for all modules.
+   *
+   * Returns the live objects, which an application may change in place. Every module counts as
+   * changed from here on, so the next `updateShaderInputs()` compares and uploads all of them.
+   * Code that only reads a value should read `moduleUniforms` instead.
+   */
   getUniformValues(): Partial<
     Record<keyof ShaderPropsT, Record<string, ShaderModuleUniformValue>>
   > {
+    for (const moduleName in this.moduleUniformVersions) {
+      this._bumpUniformVersion(moduleName);
+    }
     return this.moduleUniforms;
   }
 
@@ -229,6 +261,11 @@ export class ShaderInputs<
       module.uniformTypes as Readonly<Record<string, CompositeShaderType>>
     );
     this.moduleBindings[moduleName] = {};
+    this._bumpUniformVersion(moduleName as string);
+  }
+
+  private _bumpUniformVersion(moduleName: string): void {
+    this.moduleUniformVersions[moduleName] = (this.moduleUniformVersions[moduleName] || 0) + 1;
   }
 }
 

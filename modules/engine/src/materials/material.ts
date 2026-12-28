@@ -106,6 +106,8 @@ export class Material<
   readonly bindings: Record<string, MaterialBinding> = {};
 
   private _uniformStore: UniformStore;
+  /** Module uniform versions last packed into this material's uniform store. */
+  private _uploadedUniformVersions: Record<string, number> = {};
   private _bindGroupCacheToken: object = {};
   private _dynamicResourceGenerations: Record<string, number> = {};
 
@@ -188,7 +190,10 @@ export class Material<
    * uploads with subsequent draw commands.
    */
   updateShaderInputs(commandEncoder?: CommandEncoder): void {
-    this._uniformStore.setUniforms(this.shaderInputs.getUniformValues(), commandEncoder);
+    this._uniformStore.setUniforms(
+      this.shaderInputs.getChangedUniformValues(this._uploadedUniformVersions),
+      commandEncoder
+    );
     const didChange = this._setOwnedBindings(this.shaderInputs.getBindingValues());
     if (didChange) {
       this._bindGroupCacheToken = {};

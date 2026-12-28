@@ -159,7 +159,7 @@ export class GLTFSceneRenderer {
       const transmissionCapable = Boolean(node.userData['gltfTransmissionFramebuffer']);
       const factor =
         transmissionCapable &&
-        node.model.material?.shaderInputs.getUniformValues()['pbrMaterial']?.['transmissionFactor'];
+        node.model.material?.shaderInputs.moduleUniforms['pbrMaterial']?.['transmissionFactor'];
       const transmissive = typeof factor === 'number' && factor > 0;
       const blended = Boolean(node.model.parameters.blend);
       const sortBounds =
