@@ -34,16 +34,18 @@ import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import {
   CompiledGPUDataFrameQuery,
+  CompiledGPUDataFrameSort,
+  type CompiledGPUDataFrameQueryProps
+} from './gpu-compiled-query';
+import {
   planGPUDataFrameExtendedQuery,
   projectGPUDataFrameQueryResult,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameContributionSelection,
   type GPUDataFrameSortContribution,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
-import {CompiledGPUDataFrameSort} from './gpu-sort-compiler';
 import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
 

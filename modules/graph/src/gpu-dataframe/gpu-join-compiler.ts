@@ -51,17 +51,16 @@ import {projectGPUJoinColumns, type GPUJoinRightColumn} from './gpu-join-project
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import type {GPUDataFrameJoinType, GPUDataFrameNormalizedJoinOptions} from './gpu-join-query';
+import {CompiledGPUDataFrameQuery, type CompiledGPUDataFrameQueryProps} from './gpu-compiled-query';
 import {
   addGPUDataFrameResultPredicate,
   addGPUDataFrameResultProjection,
-  CompiledGPUDataFrameQuery,
   compileGPUDataFrameQuery,
   addGPUDataFrameExtendedQueryToGraph,
   type GPUDataFrameQueryCompilationExtension,
   type GPUDataFrameQueryContribution,
   type GPUDataFrameContributionOrdering,
   projectGPUDataFrameQueryResult,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters

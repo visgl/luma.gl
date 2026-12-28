@@ -33,10 +33,9 @@ import {
   getGPUAnalyticsInvocationIndexSource,
   LU_ANALYTICS_WORKGROUP_SIZE
 } from './gpu-analytics-compiler-utils';
+import {CompiledGPUDataFrameQuery, type CompiledGPUDataFrameQueryProps} from './gpu-compiled-query';
 import {
-  CompiledGPUDataFrameQuery,
   planGPUDataFrameExtendedQuery,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameContributionOrdering,
   type GPUDataFrameContributionSelection,
   type GPUDataFrameExtendedQueryPlan,
