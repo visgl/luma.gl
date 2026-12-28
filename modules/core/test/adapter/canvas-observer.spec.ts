@@ -111,6 +111,24 @@ it('CanvasObserver#start is idempotent and stop is idempotent', () => {
   void 0;
 });
 
+it('CanvasObserver can be used through a Proxy', () => {
+  if (!isBrowser()) return;
+  const observer = new CanvasObserver({
+    canvas: document.createElement('canvas'),
+    trackPosition: true,
+    resizeObserverBox: 'device-pixel-content-box',
+    onResize: () => {},
+    onIntersection: () => {},
+    onDevicePixelRatioChange: () => {},
+    onPositionChange: () => {}
+  });
+  const proxy = new Proxy(observer, {});
+  proxy.start();
+  expect(proxy.started).toBe(true);
+  proxy.stop();
+  expect(observer.started).toBe(false);
+});
+
 it('CanvasObserver#trackPosition polling stops after stop', () => {
   if (!isBrowser()) {
     void 0;

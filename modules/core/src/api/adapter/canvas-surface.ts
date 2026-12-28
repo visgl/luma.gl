@@ -133,7 +133,7 @@ export abstract class CanvasSurface {
 
   /** Request a width change while preserving the requested or current canvas height. */
   set drawingBufferWidth(width: number) {
-    this.setDrawingBufferSize(width, this.#getPendingResize()?.height ?? this.canvas.height);
+    this.setDrawingBufferSize(width, this._getPendingResize()?.height ?? this.canvas.height);
   }
 
   /** Effective drawing buffer height, including any pending request. */
@@ -143,7 +143,7 @@ export abstract class CanvasSurface {
 
   /** Request a height change while preserving the requested or current canvas width. */
   set drawingBufferHeight(height: number) {
-    this.setDrawingBufferSize(this.#getPendingResize()?.width ?? this.canvas.width, height);
+    this.setDrawingBufferSize(this._getPendingResize()?.width ?? this.canvas.width, height);
   }
 
   /** Resolves when the canvas is initialized, i.e. when the ResizeObserver has updated the pixel size */
@@ -154,14 +154,14 @@ export abstract class CanvasSurface {
   /** Whether this canvas context has been destroyed */
   protected destroyed = false;
   /** A deferred request is valid only while the canvas matches its snapshot. */
-  #pendingResize: {
+  protected _pendingResize: {
     width: number;
     height: number;
     canvasWidth: number;
     canvasHeight: number;
   } | null = null;
   /** Canvas dimensions last reconciled with the backend. */
-  #lastCanvasSize: [number, number];
+  protected _lastCanvasSize: [number, number];
 
   abstract get [Symbol.toStringTag](): string;
 
@@ -202,7 +202,7 @@ export abstract class CanvasSurface {
     this.cssHeight = this.htmlCanvas?.clientHeight || this.canvas.height;
     this.devicePixelWidth = this.canvas.width;
     this.devicePixelHeight = this.canvas.height;
-    this.#lastCanvasSize = [this.canvas.width, this.canvas.height];
+    this._lastCanvasSize = [this.canvas.width, this.canvas.height];
     this.devicePixelRatio = globalThis.devicePixelRatio || 1;
 
     this._canvasObserver = new CanvasObserver({
@@ -271,7 +271,7 @@ export abstract class CanvasSurface {
 
   /** Returns the requested size if it still applies, otherwise the current drawing buffer size. */
   getDrawingBufferSize(): [number, number] {
-    const request = this.#getPendingResize();
+    const request = this._getPendingResize();
     return request ? [request.width, request.height] : this._getCurrentDrawingBufferSize();
   }
 
@@ -294,7 +294,7 @@ export abstract class CanvasSurface {
     height = Math.floor(height);
     const {width: canvasWidth, height: canvasHeight} = this.canvas;
     // Requesting the current size cancels an earlier request without clearing the canvas.
-    this.#pendingResize =
+    this._pendingResize =
       width === canvasWidth && height === canvasHeight
         ? null
         : {width, height, canvasWidth, canvasHeight};
@@ -380,11 +380,11 @@ export abstract class CanvasSurface {
     if (this.htmlCanvas) {
       this._canvasObserver.start();
     } else {
-      this.#markInitialized();
+      this._markInitialized();
     }
   }
 
-  #markInitialized(): void {
+  protected _markInitialized(): void {
     this.isInitialized = true;
     this._initializedResolvers.resolve();
   }
@@ -430,11 +430,11 @@ export abstract class CanvasSurface {
     const contentBoxSize = assertDefined(entry.contentBoxSize?.[0]);
     this.setCSSSize(contentBoxSize.inlineSize, contentBoxSize.blockSize);
 
-    this.#markInitialized();
-    this.#applyMeasurement(this._getDevicePixelSizeFromResizeEntry(entry));
+    this._markInitialized();
+    this._applyMeasurement(this._getDevicePixelSizeFromResizeEntry(entry));
   }
 
-  #applyMeasurement(size: DevicePixelSize): void {
+  protected _applyMeasurement(size: DevicePixelSize): void {
     const oldPixelSize = this.getDevicePixelSize();
     this._setDevicePixelSize(size);
 
@@ -492,8 +492,8 @@ export abstract class CanvasSurface {
   }
 
   /** Only the latest request can change the canvas. An intervening owner resize takes precedence. */
-  #getPendingResize() {
-    const request = this.#pendingResize;
+  protected _getPendingResize() {
+    const request = this._pendingResize;
     return request &&
       request.canvasWidth === this.canvas.width &&
       request.canvasHeight === this.canvas.height
@@ -503,16 +503,16 @@ export abstract class CanvasSurface {
 
   /** Commit a valid request and reconcile the backend even if the owner resized the canvas. */
   _resizeDrawingBufferIfNeeded() {
-    const request = this.#getPendingResize();
-    this.#pendingResize = null;
+    const request = this._getPendingResize();
+    this._pendingResize = null;
     if (request) {
       if (request.width !== this.canvas.width) this.canvas.width = request.width;
       if (request.height !== this.canvas.height) this.canvas.height = request.height;
     }
     const {width, height} = this.canvas;
-    if (width !== this.#lastCanvasSize[0] || height !== this.#lastCanvasSize[1]) {
+    if (width !== this._lastCanvasSize[0] || height !== this._lastCanvasSize[1]) {
       this._resizeDevice();
-      this.#lastCanvasSize = [width, height];
+      this._lastCanvasSize = [width, height];
     }
   }
 
@@ -526,7 +526,7 @@ export abstract class CanvasSurface {
     if (this.props.pixelSizeSource === 'css-dpr') {
       // In css-dpr mode the ResizeObserver watches content-box, which won't fire on a pure DPR
       // change (CSS size unchanged). Recalculate the drawing buffer from the new DPR here.
-      this.#applyMeasurement(this._getDevicePixelSizeFromCSSSize(this.cssWidth, this.cssHeight));
+      this._applyMeasurement(this._getDevicePixelSizeFromCSSSize(this.cssWidth, this.cssHeight));
     } else {
       this.updatePosition();
     }
