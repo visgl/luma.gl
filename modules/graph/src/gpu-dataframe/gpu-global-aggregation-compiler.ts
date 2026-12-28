@@ -35,8 +35,8 @@ import {
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import {GPUExpression} from './gpu-expression';
 import type {GPUDataFrameAggregationDefinition} from './gpu-group-by-query';
+import {CompiledGPUDataFrameQuery} from './gpu-compiled-query';
 import {
-  CompiledGPUDataFrameQuery,
   addGPUDataFrameAggregateProjections,
   addGPUDataFrameResultPredicate,
   projectGPUDataFrameQueryResult,

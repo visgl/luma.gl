@@ -24,20 +24,21 @@ import {
   validateGPUAnalyticsSource,
   type GPUAnalyticsScalarFormat
 } from './gpu-analytics-compiler-utils';
+import {CompiledGPUDataFrameSort} from './gpu-compiled-query';
 import type {GPUDataFrame} from './gpu-data-frame';
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import {
-  CompiledGPUDataFrameQuery,
   planGPUDataFrameExtendedQuery,
   type GPUDataFrameSortContribution,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters
 } from './gpu-query-compiler';
 import type {GPUDataFrameNormalizedSortOptions} from './gpu-sort-query';
 import {addGPUDataFrameTopRow, canSelectGPUTopRow} from './gpu-top-row';
+
+export {CompiledGPUDataFrameSort} from './gpu-compiled-query';
 
 const MAXIMUM_UINT32 = 0xffffffff;
 
@@ -50,39 +51,6 @@ type GPUSortChunk = {
   sortedKeys: GPUGraphDataView<'uint32'>;
   sortedIndices: GPUGraphDataView<'uint32'>;
 };
-
-/** Stable, source-batch-preserving numeric row ordering with optional per-batch top-K limits. */
-export class CompiledGPUDataFrameSort<
-  T extends GPUTypeMap = GPUTypeMap
-> extends CompiledGPUDataFrameQuery<T> {
-  /** Selected numeric source or derived column used to produce the row permutation. */
-  readonly sortColumn: keyof T & string;
-  /** Final order of valid numeric source values. */
-  readonly direction: GPUDataFrameNormalizedSortOptions['direction'];
-  /** Placement of explicitly null source rows, outside the numeric/NaN groups. */
-  readonly nulls: GPUDataFrameNormalizedSortOptions['nulls'];
-  /** Placement of NaN source rows within the non-null group. */
-  readonly nans: GPUDataFrameNormalizedSortOptions['nans'];
-  /** Stable sort algorithm requested independently for every source batch. */
-  readonly algorithm: GPUDataFrameNormalizedSortOptions['algorithm'];
-  /** Optional maximum number of retained rows in each original source batch. */
-  readonly limit?: number;
-
-  /** @internal */
-  constructor(
-    props: CompiledGPUDataFrameQueryProps<T>,
-    column: keyof T & string,
-    options: GPUDataFrameNormalizedSortOptions
-  ) {
-    super(props);
-    this.sortColumn = column;
-    this.direction = options.direction;
-    this.nulls = options.nulls;
-    this.nans = options.nans;
-    this.algorithm = options.algorithm;
-    this.limit = options.limit;
-  }
-}
 
 /** Plans stable numeric ordering without repacking source batches. */
 export function planGPUDataFrameSort<Source extends GPUTypeMap, Selection extends GPUTypeMap>(

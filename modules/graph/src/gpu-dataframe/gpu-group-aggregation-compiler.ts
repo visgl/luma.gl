@@ -44,15 +44,14 @@ import {
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import type {GPUDataFrameAggregationDefinition} from './gpu-group-by-query';
+import {CompiledGPUDataFrameQuery, type CompiledGPUDataFrameQueryProps} from './gpu-compiled-query';
 import {
   addGPUDataFrameAggregateProjections,
   addGPUDataFrameResultPredicate,
   addGPUDataFrameResultProjection,
-  CompiledGPUDataFrameQuery,
   projectGPUDataFrameQueryResult,
   planGPUDataFrameExtendedQuery,
   type GPUDataFrameQueryCompilationExtension,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters

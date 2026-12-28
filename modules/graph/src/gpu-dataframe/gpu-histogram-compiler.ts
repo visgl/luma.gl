@@ -24,10 +24,9 @@ import type {GPUDataFrame, GPUDataFrameDictionaries, GPUDataFrameValidity} from 
 import type {GPUDataFrameDerivedColumn} from './gpu-data-frame-query';
 import type {GPUExpression} from './gpu-expression';
 import type {GPUDataFrameHistogramOptions} from './gpu-histogram-query';
+import {CompiledGPUDataFrameQuery, type CompiledGPUDataFrameQueryProps} from './gpu-compiled-query';
 import {
-  CompiledGPUDataFrameQuery,
   planGPUDataFrameExtendedQuery,
-  type CompiledGPUDataFrameQueryProps,
   type GPUDataFrameQueryExtensionContext,
   type GPUDataFrameQueryExtensionResult,
   type GPUDataFrameQueryParameters

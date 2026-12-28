@@ -3,14 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 // SPDX-FileComment: Independently implemented for WebGPU; inspired by NVIDIA RAPIDS cuDF.
 
-import {graphDispose} from '../utils/graph-dispose';
-import {
-  Buffer,
-  type BufferLayout,
-  type CommandEncoder,
-  type Device,
-  type DeviceLimits
-} from '@luma.gl/core/api';
+import {Buffer, type BufferLayout, type Device, type DeviceLimits} from '@luma.gl/core/api';
 import {GPUData} from '../api/data/gpu-data';
 import {GPUVector} from '../api/data/gpu-vector';
 import {
@@ -26,7 +19,6 @@ import type {GPUGraphDispatchBufferBinding} from '../api/graph/commands/gpu-decl
 import {
   type CompiledGPUCommandGraph,
   type GPUCommandGraph,
-  type GPUCommandGraphEncoding,
   type GPUGraphDataView,
   GPUGraphVectorView
 } from '../api/graph/commands/gpu-command-graph';
@@ -44,6 +36,13 @@ import {GPUScan} from '../gpu-primitives/gpu-scan';
 import {GPUVisibilityWorkflow} from '../api/scene/gpu-visibility-workflow';
 import {createTransientView, getViewElementOffset} from '../api/graph/utils/graph-data-view-utils';
 import {
+  CompiledGPUDataFrameQuery,
+  destroyGPUDataFrameQueryResources,
+  type CompiledGPUDataFrameQueryProps,
+  type GPUDataFrameQueryParameters,
+  type GPUDataFrameQueryResources
+} from './gpu-compiled-query';
+import {
   GPUDataFrame,
   type GPUDataFrameDictionaries,
   type GPUDataFrameValidity
@@ -57,6 +56,12 @@ import {
   type GPUQueryExpressionOutput,
   type GPUQueryExpressionShaderPlan
 } from './gpu-expression-shader';
+
+export {CompiledGPUDataFrameQuery} from './gpu-compiled-query';
+export type {
+  CompiledGPUDataFrameQueryProps,
+  GPUDataFrameQueryParameters
+} from './gpu-compiled-query';
 
 const LU_QUERY_WORKGROUP_SIZE = 256;
 const UINT32_BYTE_LENGTH = Uint32Array.BYTES_PER_ELEMENT;
@@ -83,9 +88,6 @@ export function projectGPUDataFrameQueryResult<Selection extends GPUTypeMap>(
     working.destroy();
   }
 }
-
-/** Caller-owned scalar values supplied to an already compiled dataframe filter. */
-export type GPUDataFrameQueryParameters = Readonly<Record<string, number | boolean | null>>;
 
 type GPUQuerySourceView = {
   values: GPUGraphVectorView;
@@ -149,24 +151,6 @@ type GPUQueryBatchInputChunk = Pick<
   'buffer' | 'byteOffset' | 'byteStride' | 'rowByteLength'
 >;
 
-/** Internal ownership transferred to a query contribution or compiled query. */
-type GPUDataFrameQueryResources<T extends GPUTypeMap> = {
-  table: GPUTable<T>;
-  validity: Readonly<GPUDataFrameValidity<T>>;
-  dictionaries: Readonly<GPUDataFrameDictionaries<T>>;
-  selectionMask: GPUVector<'uint32'>;
-  rowIndices: GPUVector<'uint32'>;
-  selectedCounts: GPUVector<'uint32'>;
-  sourceViews: readonly Pick<GPUDataFrame, 'destroy'>[];
-  ownedTables?: readonly Pick<GPUTable, 'destroy'>[];
-  ownedVectors?: readonly GPUVector[];
-};
-
-/** Internal resources and graph transferred to a compiled dataframe query. */
-export type CompiledGPUDataFrameQueryProps<T extends GPUTypeMap> = GPUDataFrameQueryResources<T> & {
-  graph: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
-};
-
 /** Borrowed GPU result columns and their dictionary labels. */
 export type GPUDataFrameTableContribution<T extends GPUTypeMap = GPUTypeMap> = {
   readonly table: GPUTable<T>;
@@ -226,17 +210,6 @@ export type GPUDataFrameGroupedAggregationContribution<T extends GPUTypeMap = GP
     readonly ordering?: GPUDataFrameContributionOrdering;
   };
 
-function destroyGPUDataFrameQueryResources<T extends GPUTypeMap>(
-  resources: GPUDataFrameQueryResources<T>
-): void {
-  resources.selectionMask.destroy();
-  resources.rowIndices.destroy();
-  resources.selectedCounts.destroy();
-  for (const table of resources.ownedTables ?? []) table.destroy();
-  for (const vector of resources.ownedVectors ?? []) vector.destroy();
-  for (const sourceView of resources.sourceViews) sourceView.destroy();
-}
-
 /** Source-row GPU outputs available to one graph contribution before graph compilation. @internal */
 export type GPUDataFrameQueryExtensionContext<T extends GPUTypeMap> = {
   graph: GPUCommandGraph<GPUDataFrameQueryParameters>;
@@ -277,69 +250,6 @@ export type GPUDataFrameQueryCompilationExtension<
     context: GPUDataFrameQueryExtensionContext<Row>
   ) => GPUDataFrameQueryExtensionResult<Result, Compiled>;
 };
-
-/**
- * Reusable GPU dataframe query with source-aligned masks and stable per-batch selected row IDs.
- *
- * Encoding records work on a caller-owned command encoder. Submission and any optional readback
- * remain entirely application controlled; destroying a query never releases borrowed source data.
- */
-export class CompiledGPUDataFrameQuery<T extends GPUTypeMap = GPUTypeMap> {
-  /** Non-destructive projection of the original source table. */
-  readonly table: GPUTable<T>;
-  /** Explicit validity sidecars for every selected nullable source or derived column. */
-  readonly validity: Readonly<GPUDataFrameValidity<T>>;
-  /** Source categorical labels retained for selected, unmodified dictionary columns. */
-  readonly dictionaries: Readonly<GPUDataFrameDictionaries<T>>;
-  /** Canonical 0/1 selection flags with exactly the original source batch topology. */
-  readonly selectionMask: GPUVector<'uint32'>;
-  /** Stable, batch-local compacted source-row identities. */
-  readonly rowIndices: GPUVector<'uint32'>;
-  /** One GPU-resident selected-row count for every preserved source record batch. */
-  readonly selectedCounts: GPUVector<'uint32'>;
-
-  private readonly graph: CompiledGPUCommandGraph<GPUDataFrameQueryParameters>;
-  private readonly resources: GPUDataFrameQueryResources<T>;
-  private destroyed = false;
-
-  /** @internal */
-  constructor(props: CompiledGPUDataFrameQueryProps<T>) {
-    this.table = props.table;
-    this.validity = props.validity;
-    this.dictionaries = props.dictionaries;
-    this.selectionMask = props.selectionMask;
-    this.rowIndices = props.rowIndices;
-    this.selectedCounts = props.selectedCounts;
-    this.graph = props.graph;
-    this.resources = props;
-  }
-
-  /** Encodes reusable graph work without finishing or submitting the application encoder. */
-  encode(
-    commandEncoder: CommandEncoder,
-    parameters: GPUDataFrameQueryParameters = {}
-  ): GPUCommandGraphEncoding {
-    if (this.destroyed) {
-      throw new Error('Compiled GPUDataFrame query has been destroyed');
-    }
-    return this.graph.encode(commandEncoder, {parameters});
-  }
-
-  /** Releases this object at scope exit. */
-  [graphDispose](): void {
-    this.destroy();
-  }
-
-  /** Releases owned graph/output resources and borrowed source views. */
-  destroy(): void {
-    if (this.destroyed) {
-      return;
-    }
-    this.destroyed = true;
-    this.graph.destroy();
-    destroyGPUDataFrameQueryResources(this.resources);
-  }
-}
 
 /** Compiles immutable dataframe predicates into source-batch-preserving WebGPU command work. */
 export function compileGPUDataFrameQuery<
