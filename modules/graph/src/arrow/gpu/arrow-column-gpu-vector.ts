@@ -5,7 +5,7 @@
 import {Buffer, type Device} from '@luma.gl/core/api';
 import {GPUVector} from '../../api/data/gpu-vector';
 import {type GPUVectorFormat} from '../../api/data/gpu-vector-format';
-import {DataType, Float64, Vector} from 'apache-arrow';
+import {type Data, DataType, Float64, Precision, Vector} from 'apache-arrow';
 
 /** Owned vectors produced from a numeric Arrow column. */
 export type PreparedArrowColumnGPUVector = {
@@ -100,6 +100,16 @@ function validateArrowColumnFormat(
   return {width, sourceWidth, type, list};
 }
 
+/** Returns the typed values of a numeric Arrow chunk, starting at the first row of the chunk. */
+function getNumericChunkValues(data: Data): ArrayLike<number | bigint> {
+  if (DataType.isFloat(data.type) && data.type.precision === Precision.HALF) {
+    // Arrow stores float16 as raw uint16 bits. Float32 represents every decoded value exactly.
+    const chunk = new Vector([data]);
+    return Float32Array.from({length: data.values.length}, (_, index) => chunk.get(index) ?? 0);
+  }
+  return data.values;
+}
+
 /** Converts fixed-width numeric Arrow chunks to owned GPU vectors with optional row transforms and validity. */
 export function convertArrowColumnToGPUVector(
   device: Device,
@@ -122,11 +132,9 @@ export function convertArrowColumnToGPUVector(
     rows: number,
     outputFormat: GPUVectorFormat
   ) => {
-    // WebGPU copies require an aligned allocation, including odd-sized validity data.
-    const bytes = new Uint8Array(Math.ceil(values.byteLength / 4) * 4);
-    bytes.set(new Uint8Array(values.buffer, values.byteOffset, values.byteLength));
+    // Every output row is a multiple of 4 bytes, which satisfies WebGPU copy alignment.
     const buffer = device.createBuffer({
-      data: bytes,
+      data: new Uint8Array(values.buffer, values.byteOffset, values.byteLength),
       usage: Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
     });
     try {
@@ -146,46 +154,75 @@ export function convertArrowColumnToGPUVector(
     }
   };
   try {
+    const isFloatColor = color && DataType.isFloat(type);
+    // Reused for every row; transforms receive their own copy.
+    const sourceRow = new Array<number>(sourceWidth).fill(0);
     for (const data of vector.data) {
-      const chunk = new Vector([data]);
-      const values =
-        format === 'unorm8x4'
-          ? new Uint8Array(chunk.length * width)
-          : new Float32Array(chunk.length * width);
-      const low =
-        (options.fp64 || options.transform || type instanceof Float64) && !color
-          ? new Float32Array(values.length)
-          : undefined;
-      const valid = preserveNulls ? new Uint32Array(chunk.length) : undefined;
-      for (let row = 0; row < chunk.length; row++) {
-        const value = chunk.get(row);
-        const source = Array.from({length: sourceWidth}, (_, component) =>
-          list ? value?.get(component) : value
-        );
-        let rowValid =
-          value !== null &&
-          source.every(component => component !== null && component !== undefined);
-        const transformed =
-          options.transform && rowValid ? options.transform(source.map(Number)) : source;
-        if (transformed.length > width) {
-          throw new Error('Arrow transformed width does not match the requested output format');
+      const rowCount = data.length;
+      const valueCount = rowCount * sourceWidth;
+      // Arrow slices values and children with their chunk, but leaves validity bitmaps unsliced.
+      // Read validity with getValid(), which applies the chunk offset.
+      const valueData: Data | undefined = list ? data.children[0] : data;
+      const sourceValues = valueData && rowCount > 0 ? getNumericChunkValues(valueData) : [];
+      const mayHaveNulls =
+        data.nullCount > 0 ||
+        (valueData?.nullCount ?? 0) > 0 ||
+        // List children can end early when the trailing rows are null.
+        sourceValues.length < valueCount;
+      const hasResiduals = (options.fp64 || options.transform || type instanceof Float64) && !color;
+      const low = hasResiduals ? new Float32Array(rowCount * width) : undefined;
+      const valid = preserveNulls ? new Uint32Array(rowCount) : undefined;
+      let values: Float32Array | Uint8Array;
+      if (
+        sourceValues instanceof Float32Array &&
+        !mayHaveNulls &&
+        !color &&
+        !options.transform &&
+        sourceWidth === width
+      ) {
+        values = sourceValues.subarray(0, valueCount);
+        valid?.fill(1);
+        if (low) {
+          // Zero for finite values and NaN for non-finite values, as in the general path.
+          for (let index = 0; index < valueCount; index++) {
+            low[index] = values[index] - values[index];
+          }
         }
-        for (let component = 0; component < width; component++) {
-          const input = component < transformed.length ? transformed[component] : color ? 255 : 0;
-          rowValid &&= input !== null && input !== undefined;
-          let number = Number(input ?? 0);
-          // Floating point colors use [0, 1]; integer colors use [0, 255].
-          if (color && DataType.isFloat(type) && component < transformed.length) number *= 255;
-          const offset = row * width + component;
-          values[offset] = color ? Math.round(Math.max(0, Math.min(255, number))) : number;
-          if (low) low[offset] = number - values[offset];
+      } else {
+        values = color ? new Uint8Array(rowCount * width) : new Float32Array(rowCount * width);
+        for (let row = 0; row < rowCount; row++) {
+          const listValid = !mayHaveNulls || data.getValid(row);
+          let rowValid = listValid;
+          for (let component = 0; component < sourceWidth; component++) {
+            const index = row * sourceWidth + component;
+            const componentValid =
+              !mayHaveNulls ||
+              (listValid && index < sourceValues.length && (!list || valueData!.getValid(index)));
+            sourceRow[component] = componentValid ? Number(sourceValues[index]) : 0;
+            rowValid &&= componentValid;
+          }
+          const transformed =
+            options.transform && rowValid ? options.transform(sourceRow.slice()) : sourceRow;
+          if (transformed.length > width) {
+            throw new Error('Arrow transformed width does not match the requested output format');
+          }
+          for (let component = 0; component < width; component++) {
+            const input = component < transformed.length ? transformed[component] : color ? 255 : 0;
+            rowValid &&= input !== null && input !== undefined;
+            let number = Number(input ?? 0);
+            // Floating point colors use [0, 1]; integer colors use [0, 255].
+            if (isFloatColor && component < transformed.length) number *= 255;
+            const offset = row * width + component;
+            values[offset] = color ? Math.round(Math.max(0, Math.min(255, number))) : number;
+            if (low) low[offset] = number - values[offset];
+          }
+          if (!rowValid && !preserveNulls) throw new Error('Arrow column contains null rows');
+          if (valid) valid[row] = Number(rowValid);
         }
-        if (!rowValid && !preserveNulls) throw new Error('Arrow column contains null rows');
-        if (valid) valid[row] = Number(rowValid);
       }
-      parts.push(upload(values, chunk.length, format));
-      if (low) residuals.push(upload(low, chunk.length, format));
-      if (valid) validity.push(upload(valid, chunk.length, 'uint32'));
+      parts.push(upload(values, rowCount, format));
+      if (low) residuals.push(upload(low, rowCount, format));
+      if (valid) validity.push(upload(valid, rowCount, 'uint32'));
     }
     const combine = (chunks: GPUVector[], outputFormat: GPUVectorFormat) =>
       new GPUVector({
