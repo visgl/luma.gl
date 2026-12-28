@@ -13,21 +13,30 @@ export function getDataBuffer(chunk: GPUData): Buffer {
   return chunk.buffer instanceof Buffer ? chunk.buffer : chunk.buffer.buffer;
 }
 
-/** @internal */
+/**
+ * Allocate graph-owned vector storage, one buffer per chunk.
+ * @param usage Extra buffer usages the graph's operations declared for this vector, such as
+ * `Buffer.INDEX` for draw indices or `Buffer.INDIRECT` for draw records.
+ * @internal
+ */
 export function allocateVector(
   device: Device,
   name: string,
   lengths: readonly number[],
-  format: GPUGraphVectorFormat = 'float32'
+  format: GPUGraphVectorFormat = 'float32',
+  usage = 0
 ): GPUVector<GPUGraphVectorFormat> {
   const data: GPUData<GPUGraphVectorFormat>[] = [];
+  // Index buffers record their element width so draws can check it.
+  const indexType = usage & Buffer.INDEX && format === 'uint32' ? format : undefined;
   try {
     for (const length of lengths)
       data.push(
         new GPUData({
           buffer: device.createBuffer({
             byteLength: Math.max(1, length) * getGPUVectorFormatInfo(format).byteLength,
-            usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST
+            usage: Buffer.STORAGE | Buffer.VERTEX | Buffer.COPY_SRC | Buffer.COPY_DST | usage,
+            ...(indexType && {indexType})
           }),
           format,
           length

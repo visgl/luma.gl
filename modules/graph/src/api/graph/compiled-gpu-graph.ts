@@ -274,7 +274,8 @@ export class CompiledGPUGraph<
       this.program,
       this.program.vectors.filter(value => value.role === 'state'),
       bindings,
-      options
+      options,
+      this.program.slotUsages
     );
   }
 
