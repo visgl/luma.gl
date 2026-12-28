@@ -11,6 +11,10 @@
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.
   [Framebuffer.getViewport()](./packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
 
+- [`setCSSSize()`](./packages/core/api/canvas-context.md#setcsssizewidth-height) calls
+  `DeviceProps.onResize` when it changes the size, so a host that draws before the browser reports
+  a resize can tell the application first.
+
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.

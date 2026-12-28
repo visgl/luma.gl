@@ -65,7 +65,7 @@ Omitting the framebuffer in `beginRenderPass()` selects the default canvas. On W
 
 For HTML canvases, `CanvasContext` monitors changes and calls callbacks on the associated `Device`:
 
-- `DeviceProps.onResize` - called if the size of the "device pixel content box" changes.
+- `DeviceProps.onResize` - called if the size of the "device pixel content box" changes, or if [`setCSSSize()`](#setcsssizewidth-height) changes the CSS size.
 - `DeviceProps.onPositionChange` - called if the absolute position of the canvas changes. Requires `CanvasContextProps.trackPosition`.
 - `DeviceProps.onVisibilityChange` - called when the canvas's intersection with the viewport changes.
 - `DeviceProps.onDevicePixelRatioChange` - called if the DPR changes (perhaps by moving the window to another screen or zooming the browser)
@@ -277,6 +277,8 @@ Returns the pixel rectangle covered by one CSS pixel. Each axis scales independe
 ### `setCSSSize(width, height)`
 
 For integrations that render before the browser delivers its next resize notification, supply both CSS dimensions together. This updates logical coordinates without changing the DOM or requesting a drawing buffer resize. The next layout measurement replaces them.
+
+If the size changed, `DeviceProps.onResize` is called before `setCSSSize()` returns. Before `isInitialized` is `true` the size is stored without a call, and the first measurement reports the size.
 
 ### `getCSSSize(): [number, number]`
 

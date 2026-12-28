@@ -250,11 +250,18 @@ export abstract class CanvasSurface {
 
   /**
    * Supply the host's CSS dimensions before its next ResizeObserver notification.
-   * Updates coordinate mapping only. The next observed layout replaces these dimensions.
+   * Updates coordinate mapping and, once the canvas is initialized, calls `DeviceProps.onResize` if
+   * the dimensions changed. Does not request a drawing buffer resize. The next observed layout
+   * replaces these dimensions.
    */
   setCSSSize(width: number, height: number): void {
+    const isChanged = width !== this.cssWidth || height !== this.cssHeight;
     this.cssWidth = width;
     this.cssHeight = height;
+    // Before initialization, the first measurement reports the size. The device is gone once destroyed.
+    if (isChanged && this.isInitialized && !this.destroyed) {
+      this.#notifyResize(this.getDevicePixelSize());
+    }
   }
 
   getCSSSize(): [number, number] {
@@ -428,7 +435,9 @@ export abstract class CanvasSurface {
     }
 
     const contentBoxSize = assertDefined(entry.contentBoxSize?.[0]);
-    this.setCSSSize(contentBoxSize.inlineSize, contentBoxSize.blockSize);
+    // Not `setCSSSize`: applying the measurement calls onResize, once the pixel size is known too.
+    this.cssWidth = contentBoxSize.inlineSize;
+    this.cssHeight = contentBoxSize.blockSize;
 
     this.#markInitialized();
     this.#applyMeasurement(this._getDevicePixelSizeFromResizeEntry(entry));
@@ -440,6 +449,11 @@ export abstract class CanvasSurface {
 
     this._updateDrawingBufferSize();
 
+    this.#notifyResize(oldPixelSize);
+  }
+
+  /** Calls `DeviceProps.onResize` after the CSS or device pixel size changed. */
+  #notifyResize(oldPixelSize: [number, number]): void {
     this.device.props.onResize(this as CanvasContext | PresentationContext, {oldPixelSize});
   }
 
