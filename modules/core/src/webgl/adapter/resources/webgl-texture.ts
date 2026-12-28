@@ -138,6 +138,10 @@ export class WEBGLTexture extends Texture {
           default:
             throw new Error(dimension);
         }
+      } else {
+        // Compressed levels are allocated one at a time by compressedTexImage*, so the texture is
+        // mutable and a mipmap filter needs every level down to 1x1 unless the level range is capped.
+        this.gl.texParameteri(glTarget, GL.TEXTURE_MAX_LEVEL, mipLevels - 1);
       }
       this.gl.bindTexture(this.glTarget, null);
 
