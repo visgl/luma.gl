@@ -59,7 +59,7 @@
     "@luma.gl/core": "10.0.0"
   },
   "peerDependencies": {
-    "@deck.gl/core": "10.0.0",
+    "@deck.gl/core": "^10.0.0",
     "three": "0.187.0"
   },
   "devDependencies": {
