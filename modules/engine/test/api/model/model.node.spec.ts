@@ -327,8 +327,8 @@ it('Model rejects an explicitly supplied assembler for the wrong shader language
   void 0;
 });
 
-function makeWebGPUDevice(): Device {
-  const nullDevice = new NullDevice({});
+function makeWebGPUDevice(props: ConstructorParameters<typeof NullDevice>[0] = {}): Device {
+  const nullDevice = new NullDevice(props);
   const webgpuDevice = Object.create(nullDevice) as Device;
 
   Object.defineProperties(webgpuDevice, {
@@ -484,6 +484,38 @@ it('skips vertex array allocation when a model is destroyed during async compila
     'Model destroyed during pipeline initialization'
   );
   expect(createVertexArray).not.toHaveBeenCalled();
+});
+
+it('skips draws while its pipeline compiles and requests a redraw when it is ready', async () => {
+  using device = makeWebGPUDevice({_asyncRenderPipelines: true});
+  using model = new Model(device, {source: WGSL_SOURCE, vertexCount: 1});
+  const renderPass = device.getDefaultRenderPass();
+  const draw = vi.spyOn(renderPass, 'draw');
+  let finishCompilation!: () => void;
+  let compilation: Promise<void> | null = new Promise<void>(resolve => {
+    finishCompilation = resolve;
+  });
+  model.pipeline._compileAsync = () => compilation;
+
+  expect(model.draw(renderPass)).toBe(false);
+  expect(draw).not.toHaveBeenCalled();
+  expect(model.needsRedraw()).toBe('waiting for render pipeline compilation');
+
+  compilation = null;
+  finishCompilation();
+  await Promise.resolve();
+  expect(model.needsRedraw()).toBe('render pipeline ready');
+  expect(model.draw(renderPass)).toBe(true);
+  expect(draw).toHaveBeenCalledOnce();
+});
+
+it('does not wait for a compilation when _asyncRenderPipelines is off', () => {
+  using device = makeWebGPUDevice();
+  using model = new Model(device, {source: WGSL_SOURCE, vertexCount: 1});
+  const compileAsync = vi.fn(() => null);
+  model.pipeline._compileAsync = compileAsync;
+  expect(model.draw(device.getDefaultRenderPass())).toBe(true);
+  expect(compileAsync).not.toHaveBeenCalled();
 });
 
 it('releases the previous model pipeline on replacement and on a same-pipeline cache hit', () => {

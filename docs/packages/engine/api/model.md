@@ -337,7 +337,12 @@ Current render pipeline.
 
 On WebGPU, a model created with `new Model(...)` compiles a pipeline when a draw first uses it, or
 when you read `pipeline.isPending` or `pipeline.linkStatus`. Pipelines that the model replaces
-before a draw do not compile. Use `Model.createAsync()` to compile before the first draw.
+before a draw do not compile. Use `Model.createAsync()` to compile before the first draw. With the
+experimental [`_asyncRenderPipelines`](/docs/packages/core/api/device) device prop, the compilation
+runs in the background: `draw()` returns `false` until the pipeline is ready.
+Command graphs, render bundles, `ClipSpace` passes and `TextureTransform` use the output of one
+draw, so their pipelines compile at once. If your application draws only once, create the model with
+`Model.createAsync()`.
 
 ### `shaderInputs`
 

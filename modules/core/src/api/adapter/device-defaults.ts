@@ -52,6 +52,8 @@ export const DEVICE_DEFAULT_PROPS: Required<DeviceProps> = {
   _cachePipelines: true,
   _sharePipelines: true,
   _destroyPipelines: false,
+  _asyncRenderPipelines: false,
+  _onRenderPipelineReady: undefined!,
   // TODO - Change these after confirming things work as expected
   _initializeFeatures: true,
 

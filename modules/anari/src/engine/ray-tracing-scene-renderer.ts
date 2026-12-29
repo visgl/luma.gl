@@ -4183,6 +4183,8 @@ export class RayTracingSceneRenderer {
             ...(props.presentation.depthStencilFormat ? {depthCompare: 'always'} : {})
           }
         });
+        // The graph presents the output of this draw.
+        model._canSkipDraws = false;
         return {
           getRenderPassProps: ({parameters}) => ({
             id: `${props.frameIdentifier}-present-ray-tracing`,

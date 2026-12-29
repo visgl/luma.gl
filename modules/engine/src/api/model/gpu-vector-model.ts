@@ -27,6 +27,7 @@ import {
   Texture,
   TextureView,
   RenderPipeline,
+  RenderBundleEncoder,
   RenderPass,
   PipelineFactory,
   ShaderFactory,
@@ -100,6 +101,7 @@ import {
 const LOG_DRAW_PRIORITY = 2;
 const LOG_DRAW_TIMEOUT = 10000;
 const PIPELINE_INITIALIZATION_FAILED = 'render pipeline initialization failed';
+const PIPELINE_COMPILING = 'waiting for render pipeline compilation';
 const DEPTH_STENCIL_ATTACHMENT_FORMATS: TextureFormatDepthStencil[] = [
   'stencil8',
   'depth16unorm',
@@ -388,6 +390,12 @@ export class GPUVectorModel extends Resource {
   private _pipelineRequest = 0;
   private _installedPipelineRequest = 0;
   private _needsRedraw: string | false = 'initializing';
+  /**
+   * Whether a later draw can replace a draw that waits for `_asyncRenderPipelines`. An owner that
+   * uses the output of one draw sets this to `false`, so the pipeline compiles at once.
+   * @internal
+   */
+  _canSkipDraws = true;
   private _drawBlockedReason: string | false = false;
   private _vertexCountSet = false;
 
@@ -824,6 +832,7 @@ export class GPUVectorModel extends Resource {
     let drawSuccess: boolean;
     let pipelineErrored = this.pipeline.isErrored;
     let pipelineVariant: RenderPipeline | undefined;
+    let compilation: Promise<void> | null | undefined;
     try {
       renderPass.pushDebugGroup(`${this}.draw(${renderPass})`);
       this._logDrawCallStart();
@@ -843,12 +852,40 @@ export class GPUVectorModel extends Resource {
         });
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
+      const {_asyncRenderPipelines, _cachePipelines, _destroyPipelines} = this.device.props;
+      // Without a cache, or with `_destroyPipelines`, the release after this draw destroys the
+      // variant, so it must compile now.
+      const isVariantDestroyed = pipelineVariant && (!_cachePipelines || _destroyPipelines);
+      // A render bundle records this draw only once.
+      const canSkipDraw = this._canSkipDraws && !(renderPass instanceof RenderBundleEncoder);
+      if (_asyncRenderPipelines && canSkipDraw && !isVariantDestroyed) {
+        compilation = drawPipeline._compileAsync?.();
+      }
 
       if (drawPipeline.isErrored) {
         log.info(
           LOG_DRAW_PRIORITY,
           `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_INITIALIZATION_FAILED}`
         )();
+        drawSuccess = false;
+      } else if (compilation) {
+        log.info(LOG_DRAW_PRIORITY, `>>> DRAWING ABORTED ${this.id}: ${PIPELINE_COMPILING}`)();
+        compilation.then(() => {
+          if (!this.destroyed) {
+            const {isErrored} = drawPipeline;
+            // The new reason replaces the waiting reason if nothing read it. A ready pipeline can
+            // draw, so it also replaces the failure of another pipeline.
+            if (
+              this._needsRedraw === PIPELINE_COMPILING ||
+              (!isErrored && this._needsRedraw === PIPELINE_INITIALIZATION_FAILED)
+            ) {
+              this._needsRedraw = false;
+            }
+            this.setNeedsRedraw(
+              isErrored ? PIPELINE_INITIALIZATION_FAILED : 'render pipeline ready'
+            );
+          }
+        });
         drawSuccess = false;
       } else {
         const drawValidationError = this.vertexArray.getDrawValidationError();
@@ -916,6 +953,12 @@ export class GPUVectorModel extends Resource {
     } else if (pipelineErrored) {
       this._needsRedraw = PIPELINE_INITIALIZATION_FAILED;
       this._drawBlockedReason = PIPELINE_INITIALIZATION_FAILED;
+    } else if (pipelineVariant?.isErrored) {
+      // The compilation reported the failure. A redraw cannot repair the variant.
+      this._lastDrawTimestamp = this.device.timestamp;
+      this._needsRedraw = false;
+    } else if (compilation) {
+      this._needsRedraw = PIPELINE_COMPILING;
     } else if (this._drawBlockedReason) {
       this._needsRedraw = this._drawBlockedReason;
     } else {

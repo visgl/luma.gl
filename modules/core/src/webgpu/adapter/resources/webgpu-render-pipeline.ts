@@ -49,12 +49,17 @@ export class WebGPURenderPipeline extends RenderPipeline {
   readonly device: WebGPUDevice;
   /** The native pipeline. The first read compiles it if `_compileOnUse` is set. */
   get handle(): GPURenderPipeline {
-    this._compileIfDeferred();
+    // A caller that needs the handle now cannot wait for a compilation in the background.
+    if (this._isCompileDeferred || (this._compilation && !this._handle)) {
+      this._compile();
+    }
     return this._handle!;
   }
   private _handle: GPURenderPipeline | null = null;
   /** Whether the first use of this pipeline, or the first read of its status, must compile it. */
   private _isCompileDeferred = false;
+  /** Settles when the compilation in the background ends */
+  private _compilation: Promise<void> | null = null;
   /** Settles when the validation of the synchronous compilation ends */
   private _validation: Promise<void> | null = null;
   readonly descriptor: GPURenderPipelineDescriptor | null;
@@ -71,7 +76,13 @@ export class WebGPURenderPipeline extends RenderPipeline {
   }
 
   override get linkStatus() {
-    this._compileIfDeferred();
+    if (this._isCompileDeferred) {
+      if (this.device.props._asyncRenderPipelines) {
+        this._compileAsync();
+      } else {
+        this._compile();
+      }
+    }
     return this._linkStatus;
   }
   override set linkStatus(status) {
@@ -123,25 +134,13 @@ export class WebGPURenderPipeline extends RenderPipeline {
     // WebGPURenderPipeline has no destroy method.
     this._handle = null;
     this._isCompileDeferred = false;
+    this._compilation = null;
   }
 
   override async _waitForCompilation(): Promise<void> {
-    if (this._isCompileDeferred) {
-      // The asynchronous call reports an invalid pipeline also when the device does not `debug`.
-      try {
-        const handle = await this.device.handle.createRenderPipelineAsync(this.descriptor!);
-        // `destroy()` or a synchronous use can come before the result.
-        if (this._isCompileDeferred) {
-          this._isCompileDeferred = false;
-          this._handle = handle;
-          this._handle.label = this.props.id;
-          this.linkStatus = 'success';
-        }
-      } catch (error) {
-        this._isCompileDeferred = false;
-        await this._reportAsyncCompileError(error as Error);
-      }
-    }
+    this._compileAsync();
+    await this._compilation;
+    // A synchronous use can replace the compilation in the background.
     await this._validation;
     if (this.destroyed || this._linkStatus === 'error') {
       throw new Error(`${this} creation failed`);
@@ -150,6 +149,7 @@ export class WebGPURenderPipeline extends RenderPipeline {
 
   /** The pipeline is invalid also if a synchronous use without `debug` did not report an error. */
   private async _reportAsyncCompileError(error: Error): Promise<void> {
+    this._compilation = null;
     // Without a synchronous use, set the status now: a draw can come before the next microtask.
     if (this._validation) await this._validation;
     if (!this.destroyed && this._linkStatus !== 'error') {
@@ -157,20 +157,34 @@ export class WebGPURenderPipeline extends RenderPipeline {
     }
   }
 
-  private _reportCompileError(error: {message: string}): void {
-    this.linkStatus = 'error';
-    this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
-    this.device.debug();
-  }
-
-  private _compileIfDeferred(): void {
+  override _compileAsync(): Promise<void> | null {
     if (this._isCompileDeferred) {
       this._isCompileDeferred = false;
-      this._compile();
+      this._compilation = this.device.handle.createRenderPipelineAsync(this.descriptor!).then(
+        handle => {
+          // `destroy()` or a synchronous use can come before the result.
+          if (this._endCompilation()) {
+            this._handle = handle;
+            this._handle.label = this.props.id;
+            this.linkStatus = 'success';
+            this.device.props._onRenderPipelineReady?.(this);
+          }
+        },
+        (error: Error) => this._reportAsyncCompileError(error)
+      );
     }
+    // Draws do not wait after a synchronous use made the native pipeline.
+    return this._handle ? null : this._compilation;
+  }
+
+  /** Returns whether this pipeline still needs the result of the compilation in the background. */
+  private _endCompilation(): boolean {
+    this._compilation = null;
+    return !this._handle && !this.destroyed;
   }
 
   private _compile(): void {
+    this._isCompileDeferred = false;
     this.device.pushErrorScope('validation');
     this._handle = this.device.handle.createRenderPipeline(this.descriptor!);
     this._handle.label = this.props.id;
@@ -182,6 +196,12 @@ export class WebGPURenderPipeline extends RenderPipeline {
         this.linkStatus = 'success';
       }
     });
+  }
+
+  private _reportCompileError(error: {message: string}): void {
+    this.linkStatus = 'error';
+    this.device.reportError(new Error(`${this} creation failed:\n"${error.message}"`), this)();
+    this.device.debug();
   }
 
   /** @deprecated Set bindings on RenderPass instead. Will be removed in the next major release. */
