@@ -182,6 +182,8 @@ export {
   /** @deprecated Import from @luma.gl/shaders/modules. */
   dggs,
   /** @deprecated Import from @luma.gl/shaders/modules. */
+  debugText,
+  /** @deprecated Import from @luma.gl/shaders/modules. */
   colors,
   /** @deprecated Import from @luma.gl/shaders/modules. */
   floatColors,

@@ -1,6 +1,6 @@
 # Third-party notices: @luma.gl/shaders
 
-Shader composition by vis.gl contributors; historical Khronos PBR shaders, three.js half-float conversion, and Uber geospatial shader contributions.
+Shader composition by vis.gl contributors; historical Khronos PBR shaders, three.js half-float conversion, NVIDIA MathLib debug-text font, and Uber geospatial shader contributions.
 
 The [repository license](./LICENSE) retains historical project notices.
 See [Attribution](https://luma.gl/docs/references-and-credits) for people, research, standards, and assets.
@@ -29,3 +29,15 @@ Revision: historical import revision unknown unless explicitly identified below.
 Adaptation: src/modules/math/fp16/fp16-utils.ts adapts half-float conversion to TypeScript and math.gl clamp.
 
 Full terms: [three](./licenses/three.txt).
+
+## NVIDIA MathLib
+
+Copyright (c) 2021, NVIDIA CORPORATION. All rights reserved.
+
+Source: [NVIDIA MathLib](https://github.com/NVIDIA-RTX/MathLib), `ml.hlsli`, namespace `Text`.
+
+Revision: commit `f8a21ea270`.
+
+Adaptation: src/modules/debug/debug-text/debug-text.ts uses the 5x6 glyph bitmaps and the pen state with a foreground and a background. The WGSL and GLSL code is new: left-to-right layout, one glyph lookup per pixel, and new number formats.
+
+Full terms: [mathlib](./licenses/mathlib.txt).
