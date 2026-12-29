@@ -236,6 +236,8 @@ export {
   /** @deprecated Import from @luma.gl/shaders/modules. */
   heightFogFunctions,
   /** @deprecated Import from @luma.gl/shaders/modules. */
+  toneMappingFunctions,
+  /** @deprecated Import from @luma.gl/shaders/modules. */
   patternFill,
   /** @deprecated Import from @luma.gl/shaders/modules. */
   patternFillFunctions,

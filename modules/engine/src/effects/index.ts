@@ -28,10 +28,12 @@ export {persistenceEffect} from './passes/postprocessing/image-adjust-filters/pe
 export type {SepiaProps, SepiaUniforms} from './passes/postprocessing/image-adjust-filters/sepia';
 export {sepia} from './passes/postprocessing/image-adjust-filters/sepia';
 export type {
+  ToneMappingCurve,
   ToneMappingProps,
   ToneMappingUniforms
 } from './passes/postprocessing/image-adjust-filters/tone-mapping';
 export {
+  TONE_MAPPING_CURVE,
   toneMapping,
   toneMappingEffect
 } from './passes/postprocessing/image-adjust-filters/tone-mapping';

@@ -2,9 +2,10 @@ import {PostprocessingExample} from '@site/src/examples';
 
 # Tone Mapping
 
-Convert scene-linear high-dynamic-range lighting into display-ready color with an ACES-style
-filmic response. `toneMapping` compresses bright highlights, preserves source alpha, and exposes
-explicit controls for scene exposure and supported display luminance.
+Convert scene-linear high-dynamic-range lighting into display-ready color. `toneMapping` offers
+three curves: an ACES-style filmic response (the default), AgX, and Khronos PBR Neutral. It
+compresses bright highlights, preserves source alpha, and exposes explicit controls for scene
+exposure and supported display luminance.
 
 <PostprocessingExample embedded showStats={false} effect="toneMapping" />
 
@@ -12,7 +13,7 @@ explicit controls for scene exposure and supported display luminance.
 
 | Property | Value |
 | --- | --- |
-| Export | `toneMapping` |
+| Export | `toneMapping`, `TONE_MAPPING_CURVE` |
 | Backends | WebGPU and WebGL2 |
 | Render passes | One fullscreen color-filter pass |
 | Recommended input | Scene-linear floating-point color, such as `rgba16float` |
@@ -21,7 +22,7 @@ explicit controls for scene exposure and supported display luminance.
 
 ```typescript
 import {EffectRenderer} from '@luma.gl/engine/api';
-import {hdrBloom, toneMappingEffect} from '@luma.gl/engine/effects';
+import {hdrBloom, TONE_MAPPING_CURVE, toneMappingEffect} from '@luma.gl/engine/effects';
 
 const renderer = new EffectRenderer(device, {
   colorFormat: 'rgba16float',
@@ -31,7 +32,7 @@ const renderer = new EffectRenderer(device, {
 renderer.render({
   target: null,
   sourceTexture: hdrSceneTexture,
-  uniforms: {toneMapping: {exposure: 1.2, maximumLuminance: 1}}
+  uniforms: {toneMapping: {exposure: 1.2, curve: TONE_MAPPING_CURVE.AGX}}
 });
 ```
 
@@ -40,10 +41,26 @@ renderer.render({
 | Parameter | Default | Range | Description |
 | --- | --- | --- | --- |
 | `exposure` | `1` | `0` to `10` | Linear multiplier applied to scene color before the filmic response curve. |
-| `maximumLuminance` | `1` | `1` to `4` | Maximum output luminance; values above one preserve additional highlight range on compatible HDR displays. |
+| `maximumLuminance` | `1` | `1` to `4` | ACES only. Maximum output luminance; values above one preserve additional highlight range on compatible HDR displays. |
+| `curve` | `TONE_MAPPING_CURVE.ACES` | `ACES` (0), `AGX` (1), `KHRONOS_PBR_NEUTRAL` (2) | Tone-mapping curve. |
 
-The implementation smoothly introduces extended highlight output as scene luminance rises. Source
-alpha is passed through unchanged.
+## Curves
+
+- **ACES** (default): the Narkowicz fit of the ACES filmic curve. Bright saturated colors shift
+  in hue (for example, bright blue goes toward purple and bright orange goes toward yellow).
+- **AgX**: the Blender AgX base curve, as in Filament and three.js. It desaturates highlights
+  toward white with less hue shift, and it keeps more highlight detail.
+- **Khronos PBR Neutral**: keeps base colors almost unchanged up to about 0.8 and compresses only
+  the highlights. Use it when material and product colors must stay true, as in glTF viewers.
+  `pbrMaterial` scene color management uses the same function, from the
+  [`toneMappingFunctions`](../../../shaders/modules/tone-mapping-functions.md) shader module.
+
+Sources: AgX is adapted from three.js (MIT), which is based on Filament (Apache-2.0) and Blender
+AgX by Troy Sobotka. Khronos PBR Neutral is adapted from the KhronosGroup/ToneMapping reference
+(Apache-2.0).
+
+For ACES, the implementation smoothly introduces extended highlight output as scene luminance
+rises. Source alpha is passed through unchanged.
 
 ## Composition and Cost
 

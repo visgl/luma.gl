@@ -247,7 +247,8 @@
             "label": "Color and Depth",
             "items": [
               "packages/shaders/modules/float-colors",
-              "packages/shaders/modules/depth-interval"
+              "packages/shaders/modules/depth-interval",
+              "packages/shaders/modules/tone-mapping-functions"
             ],
             "link": {
               "type": "doc",
