@@ -161,7 +161,12 @@ levels with `mipLevels` and initialize each with `texture.writeData(data, {mipLe
 Allocating levels alone leaves the smaller images empty.
 
 On WebGPU, automatic mipmap generation is provided by `DynamicTexture`.
-For non-3D textures luma.gl uses a render path, and for 3D textures it uses a compute path.
+For 3D textures luma.gl uses a compute path. A 2D texture uses a faster compute path when its
+width and height are powers of two, it has `Texture.STORAGE` usage, and its format is filterable
+and supports storage. One dispatch writes up to four levels. Other textures (sizes that are not
+powers of two, sRGB, `bgra8unorm`, arrays and cube maps) use a render path.
+`DynamicTexture` adds only `Texture.RENDER` usage for 2D mipmaps. Add `Texture.STORAGE` to its
+`usage` prop to select the compute path.
 If the texture format does not support the required capabilities, mipmap generation throws when it is requested.
 
 The sampler's `mipmapFilter` chooses how to combine levels.

@@ -68,7 +68,10 @@ import {
   getShaderLayoutFromWGSL,
   type ScanWGSLInterfaceOptions
 } from '../wgsl/get-shader-layout-wgsl';
-import {generateMipmapsWebGPU} from './helpers/generate-mipmaps-webgpu';
+import {
+  destroyMipmapResourcesWebGPU,
+  generateMipmapsWebGPU
+} from './helpers/generate-mipmaps-webgpu';
 import {getBindGroup} from './helpers/get-bind-group';
 import {
   getCpuHotspotProfiler as getWebGPUCpuHotspotProfiler,
@@ -195,6 +198,7 @@ export class WebGPUDevice extends Device {
     this.isDestroyed = true;
     this._isLost = true;
     this.commandEncoder?.destroy();
+    destroyMipmapResourcesWebGPU(this);
     this._defaultSampler?.destroy();
     this._defaultSampler = null;
     // Unconfigures the canvas and releases its attachments, which an attached GPUDevice would keep alive

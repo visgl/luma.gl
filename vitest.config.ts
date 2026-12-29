@@ -153,6 +153,7 @@ const browserBenchmarkTestPatterns = [
   'modules/engine/test/splats/training/capture-benchmark.spec.ts',
   'modules/deck-gpu-layers/test/gpu-projected-point-performance.spec.ts',
   'modules/engine/test/lighting/ambient-occlusion-benchmark.spec.ts',
+  'modules/core/test/webgpu/adapter/helpers/generate-mipmaps-benchmark.spec.ts',
   'modules/engine/test/effects/screen-space-effects-benchmark.spec.ts',
   'modules/graph/test/arrow/h3-boundary-resident-benchmark.spec.ts',
   'modules/graph/test/arrow/arrow-gpu-external-benchmark.spec.ts',

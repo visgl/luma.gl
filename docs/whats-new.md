@@ -11,6 +11,11 @@
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.
   [Framebuffer.getViewport()](./packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
 
+- WebGPU mipmap generation writes up to four levels in each compute dispatch for 2D textures
+  with power-of-two sizes, `Texture.STORAGE` usage and a filterable storage format. Other textures
+  keep the render path, which now reuses its pipelines and submits once for each texture.
+  See [Mipmaps](/docs/api-guide/gpu/gpu-textures#filter-and-mip-level-settings).
+
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.
