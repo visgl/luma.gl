@@ -227,6 +227,10 @@ it('advanced effects expose composable pipeline shapes', () => {
     'HDR auto exposure keeps its adapted state on the GPU between frames'
   ).toBe('history');
   expect(
+    adaptiveExposure.renderTargets?.hdrExposureHistory.format,
+    'HDR auto exposure keeps full float precision so adaptation reaches its target'
+  ).toBe('r32float');
+  expect(
     adaptiveExposure.renderTargets?.hdrExposureHistory.initialize?.clearColor,
     'HDR auto exposure preserves its neutral default history seed'
   ).toEqual([1, 1, 1, 1]);

@@ -15,7 +15,7 @@ persistent exposure history, and independent brightening and darkening response 
 | Export | `hdrAutoExposure` |
 | Backend | WebGPU |
 | Render passes | Seven: extraction, four reductions, adaptation, and application |
-| Persistent state | One GPU-owned exposure-history texture |
+| Persistent state | One GPU-owned 1x1 `r32float` exposure-history texture |
 | Recommended input | Linear `rgba16float` scene color |
 
 ## Usage
@@ -78,6 +78,11 @@ renderer.render({
 The pipeline can also expose a false-color luminance visualization through the application-stage
 debug uniform. Reset renderer history when a resize, camera cut, or scene replacement should
 discard the previous adaptation state.
+
+The exposure history is a 1x1 `r32float` texture. Each frame moves the exposure only a small part
+of the way to the target, so a half-float history stopped up to 2% short of the target. The
+passes read the history with `textureLoad`, so it does not need the `float32-filterable` feature.
+Other passes that read this texture must also use `textureLoad` or an unfilterable-float binding.
 
 ## Related Effects
 

@@ -118,7 +118,6 @@ struct HDRAutoExposureAdaptUniforms {
 
 @group(0) @binding(auto) var<uniform> hdrAutoExposureAdapt: HDRAutoExposureAdaptUniforms;
 @group(0) @binding(auto) var historyTexture: texture_2d<f32>;
-@group(0) @binding(auto) var historyTextureSampler: sampler;
 
 fn hdrAutoExposureAdapt_sampleColor(
   sourceTexture: texture_2d<f32>,
@@ -154,7 +153,7 @@ fn hdrAutoExposureAdapt_sampleColor(
     maximumExposure
   );
   let previousExposure = clamp(
-    textureSampleLevel(historyTexture, historyTextureSampler, vec2f(0.5), 0).r,
+    textureLoad(historyTexture, vec2i(0), 0).r,
     minimumExposure,
     maximumExposure
   );
@@ -171,7 +170,7 @@ fn hdrAutoExposureAdapt_sampleColor(
   );
   return vec4f(exposure, averageLuminance, targetExposure, 1.0);
 }`,
-  bindingLayout: [{name: 'historyTexture', group: 0}],
+  bindingLayout: [{name: 'historyTexture', group: 0, sampleType: 'unfilterable-float'}],
   props: {} as Partial<HDRAutoExposureAdaptUniforms> & HDRAutoExposureAdaptBindings,
   uniforms: {} as HDRAutoExposureAdaptUniforms,
   bindings: {} as HDRAutoExposureAdaptBindings,
@@ -211,7 +210,6 @@ struct HDRAutoExposureApplyUniforms {
 
 @group(0) @binding(auto) var<uniform> hdrAutoExposureApply: HDRAutoExposureApplyUniforms;
 @group(0) @binding(auto) var exposureTexture: texture_2d<f32>;
-@group(0) @binding(auto) var exposureTextureSampler: sampler;
 
 fn hdrAutoExposureApply_sampleColor(
   sourceTexture: texture_2d<f32>,
@@ -220,7 +218,7 @@ fn hdrAutoExposureApply_sampleColor(
   texCoord: vec2f
 ) -> vec4f {
   let source = textureSampleLevel(sourceTexture, sourceTextureSampler, texCoord, 0);
-  let exposureState = textureSampleLevel(exposureTexture, exposureTextureSampler, vec2f(0.5), 0);
+  let exposure = textureLoad(exposureTexture, vec2i(0), 0).r;
   if (hdrAutoExposureApply.debugMode > 0.5) {
     let sceneLuminance = max(dot(source.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0001);
     let normalizedLuminance = clamp((log2(sceneLuminance) + 5.0) / 10.0, 0.0, 1.0);
@@ -239,9 +237,9 @@ fn hdrAutoExposureApply_sampleColor(
     return source;
   }
 
-  return vec4f(source.rgb * exposureState.r, source.a);
+  return vec4f(source.rgb * exposure, source.a);
 }`,
-  bindingLayout: [{name: 'exposureTexture', group: 0}],
+  bindingLayout: [{name: 'exposureTexture', group: 0, sampleType: 'unfilterable-float'}],
   props: {} as Partial<HDRAutoExposureApplyUniforms> & HDRAutoExposureApplyBindings,
   uniforms: {} as HDRAutoExposureApplyUniforms,
   bindings: {} as HDRAutoExposureApplyBindings,
@@ -308,9 +306,13 @@ export const hdrAutoExposure = {
       scale: [1, 1],
       format: 'rgba16float'
     },
+    // A half float stops adaptation up to 2% short of the target: one frame moves only a few
+    // percent of the gap, which is less than one half-float step near the target.
+    // r32float is renderable on all WebGPU devices. The passes read it with textureLoad, so it
+    // does not need the float32-filterable feature.
     hdrExposureHistory: {
       scale: [1, 1],
-      format: 'rgba16float',
+      format: 'r32float',
       lifetime: 'history',
       initialize: {clearColor: [1, 1, 1, 1]}
     }
