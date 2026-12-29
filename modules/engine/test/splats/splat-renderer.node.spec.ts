@@ -6,6 +6,7 @@ import {expect, it} from 'vitest';
 import {Buffer} from '@luma.gl/core/api';
 import {GPUData} from '@luma.gl/graph/api';
 import {
+  getCovarianceEllipseAxes,
   getSortedSplatIndicesByDepth,
   makeGPUSplatData,
   packSplatDepthKey,
@@ -257,6 +258,40 @@ it('splat covariance handles rotation, perspective, kernel inflation and degener
     true
   );
   void 0;
+});
+
+it('splat covariance axes keep the major axis of near-diagonal covariances', () => {
+  // (covariance00 + covariance11) / 2 + (covariance00 - covariance11) / 2 rounds away from
+  // covariance00 here, so the largest eigenvalue minus covariance00 is rounding noise.
+  const roundingCase = getCovarianceEllipseAxes(6.065290771386333, 0, 2.9882870320825354);
+  expect(Math.abs(roundingCase.axis0[0]), 'keeps the major axis on screen X').toBeCloseTo(
+    Math.sqrt(6.065290771386333),
+    12
+  );
+  expect(Math.abs(roundingCase.axis0[1]), 'keeps the major axis off screen Y').toBeLessThan(1e-12);
+
+  let maximumRelativeError = 0;
+  for (let caseIndex = 0; caseIndex < 2000; caseIndex++) {
+    const covariance00 = 1 + ((caseIndex * 7919) % 1000) / 10;
+    const covariance11 = covariance00 * (0.05 + (((caseIndex * 104729) % 997) / 997) * 0.9);
+    const covariance01 = (((caseIndex % 7) - 3) * covariance00 * 1e-15) / 3;
+    for (const [diagonal00, diagonal11] of [
+      [covariance00, covariance11],
+      [covariance11, covariance00]
+    ]) {
+      const {axis0, axis1} = getCovarianceEllipseAxes(diagonal00, covariance01, diagonal11);
+      const reconstructed00 = axis0[0] ** 2 + axis1[0] ** 2;
+      const reconstructed01 = axis0[0] * axis0[1] + axis1[0] * axis1[1];
+      const reconstructed11 = axis0[1] ** 2 + axis1[1] ** 2;
+      maximumRelativeError = Math.max(
+        maximumRelativeError,
+        Math.abs(reconstructed00 - diagonal00) / diagonal00,
+        Math.abs(reconstructed01 - covariance01) / diagonal00,
+        Math.abs(reconstructed11 - diagonal11) / diagonal11
+      );
+    }
+  }
+  expect(maximumRelativeError, 'reconstructs near-diagonal covariances').toBeLessThan(1e-9);
 });
 
 it('splat depth helpers retain stable back-to-front ordering', () => {

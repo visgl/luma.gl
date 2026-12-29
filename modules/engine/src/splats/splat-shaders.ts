@@ -169,10 +169,13 @@ fn projectSplatVertex(
   let discriminant = sqrt(max(halfDifference * halfDifference + covariance01 * covariance01, 0.0));
   let firstEigenvalue = max(halfTrace + discriminant, 0.0);
   let secondEigenvalue = max(halfTrace - discriminant, 0.0);
-  var firstDirection = vec2<f32>(covariance01, firstEigenvalue - covariance00);
-  if (length(firstDirection) <= 0.000001) {
-    firstDirection = vec2<f32>(firstEigenvalue - covariance11, covariance01);
-  }
+  // Use the eigenvector form without cancellation: subtracting nearly equal terms leaves rounding
+  // noise that can turn the major axis of a near-diagonal covariance by 90 degrees.
+  var firstDirection = select(
+    vec2<f32>(covariance01, discriminant - halfDifference),
+    vec2<f32>(discriminant + halfDifference, covariance01),
+    halfDifference >= 0.0
+  );
   if (length(firstDirection) <= 0.000001) {
     firstDirection = vec2<f32>(1.0, 0.0);
   }
@@ -432,10 +435,11 @@ void main() {
   float discriminant = sqrt(max(halfDifference * halfDifference + covariance01 * covariance01, 0.0));
   float firstEigenvalue = max(halfTrace + discriminant, 0.0);
   float secondEigenvalue = max(halfTrace - discriminant, 0.0);
-  vec2 firstDirection = vec2(covariance01, firstEigenvalue - covariance00);
-  if (length(firstDirection) <= 0.000001) {
-    firstDirection = vec2(firstEigenvalue - covariance11, covariance01);
-  }
+  // Use the eigenvector form without cancellation: subtracting nearly equal terms leaves rounding
+  // noise that can turn the major axis of a near-diagonal covariance by 90 degrees.
+  vec2 firstDirection = halfDifference >= 0.0
+    ? vec2(discriminant + halfDifference, covariance01)
+    : vec2(covariance01, discriminant - halfDifference);
   if (length(firstDirection) <= 0.000001) {
     firstDirection = vec2(1.0, 0.0);
   }

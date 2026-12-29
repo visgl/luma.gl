@@ -175,12 +175,10 @@ export function getCovarianceEllipseAxes(
   );
   const firstEigenvalue = Math.max(halfTrace + discriminant, 0);
   const secondEigenvalue = Math.max(halfTrace - discriminant, 0);
-  let eigenvectorX = covariance01;
-  let eigenvectorY = firstEigenvalue - covariance00;
-  if (Math.hypot(eigenvectorX, eigenvectorY) <= Number.EPSILON) {
-    eigenvectorX = firstEigenvalue - covariance11;
-    eigenvectorY = covariance01;
-  }
+  // Use the eigenvector form without cancellation: subtracting nearly equal terms leaves rounding
+  // noise that can turn the major axis of a near-diagonal covariance by 90 degrees.
+  let eigenvectorX = halfDifference >= 0 ? discriminant + halfDifference : covariance01;
+  let eigenvectorY = halfDifference >= 0 ? covariance01 : discriminant - halfDifference;
   let eigenvectorLength = Math.hypot(eigenvectorX, eigenvectorY);
   if (!Number.isFinite(eigenvectorLength) || eigenvectorLength <= Number.EPSILON) {
     eigenvectorX = 1;

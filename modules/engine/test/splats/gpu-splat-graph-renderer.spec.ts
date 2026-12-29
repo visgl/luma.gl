@@ -441,6 +441,60 @@ it('evaluates all fourth-band terms against an independent off-axis reference', 
   }
 });
 
+it('GPUSplatGraphRenderer keeps the major axis of a near-diagonal screen covariance', async () => {
+  const device = await getWebGPUTestDevice();
+  expect(device).toBeTruthy();
+  if (!device || isSoftwareBackedGraphDevice(device)) return;
+  // Axis-aligned Gaussians with a wider X axis under the identity camera. Float32 rounding of the
+  // largest eigenvalue must not turn the major axis onto screen Y.
+  const scales: [number, number, number][] = [
+    [0.12, 0.05, 0.05],
+    [0.118, 0.05, 0.05],
+    [0.12, 0.035, 0.035],
+    [0.085, 0.03, 0.03]
+  ];
+  const failures: string[] = [];
+  for (const scale of scales) {
+    const batch = makeGPUSplatData(device, {
+      positions: new Float32Array([0, 0, 0]),
+      scales: new Float32Array(scale),
+      rotations: new Float32Array([1, 0, 0, 0]),
+      colors: new Uint8Array([255, 255, 255, 255]),
+      opacities: new Float32Array([1])
+    });
+    const renderer = new GPUSplatGraphRenderer(device, {
+      data: batch,
+      viewportSize: [128, 128],
+      kernel2DSize: 0
+    });
+    try {
+      renderer.encode(device.commandEncoder);
+      device.submit();
+      const bytes = await renderer.projectedRecordBuffer!.readAsync();
+      const [, , , , axis0X, axis0Y, axis1X, axis1Y] = new Float32Array(
+        bytes.buffer,
+        bytes.byteOffset,
+        12
+      );
+      const axisRatio = Math.hypot(axis0X, axis0Y) / Math.hypot(axis1X, axis1Y);
+      // The negated forms also reject NaN and zero-length axes.
+      if (
+        !(Math.hypot(axis0X, axis0Y) > 0) ||
+        !(Math.abs(axis0Y) <= Math.abs(axis0X) * 1e-3) ||
+        !(Math.abs(axisRatio / (scale[0] / scale[1]) - 1) <= 1e-3)
+      ) {
+        failures.push(
+          `scale ${scale.join(',')}: axis0 (${axis0X}, ${axis0Y}), axis1 (${axis1X}, ${axis1Y})`
+        );
+      }
+    } finally {
+      renderer.destroy();
+      batch.destroy();
+    }
+  }
+  expect(failures, 'projected axes match the axis-aligned Gaussians').toEqual([]);
+});
+
 it('GPUSplatGraphRenderer evaluates higher-order spherical harmonics on real WebGPU buffers', async () => {
   const devices = await getTestDevices(['webgpu']);
   expect(Boolean(devices.length > 0), 'a browser WebGPU adapter is available').toBe(true);
