@@ -20,11 +20,8 @@ const GPU_TIME_AND_MEMORY_STAT_ORDER = [
   'External Texture Memory',
   'Swap Chain Texture'
 ] as const;
-const ORDERED_STATS_CACHE = new WeakMap<
-  Stats,
-  {orderedStatNames: readonly string[]; statCount: number}
->();
-const ORDERED_STAT_NAME_SET_CACHE = new WeakMap<readonly string[], Set<string>>();
+/** The name order that each stats object has now. */
+const CURRENT_STAT_ORDERS = new WeakMap<Stats, readonly string[]>();
 
 /**
  * Helper class managing a collection of probe.gl stats objects
@@ -53,49 +50,25 @@ export class StatsManager {
 /** Global stats for all luma.gl devices */
 export const lumaStats: StatsManager = new StatsManager();
 
-function initializeStats(stats: Stats, orderedStatNames: readonly string[]): void {
-  const statsMap = stats.stats;
-  let addedOrderedStat = false;
-  for (const statName of orderedStatNames) {
-    if (!statsMap[statName]) {
-      stats.get(statName);
-      addedOrderedStat = true;
-    }
-  }
-
-  const statCount = Object.keys(statsMap).length;
-  const cachedStats = ORDERED_STATS_CACHE.get(stats);
-  if (
-    !addedOrderedStat &&
-    cachedStats?.orderedStatNames === orderedStatNames &&
-    cachedStats.statCount === statCount
-  ) {
+/**
+ * Creates the stats of `orderedStatNames` and moves them to the front of `stats`, in that order.
+ * This is needed again only after another order: stats are never removed, and new names go to the
+ * end. WebGL and WebGPU devices share the stats, but not the order.
+ */
+export function initializeStats(stats: Stats, orderedStatNames: readonly string[]): void {
+  if (CURRENT_STAT_ORDERS.get(stats) === orderedStatNames) {
     return;
   }
+  CURRENT_STAT_ORDERS.set(stats, orderedStatNames);
 
+  const statsMap = stats.stats;
   const reorderedStats: Record<string, Stat> = {};
-  let orderedStatNamesSet = ORDERED_STAT_NAME_SET_CACHE.get(orderedStatNames);
-  if (!orderedStatNamesSet) {
-    orderedStatNamesSet = new Set(orderedStatNames);
-    ORDERED_STAT_NAME_SET_CACHE.set(orderedStatNames, orderedStatNamesSet);
-  }
-
   for (const statName of orderedStatNames) {
-    if (statsMap[statName]) {
-      reorderedStats[statName] = statsMap[statName];
-    }
+    reorderedStats[statName] = stats.get(statName);
   }
-
   for (const [statName, stat] of Object.entries(statsMap)) {
-    if (!orderedStatNamesSet.has(statName)) {
-      reorderedStats[statName] = stat;
-    }
-  }
-
-  for (const statName of Object.keys(statsMap)) {
+    reorderedStats[statName] = stat;
     delete statsMap[statName];
   }
-
   Object.assign(statsMap, reorderedStats);
-  ORDERED_STATS_CACHE.set(stats, {orderedStatNames, statCount});
 }

@@ -4,7 +4,7 @@
 
 import {Resource} from './resource';
 import type {Device} from '../device';
-import type {Stat, Stats} from 'probe.gl/stats';
+import {initializeStats} from '../../utils/stats-manager';
 import {uid} from '../../utils/uid';
 
 const CPU_HOTSPOT_PROFILER_MODULE = 'cpu-hotspot-profiler';
@@ -60,12 +60,6 @@ const WEBGL_RESOURCE_COUNT_STAT_ORDER = WEBGL_RESOURCE_COUNT_ORDER.flatMap(resou
   `${resourceType} Created`,
   `${resourceType} Active`
 ]);
-const ORDERED_STATS_CACHE = new WeakMap<
-  Stats,
-  {orderedStatNames: readonly string[]; statCount: number}
->();
-const ORDERED_STAT_NAME_SET_CACHE = new WeakMap<readonly string[], Set<string>>();
-
 type CpuHotspotProfiler = {
   enabled?: boolean;
   activeDefaultFramebufferAcquireDepth?: number;
@@ -312,53 +306,6 @@ function selectivelyMerge<Props>(props: Props, defaultProps: Required<Props>): R
     }
   }
   return mergedProps;
-}
-
-function initializeStats(stats: Stats, orderedStatNames: readonly string[]): void {
-  const statsMap = stats.stats;
-  let addedOrderedStat = false;
-  for (const statName of orderedStatNames) {
-    if (!statsMap[statName]) {
-      stats.get(statName);
-      addedOrderedStat = true;
-    }
-  }
-
-  const statCount = Object.keys(statsMap).length;
-  const cachedStats = ORDERED_STATS_CACHE.get(stats);
-  if (
-    !addedOrderedStat &&
-    cachedStats?.orderedStatNames === orderedStatNames &&
-    cachedStats.statCount === statCount
-  ) {
-    return;
-  }
-
-  const reorderedStats: Record<string, Stat> = {};
-  let orderedStatNamesSet = ORDERED_STAT_NAME_SET_CACHE.get(orderedStatNames);
-  if (!orderedStatNamesSet) {
-    orderedStatNamesSet = new Set(orderedStatNames);
-    ORDERED_STAT_NAME_SET_CACHE.set(orderedStatNames, orderedStatNamesSet);
-  }
-
-  for (const statName of orderedStatNames) {
-    if (statsMap[statName]) {
-      reorderedStats[statName] = statsMap[statName];
-    }
-  }
-
-  for (const [statName, stat] of Object.entries(statsMap)) {
-    if (!orderedStatNamesSet.has(statName)) {
-      reorderedStats[statName] = stat;
-    }
-  }
-
-  for (const statName of Object.keys(statsMap)) {
-    delete statsMap[statName];
-  }
-
-  Object.assign(statsMap, reorderedStats);
-  ORDERED_STATS_CACHE.set(stats, {orderedStatNames, statCount});
 }
 
 function getResourceCountStatOrder(device: Device): readonly string[] {

@@ -803,22 +803,22 @@ export class GPUVectorModel extends Resource {
 
     this._syncAttachmentFormats(renderPass);
 
-    try {
-      renderPass.pushDebugGroup(`${this}.predraw(${renderPass})`);
-      if (this.device.type === 'webgpu') {
-        // WebGPU uploads cannot be encoded once the render pass is already open.
-        // Keep the implicit draw() path working for existing callers by falling
-        // back to immediate writes here; callers that need upload ordering
-        // across multiple draws/viewports must call predraw(commandEncoder)
-        // before beginRenderPass().
-        this.updateShaderInputs();
-        this._syncDynamicBuffers();
-        this.pipeline = this._updatePipeline();
-      } else {
+    if (this.device.type === 'webgpu') {
+      // WebGPU uploads cannot be encoded once the render pass is already open.
+      // Keep the implicit draw() path working for existing callers by falling
+      // back to immediate writes here; callers that need upload ordering
+      // across multiple draws/viewports must call predraw(commandEncoder)
+      // before beginRenderPass(). These writes are not in the pass, so they need no debug group.
+      this.updateShaderInputs();
+      this._syncDynamicBuffers();
+      this.pipeline = this._updatePipeline();
+    } else {
+      try {
+        renderPass.pushDebugGroup(`${this}.predraw(${renderPass})`);
         this.predraw(this.device.commandEncoder);
+      } finally {
+        renderPass.popDebugGroup();
       }
-    } finally {
-      renderPass.popDebugGroup();
     }
 
     let drawSuccess: boolean;
@@ -837,10 +837,10 @@ export class GPUVectorModel extends Resource {
         ? {...this._getDrawParameters(), ...this._drawPipelineOverrides}
         : this._getDrawParameters();
       if (!pipelineErrored && this.device.type === 'webgpu' && this._drawPipelineOverrides) {
-        pipelineVariant = this.pipelineFactory.createRenderPipeline({
-          ...this.pipeline.props,
-          parameters: this._getPipelineParameters(drawParameters)
-        });
+        pipelineVariant = this.pipelineFactory._createRenderPipelineVariant(
+          this.pipeline,
+          this._getPipelineParameters(drawParameters)
+        );
       }
       const drawPipeline = pipelineVariant ?? this.pipeline;
 

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import {expect, it} from 'vitest';
-import {getWebGLTestDevice} from '@luma.gl/core/test-utils';
+import {getWebGLTestDevice, NullDevice} from '@luma.gl/core/test-utils';
 
 import {ShaderFactory} from '@luma.gl/core/api';
 
@@ -63,6 +63,20 @@ it('ShaderFactory#createShader', async () => {
   factory.release(shader3);
 
   void 0;
+});
+
+it('ShaderFactory keeps equal sources of different stages apart', async () => {
+  const device = new NullDevice({});
+  const factory = new ShaderFactory(device);
+  const vertexShader = factory.createShader({stage: 'vertex', source: vs1});
+  const fragmentShader = factory.createShader({stage: 'fragment', source: vs1});
+  expect(fragmentShader).not.toBe(vertexShader);
+
+  factory.release(fragmentShader);
+  // The reference of the vertex shader is not affected.
+  factory.release(vertexShader);
+  expect(() => factory.release(vertexShader)).toThrow('released too many times');
+  device.destroy();
 });
 
 it('ShaderFactory#release', async () => {
