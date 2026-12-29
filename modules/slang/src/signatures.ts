@@ -10,10 +10,13 @@ export function getSlangTypeSignature(type: SlangType): string {
       ? `${type.name}<${getSlangTypeSignature(type.element)}>`
       : type.name;
 }
+/** Resolve parameter direction from Slang modifiers. */
 export function getSlangParameterDirection(parameter: ShaderFunction['parameters'][number]) {
-  return parameter.modifiers.includes('inout')
-    ? 'inout'
-    : parameter.modifiers.includes('out')
-      ? 'out'
-      : 'in';
+  if (parameter.modifiers.includes('inout')) {
+    return 'inout';
+  }
+  if (parameter.modifiers.includes('out')) {
+    return 'out';
+  }
+  return 'in';
 }
