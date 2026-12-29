@@ -24,6 +24,7 @@ import type {WebGPUSampler} from '../resources/webgpu-sampler';
 import type {WebGPUTexture} from '../resources/webgpu-texture';
 import type {WebGPUTextureView} from '../resources/webgpu-texture-view';
 import type {WebGPUExternalTexture} from '../resources/webgpu-external-texture';
+import {getCachedBindGroup} from './bind-group-cache';
 
 type AnyShaderLayout = ShaderLayout | ComputeShaderLayout;
 type BindGroupBindingSummary = {
@@ -49,7 +50,8 @@ export function makeBindGroupLayout(
 }
 
 /**
- * Create a WebGPU "bind group" from an array of luma.gl bindings
+ * Get a WebGPU "bind group" for an array of luma.gl bindings.
+ * Reuses the bind group made earlier for the same layout and the same native handles.
  */
 export function getBindGroup(
   device: WebGPUDevice,
@@ -63,17 +65,32 @@ export function getBindGroup(
   if (entries.length === 0) {
     return null;
   }
-  device.pushErrorScope('validation');
-  const bindGroup = device.handle.createBindGroup({
-    label,
-    layout: bindGroupLayout,
-    entries
-  });
-  device.popErrorScope((error: GPUError) => {
-    const summary = formatBindGroupCreationErrorSummary(shaderLayout, bindings, entries, group);
-    log.error(`bindGroup creation: ${summary}\nRaw WebGPU error: ${error.message}`, bindGroup)();
-  });
-  return bindGroup;
+  const createBindGroup = () => {
+    device.pushErrorScope('validation');
+    const bindGroup = device.handle.createBindGroup({
+      label,
+      layout: bindGroupLayout,
+      entries
+    });
+    device.popErrorScope((error: GPUError) => {
+      const summary = formatBindGroupCreationErrorSummary(shaderLayout, bindings, entries, group);
+      log.error(`bindGroup creation: ${summary}\nRaw WebGPU error: ${error.message}`, bindGroup)();
+    });
+    return bindGroup;
+  };
+  // An imported external texture expires at the end of the task.
+  return hasExternalTexture(bindings)
+    ? createBindGroup()
+    : getCachedBindGroup(bindGroupLayout, entries, createBindGroup);
+}
+
+function hasExternalTexture(bindings: Bindings): boolean {
+  for (const name in bindings) {
+    if (bindings[name] instanceof ExternalTexture) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function formatBindGroupCreationErrorSummary(

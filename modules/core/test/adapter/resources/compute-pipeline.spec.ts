@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {getWebGPUTestDevice, getWebGPUTestDevices} from '@luma.gl/core/test-utils';
 import {
   luma,
@@ -245,6 +245,47 @@ it('ComputePipeline bind-group cache only invalidates when binding identities ch
   computePipeline.destroy();
   shader.destroy();
   void 0;
+});
+
+it('ComputePass#setBindings reuses the bind group of the same resources', async () => {
+  const webgpuDevice = await getWebGPUTestDevice();
+  if (!webgpuDevice) {
+    return;
+  }
+
+  const shader = webgpuDevice.createShader({source});
+  const computePipeline = webgpuDevice.createComputePipeline({
+    shader,
+    shaderLayout: {bindings: [{name: 'data', type: 'storage', group: 2, location: 0}]}
+  });
+  const buffers = [2, 3].map(value =>
+    webgpuDevice.createBuffer({
+      data: new Int32Array([value]),
+      usage: Buffer.STORAGE | Buffer.COPY_SRC | Buffer.COPY_DST
+    })
+  );
+  const createBindGroup = vi.spyOn((webgpuDevice as WebGPUDevice).handle, 'createBindGroup');
+
+  for (let pass = 0; pass < 3; pass++) {
+    const computePass = webgpuDevice.beginComputePass({});
+    computePass.setPipeline(computePipeline);
+    for (const data of buffers) {
+      computePass.setBindings({data});
+      computePass.dispatch(1);
+    }
+    computePass.end();
+    webgpuDevice.submit();
+  }
+
+  const groupsWithData = createBindGroup.mock.calls.filter(([{entries}]) => [...entries].length);
+  expect(groupsWithData.length, 'one bind group for each buffer').toBe(2);
+  createBindGroup.mockRestore();
+  const results = await Promise.all(buffers.map(buffer => buffer.readAsync()));
+  expect(results.map(result => new Int32Array(result)[0])).toEqual([16, 24]);
+
+  buffers.forEach(buffer => buffer.destroy());
+  computePipeline.destroy();
+  shader.destroy();
 });
 
 it('ComputePipeline cache differentiates explicit shader layouts for identical WGSL source', async () => {
