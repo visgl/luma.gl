@@ -3,25 +3,27 @@
 
 import type {ShaderOperation} from './ir';
 
+/** Target-specific names for canonical shader intrinsics. */
+const INTRINSIC_NAMES: Record<string, {glsl: string; wgsl: string}> = {
+  mix: {glsl: 'mix', wgsl: 'mix'},
+  fract: {glsl: 'fract', wgsl: 'fract'},
+  'inverse-sqrt': {glsl: 'inversesqrt', wgsl: 'inverseSqrt'},
+  'derivative-x': {glsl: 'dFdx', wgsl: 'dpdx'},
+  'derivative-y': {glsl: 'dFdy', wgsl: 'dpdy'},
+  atan2: {glsl: 'atan', wgsl: 'atan2'}
+};
+
 /** Canonical operations retain no source-language spelling in target mappings. */
 export function emitIntrinsicName(
   operation: ShaderOperation | undefined,
   target: 'glsl' | 'wgsl'
 ): string | undefined {
-  switch (operation) {
-    case 'mix':
-      return 'mix';
-    case 'fract':
-      return 'fract';
-    case 'inverse-sqrt':
-      return target === 'wgsl' ? 'inverseSqrt' : 'inversesqrt';
-    case 'derivative-x':
-      return target === 'wgsl' ? 'dpdx' : 'dFdx';
-    case 'derivative-y':
-      return target === 'wgsl' ? 'dpdy' : 'dFdy';
-    case 'atan2':
-      return target === 'wgsl' ? 'atan2' : 'atan';
-    default:
-      return undefined;
+  if (operation === undefined || !Object.hasOwn(INTRINSIC_NAMES, operation)) {
+    return undefined;
   }
+  const names = INTRINSIC_NAMES[operation];
+  if (target === 'wgsl') {
+    return names.wgsl;
+  }
+  return names.glsl;
 }

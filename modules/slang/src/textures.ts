@@ -118,13 +118,17 @@ export function getGLSLTextureType(layout: SlangTextureLayout): string {
   return `${prefix}${layout.format ? 'image' : 'sampler'}${dimension}${layout.multisampled ? 'MS' : ''}${layout.sampleType === 'depth' ? 'Shadow' : ''}`;
 }
 
+/** Coordinate vector width for texture dimensions that differ from the 3-component default. */
+const TEXTURE_COORDINATE_WIDTHS: Record<string, number> = {
+  '1d': 1,
+  '2d': 2,
+  'cube-array': 4
+};
+
 /** Slang includes an array layer in the coordinate, unlike WGSL. */
 export function getTextureCoordinateWidth(layout: SlangTextureLayout): number {
-  return layout.dimension === '1d'
-    ? 1
-    : layout.dimension === '2d'
-      ? 2
-      : layout.dimension === 'cube-array'
-        ? 4
-        : 3;
+  if (Object.hasOwn(TEXTURE_COORDINATE_WIDTHS, layout.dimension)) {
+    return TEXTURE_COORDINATE_WIDTHS[layout.dimension];
+  }
+  return 3;
 }

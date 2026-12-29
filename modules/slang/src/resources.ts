@@ -41,13 +41,19 @@ export function lowerSlangResource(
   binding: {group: number; binding: number},
   textureAccess?: 'read' | 'write' | 'read_write'
 ): import('./ir').ShaderResource {
-  const storage = type.name.endsWith('StructuredBuffer') || isByteAddressBuffer(type);
-  const texture = isSlangTexture(type);
-  const sampler = type.name === 'SamplerState' || type.name === 'SamplerComparisonState';
-  return {
-    ...binding,
-    kind: storage ? 'storage' : texture ? 'texture' : sampler ? 'sampler' : 'uniform',
-    addressSpace: storage ? 'storage' : texture || sampler ? 'handle' : 'uniform',
-    access: textureAccess ?? (type.name.startsWith('RW') ? 'read_write' : 'read')
-  };
+  let defaultAccess: 'read' | 'read_write' = 'read';
+  if (type.name.startsWith('RW')) {
+    defaultAccess = 'read_write';
+  }
+  const access = textureAccess ?? defaultAccess;
+  if (type.name.endsWith('StructuredBuffer') || isByteAddressBuffer(type)) {
+    return {...binding, kind: 'storage', addressSpace: 'storage', access};
+  }
+  if (isSlangTexture(type)) {
+    return {...binding, kind: 'texture', addressSpace: 'handle', access};
+  }
+  if (type.name === 'SamplerState' || type.name === 'SamplerComparisonState') {
+    return {...binding, kind: 'sampler', addressSpace: 'handle', access};
+  }
+  return {...binding, kind: 'uniform', addressSpace: 'uniform', access};
 }
