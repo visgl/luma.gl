@@ -66,22 +66,33 @@ const modules = [fp64arithmetic];
 
 ## Apple/Metal WGSL arithmetic
 
-On Apple WebGPU adapters, shaders automatically selects an
-optimizer-independent implementation of the double-single arithmetic helpers.
-It decodes each `f32` limb into integer sign, exponent, and significand fields,
-performs the exact `twoSum` and `twoProd` transforms with integer operations,
-and rounds each result back to the existing `vec2f` representation. This avoids
-depending on floating-point expressions that Metal may reassociate or contract.
+On Apple WebGPU adapters, the shader assembler protects the double-single
+arithmetic helpers automatically. The path depends on the shader:
 
-The selection is a shader define, so it can also be forced on for another
-adapter, replaced with the hybrid path, or disabled on Apple:
+- **Render shaders** use the classic transforms with an integer barrier
+  (`LUMA_FP64_CODE_ELIMINATION_WORKAROUND`). The barrier reads the module
+  uniforms, which `Model` binds.
+- **Compute shaders** use integer-controlled arithmetic
+  (`LUMA_FP64_INTEGER_ARITHMETIC`), which does not need the uniforms.
+
+The integer barrier is much faster, but it depends on how the compiler handles
+integer operations between floating-point operations. The integer-controlled
+path does not depend on the optimizer. It decodes each `f32` limb into integer
+sign, exponent, and significand fields, performs the exact `twoSum` and `twoProd`
+transforms with integer operations, and rounds each result back to the existing
+`vec2f` representation. This avoids depending on floating-point expressions that
+Metal may reassociate or contract.
+
+The selection is a shader define, so the integer-controlled path can also be
+forced on for a render shader or another adapter, replaced with the hybrid path,
+or disabled on Apple:
 
 ```ts
 const computation = new Computation(device, {
   // ...
   modules: [fp64arithmetic],
   defines: {
-    LUMA_FP64_INTEGER_ARITHMETIC: false, // overrides the Apple default
+    LUMA_FP64_INTEGER_ARITHMETIC: false, // overrides the Apple compute default
     LUMA_FP64_HYBRID_ARITHMETIC: true
   }
 });

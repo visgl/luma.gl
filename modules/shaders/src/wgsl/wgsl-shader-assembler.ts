@@ -128,7 +128,11 @@ export class WGSLShaderAssembler extends ShaderAssembler {
     modules: ShaderModule[]
   ): Record<string, boolean | number> {
     return {
-      ...WGSLShaderAssembler.getPlatformPreprocessorDefines(props.platformInfo),
+      ...WGSLShaderAssembler.getPlatformPreprocessorDefines(
+        props.platformInfo,
+        modules,
+        Boolean(props.computeEntryPoint) || props.shaderStage === 'compute'
+      ),
       ...modules.reduce<Record<string, boolean | number>>((accumulator, module) => {
         Object.assign(accumulator, module.defines);
         return accumulator;
@@ -138,9 +142,20 @@ export class WGSLShaderAssembler extends ShaderAssembler {
   }
 
   private static getPlatformPreprocessorDefines(
-    platformInfo: AssembleShaderProps['platformInfo']
+    platformInfo: AssembleShaderProps['platformInfo'],
+    modules: ShaderModule[],
+    isCompute: boolean
   ): Record<string, boolean> {
     const limits = platformInfo.limits || {};
+    const isAppleWebGPU =
+      platformInfo.type === 'webgpu' && platformInfo.gpu.toLowerCase() === 'apple';
+    // The barrier reads the fp64arithmetic uniforms. A Model binds them. A compute pass with an
+    // explicit layout can omit them, so compute shaders keep the integer path.
+    const canUseFP64Barrier =
+      !isCompute &&
+      getShaderModuleDependencies(modules).some(
+        module => module.name === 'fp64arithmetic' && module.uniformTypes
+      );
     return {
       LUMA_SUPPORTS_VERTEX_STORAGE_BUFFERS:
         platformInfo.type === 'webgpu' && (limits['maxStorageBuffersInVertexStage'] || 0) > 0,
@@ -149,11 +164,11 @@ export class WGSLShaderAssembler extends ShaderAssembler {
         platformInfo.type === 'webgpu' &&
         platformInfo.gpu.toLowerCase() !== 'nvidia' &&
         platformInfo.gpu.toLowerCase() !== 'amd',
-      // Metal may reassociate the floating-point transforms used by classic
-      // double-single arithmetic. The integer path makes each rounding point
-      // explicit while preserving the public vec2<f32> representation.
-      LUMA_FP64_INTEGER_ARITHMETIC:
-        platformInfo.type === 'webgpu' && platformInfo.gpu.toLowerCase() === 'apple'
+      // Metal can reassociate the floating-point transforms of classic double-single arithmetic.
+      // Render shaders keep each rounding point with an integer barrier. Other shaders do the
+      // complete transforms with integers, which is much slower.
+      LUMA_FP64_CODE_ELIMINATION_WORKAROUND: isAppleWebGPU && canUseFP64Barrier,
+      LUMA_FP64_INTEGER_ARITHMETIC: isAppleWebGPU && !canUseFP64Barrier
     };
   }
 }
