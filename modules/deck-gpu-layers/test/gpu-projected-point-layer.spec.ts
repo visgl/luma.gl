@@ -16,7 +16,7 @@ import {
   ProjectionTableTransform
 } from '@luma.gl/graph/gpu-project-crs';
 import {getWebGPUTestDevice} from '@luma.gl/core/test-utils';
-import {expect, it} from 'vitest';
+import {expect, it, vi} from 'vitest';
 import {uploadSourceTable} from '../../graph/test/gpu-project/projection-table-fixtures';
 
 for (const mode of ['pipeline', 'precision'] as const) {
@@ -167,7 +167,8 @@ for (const mode of ['pipeline', 'precision'] as const) {
         await readFrame();
         const layer = deck.layerManager!.getLayers()[0] as GPUProjectedPointLayer;
         const model = layer.getModels()[0];
-        expect(model.pipeline.linkStatus).toBe('success');
+        // deck.gl draws with a variant, so the first status read can start this compilation.
+        await vi.waitFor(() => expect(model.pipeline.linkStatus).toBe('success'));
         expect(model.shaderInputs.modules.fp64arithmetic.uniformTypes).toEqual({
           ONE: 'f32',
           SPLIT: 'f32'

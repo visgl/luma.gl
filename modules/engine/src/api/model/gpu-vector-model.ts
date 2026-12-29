@@ -1742,7 +1742,12 @@ export class GPUVectorModel extends Resource {
     if (update) {
       let pipeline: RenderPipeline;
       try {
-        pipeline = this.pipelineFactory.createRenderPipeline(update.props);
+        // A model often replaces its pipeline before the first draw: the vertex buffers, the
+        // attachment formats and the parameters of the draw come later. Compile only what draws.
+        pipeline = this.pipelineFactory.createRenderPipeline({
+          ...update.props,
+          _compileOnUse: true
+        });
       } catch (error) {
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         this._pipelineNeedsUpdate = 'pipeline creation failed';
@@ -1757,10 +1762,13 @@ export class GPUVectorModel extends Resource {
   async _updatePipelineAsync(): Promise<RenderPipeline> {
     const update = this._preparePipelineUpdate();
     if (update) {
-      let pipeline: RenderPipeline;
+      let pipeline: RenderPipeline | undefined;
       try {
         pipeline = await this.pipelineFactory.createRenderPipelineAsync(update.props);
+        // A cached pipeline of another model can still wait for its first use, or be invalid.
+        await pipeline._waitForCompilation?.();
       } catch (error) {
+        if (pipeline) this.pipelineFactory.release(pipeline);
         this._releasePipelineShaders(update.vertexShader, update.fragmentShader);
         if (!this.destroyed && update.request < this._installedPipelineRequest)
           return this.pipeline;

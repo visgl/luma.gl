@@ -335,6 +335,10 @@ Optional WebGL transform-feedback object.
 
 Current render pipeline.
 
+On WebGPU, a model created with `new Model(...)` compiles a pipeline when a draw first uses it, or
+when you read `pipeline.isPending` or `pipeline.linkStatus`. Pipelines that the model replaces
+before a draw do not compile. Use `Model.createAsync()` to compile before the first draw.
+
 ### `shaderInputs`
 
 Active `ShaderInputs` manager.
