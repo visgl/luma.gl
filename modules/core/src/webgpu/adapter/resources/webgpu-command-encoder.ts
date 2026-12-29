@@ -121,6 +121,7 @@ export class WebGPUCommandEncoder extends CommandEncoder {
       this._applyTimeProfilingToPassProps(props),
       this.handle
     );
+    pass._commandEncoder = this;
     this.trackTimestampPass(pass.props);
     return pass;
   }

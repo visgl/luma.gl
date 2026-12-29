@@ -10,6 +10,7 @@ import prefilteredEnvironmentSupport from './api/prefiltered-environment/mobile-
 import gltfBillboardSupport from './gltf/features/mobile-support';
 import gltfAudioSupport from './gltf/audio/mobile-support';
 import gltfInteractivitySupport from './deck/gltf-interactivity/mobile-support';
+import proceduralModelsSupport from './experimental/procedural-models/mobile-support';
 import geometrySupport from './experimental/gpu-geometry/mobile-support';
 import pointCloudSupport from './experimental/gpu-pointcloud/mobile-support';
 import pointCloudOctreeSupport from './experimental/gpu-pointcloud-octree/mobile-support';
@@ -164,6 +165,7 @@ export const EXAMPLE_SUPPORT_REGISTRY: Readonly<Record<string, ExampleSupportDef
   'experimental/virtual-geometry-canyon': support17,
   'experimental/advanced-effects': support18,
   'experimental/deferred-rendering': support19,
+  'experimental/procedural-models': proceduralModelsSupport,
   'experimental/shadow-map': support20,
   'v10/gpgpu': support21,
   'v10/gpu-graph-studio': graphStudioSupport,
