@@ -28,6 +28,12 @@ GPU picking, and mixed mesh composition through their corresponding interaction 
 globally sorted source batches are densely interleaved, `SplatRenderer` bounds draw-call growth by
 grouping rows into depth-ordered batch runs without changing or repacking their source buffers.
 
+`SplatRenderer` projects each 3D covariance to a 2D screen ellipse with the EWA approximation
+(Zwicker et al. 2001): the Jacobian of the camera projection at the splat center maps each scaled
+axis to pixels. This is the projection that 3D Gaussian Splatting uses in training, so trained
+scenes look as they did in training. `projectSplatCovarianceToScreen` gives the same ellipse on
+the CPU.
+
 The `exposure` property scales linear color before display mapping. Floating-point source colors
 automatically enable Reinhard highlight compression on standard dynamic range targets; set
 `toneMapping` to `'none'` or `'reinhard'` to override the automatic choice. On a WebGPU canvas

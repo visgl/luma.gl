@@ -118,12 +118,14 @@ struct SplatFragmentInputs {
   @location(2) @interpolate(flat) sourceRowIndex : i32,
 };
 
-fn getSplatScreenPosition(position : vec3<f32>) -> vec2<f32> {
-  let clipPosition = splat.modelViewProjectionMatrix * vec4<f32>(position, 1.0);
-  let inverseW = select(0.0, 1.0 / clipPosition.w, abs(clipPosition.w) > 0.000001);
+// Maps a world-space axis to pixels through the projection Jacobian at the splat center (EWA).
+fn getSplatScreenAxis(clipCenter : vec4<f32>, worldAxis : vec3<f32>) -> vec2<f32> {
+  let clipAxis = splat.modelViewProjectionMatrix * vec4<f32>(worldAxis, 0.0);
+  let inverseW = select(0.0, 1.0 / clipCenter.w, abs(clipCenter.w) > 0.000001);
+  let normalizedAxis = (clipAxis.xy - clipCenter.xy * (clipAxis.w * inverseW)) * inverseW;
   return vec2<f32>(
-    (clipPosition.x * inverseW * 0.5 + 0.5) * splat.viewportSize.x,
-    (0.5 - clipPosition.y * inverseW * 0.5) * splat.viewportSize.y
+    normalizedAxis.x * splat.viewportSize.x * 0.5,
+    -normalizedAxis.y * splat.viewportSize.y * 0.5
   );
 }
 
@@ -155,11 +157,11 @@ fn projectSplatVertex(
     vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, 1.0)
   );
   let corner = corners[vertexIndex];
-  let center = getSplatScreenPosition(position);
+  let clipCenter = splat.modelViewProjectionMatrix * vec4<f32>(position, 1.0);
   let rotationMatrix = getSplatRotation(rotation);
-  let delta0 = getSplatScreenPosition(position + rotationMatrix[0] * scale.x) - center;
-  let delta1 = getSplatScreenPosition(position + rotationMatrix[1] * scale.y) - center;
-  let delta2 = getSplatScreenPosition(position + rotationMatrix[2] * scale.z) - center;
+  let delta0 = getSplatScreenAxis(clipCenter, rotationMatrix[0] * scale.x);
+  let delta1 = getSplatScreenAxis(clipCenter, rotationMatrix[1] * scale.y);
+  let delta2 = getSplatScreenAxis(clipCenter, rotationMatrix[2] * scale.z);
   let kernelVariance = splat.kernel2DSize * splat.kernel2DSize;
   let covariance00 = dot(vec3<f32>(delta0.x, delta1.x, delta2.x), vec3<f32>(delta0.x, delta1.x, delta2.x)) + kernelVariance;
   let covariance01 = dot(vec3<f32>(delta0.x, delta1.x, delta2.x), vec3<f32>(delta0.y, delta1.y, delta2.y));
@@ -184,7 +186,6 @@ fn projectSplatVertex(
   let clampScale = min(max(splat.maxScreenSpaceSplatSize, 0.001) / maximumAxisLength, 1.0);
   let supportScale = splat.gaussianSupportRadius * splat.radiusScale * clampScale;
   let screenOffset = (corner.x * firstDirection * firstAxisLength + corner.y * secondDirection * secondAxisLength) * supportScale;
-  let clipCenter = splat.modelViewProjectionMatrix * vec4<f32>(position, 1.0);
   let clipOffset = vec2<f32>(screenOffset.x * 2.0 / max(splat.viewportSize.x, 1.0), -screenOffset.y * 2.0 / max(splat.viewportSize.y, 1.0)) * clipCenter.w;
   var output : SplatFragmentInputs;
   output.position = vec4<f32>(clipCenter.xy + clipOffset, clipCenter.z, clipCenter.w);
@@ -393,12 +394,14 @@ out vec2 gaussianCoordinate;
 out vec4 splatColor;
 flat out int sourceRowIndex;
 
-vec2 getSplatScreenPosition(vec3 position) {
-  vec4 clipPosition = splat.modelViewProjectionMatrix * vec4(position, 1.0);
-  float inverseW = abs(clipPosition.w) > 0.000001 ? 1.0 / clipPosition.w : 0.0;
+// Maps a world-space axis to pixels through the projection Jacobian at the splat center (EWA).
+vec2 getSplatScreenAxis(vec4 clipCenter, vec3 worldAxis) {
+  vec4 clipAxis = splat.modelViewProjectionMatrix * vec4(worldAxis, 0.0);
+  float inverseW = abs(clipCenter.w) > 0.000001 ? 1.0 / clipCenter.w : 0.0;
+  vec2 normalizedAxis = (clipAxis.xy - clipCenter.xy * (clipAxis.w * inverseW)) * inverseW;
   return vec2(
-    (clipPosition.x * inverseW * 0.5 + 0.5) * splat.viewportSize.x,
-    (0.5 - clipPosition.y * inverseW * 0.5) * splat.viewportSize.y
+    normalizedAxis.x * splat.viewportSize.x * 0.5,
+    -normalizedAxis.y * splat.viewportSize.y * 0.5
   );
 }
 
@@ -418,11 +421,11 @@ mat3 getSplatRotation(vec4 quaternion) {
 
 void main() {
   vec2 corner = vec2((gl_VertexID & 1) == 0 ? -1.0 : 1.0, gl_VertexID < 2 ? -1.0 : 1.0);
-  vec2 center = getSplatScreenPosition(positions);
+  vec4 clipCenter = splat.modelViewProjectionMatrix * vec4(positions, 1.0);
   mat3 rotationMatrix = getSplatRotation(rotations);
-  vec2 delta0 = getSplatScreenPosition(positions + rotationMatrix[0] * scales.x) - center;
-  vec2 delta1 = getSplatScreenPosition(positions + rotationMatrix[1] * scales.y) - center;
-  vec2 delta2 = getSplatScreenPosition(positions + rotationMatrix[2] * scales.z) - center;
+  vec2 delta0 = getSplatScreenAxis(clipCenter, rotationMatrix[0] * scales.x);
+  vec2 delta1 = getSplatScreenAxis(clipCenter, rotationMatrix[1] * scales.y);
+  vec2 delta2 = getSplatScreenAxis(clipCenter, rotationMatrix[2] * scales.z);
   float kernelVariance = splat.kernel2DSize * splat.kernel2DSize;
   float covariance00 = dot(vec3(delta0.x, delta1.x, delta2.x), vec3(delta0.x, delta1.x, delta2.x)) + kernelVariance;
   float covariance01 = dot(vec3(delta0.x, delta1.x, delta2.x), vec3(delta0.y, delta1.y, delta2.y));
@@ -447,7 +450,6 @@ void main() {
   float clampScale = min(max(splat.maxScreenSpaceSplatSize, 0.001) / maximumAxisLength, 1.0);
   float supportScale = splat.gaussianSupportRadius * splat.radiusScale * clampScale;
   vec2 screenOffset = (corner.x * firstDirection * firstAxisLength + corner.y * secondDirection * secondAxisLength) * supportScale;
-  vec4 clipCenter = splat.modelViewProjectionMatrix * vec4(positions, 1.0);
   vec2 clipOffset = vec2(screenOffset.x * 2.0 / max(splat.viewportSize.x, 1.0), -screenOffset.y * 2.0 / max(splat.viewportSize.y, 1.0)) * clipCenter.w;
   gl_Position = vec4(clipCenter.xy + clipOffset, clipCenter.z, clipCenter.w);
   gaussianCoordinate = corner * splat.gaussianSupportRadius;

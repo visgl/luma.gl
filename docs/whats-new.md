@@ -11,6 +11,11 @@
   the host's dimensions on every frame. `getCurrentFramebuffer()` now returns `null` for an empty target.
   [Framebuffer.getViewport()](./packages/core/api/resources/framebuffer.md) returns the full viewport for restoring it after drawing into a subregion.
 
+- [Gaussian splats](./packages/engine/splats/data-and-shading.md#source-columns-and-rendering)
+  drawn by `SplatRenderer` now use the EWA projection Jacobian, the same approximation that
+  3D Gaussian Splatting uses in training. Large splats near the camera and splats near the
+  image edge now have the correct size and shape.
+
 - [Persistent GPU Graph executables](./packages/graph/api/gpu-graph-executable.md) retain output
   storage and a compiled schedule across frames. Update scalars, rebind compatible resources
   and record computation and drawing in one submission.

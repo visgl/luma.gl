@@ -6,6 +6,7 @@ import './gpu-paged-splat-renderer.node.spec';
 import './gpu-paged-splat-renderer.spec';
 import './gpu-splat-graph-interaction.node.spec';
 import './gpu-splat-graph-interaction.spec';
+import './splat-covariance.node.spec';
 import './splat-data.node.spec';
 import './splat-gltf.node.spec';
 import './splat-hierarchy.node.spec';

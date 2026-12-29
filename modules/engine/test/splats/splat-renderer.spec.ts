@@ -5,7 +5,12 @@
 import {expect, it} from 'vitest';
 import {Buffer, type Device, Texture} from '@luma.gl/core/api';
 import {Model} from '@luma.gl/engine/api';
-import {makeGPUSplatData, SplatRenderer, type SplatSource} from '@luma.gl/engine/splats';
+import {
+  makeGPUSplatData,
+  projectSplatCovarianceToScreen,
+  SplatRenderer,
+  type SplatSource
+} from '@luma.gl/engine/splats';
 import {getTestDevices} from '@luma.gl/core/test-utils';
 
 // Keep renderer ownership, sorting, tone mapping, and SH fallback covered on software-only CI.
@@ -170,6 +175,113 @@ it('SplatRenderer preserves and tone-maps Float32 Gaussian radiance on WebGPU an
     readback.destroy();
     renderer.destroy();
     prepared.destroy();
+    framebuffer.destroy();
+    colorTexture.destroy();
+  }
+
+  void 0;
+});
+
+it('SplatRenderer projects an off-axis Gaussian with the EWA Jacobian on WebGPU and WebGL2', async () => {
+  const devices = await getTestDevices(['webgpu', 'webgl']);
+  expect(Boolean(devices.length > 0), 'at least one browser graphics backend is available').toBe(
+    true
+  );
+  const textureSize = 128;
+  // 90 degree perspective camera at the origin that looks down -Z.
+  const modelViewProjectionMatrix = [
+    1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1.002002, -1, 0, 0, -0.2002002, 0
+  ];
+  const gaussianSupportRadius = 4;
+  // Pixel moments of a Gaussian cut at 4 sigma are 0.997 of the full moments.
+  const truncatedVarianceScale = (1 - Math.exp(-8) * 9) / (1 - Math.exp(-8));
+  const position: [number, number, number] = [0.6, 0.3, -2];
+  const scale: [number, number, number] = [0.15, 0.15, 0.6];
+  // The second rotation is a half turn about X: the same Gaussian with negated Y and Z axes.
+  const rotations: [number, number, number, number][] = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0]
+  ];
+
+  for (const device of devices) {
+    if (isSoftwareBackedDevice(device)) {
+      void 0;
+      continue;
+    }
+
+    const colorTexture = device.createTexture({
+      width: textureSize,
+      height: textureSize,
+      format: 'rgba8unorm',
+      usage: Texture.RENDER_ATTACHMENT | Texture.COPY_SRC
+    });
+    const framebuffer = device.createFramebuffer({
+      width: textureSize,
+      height: textureSize,
+      colorAttachments: [colorTexture],
+      depthStencilAttachment: 'depth24plus'
+    });
+    const layout = colorTexture.computeMemoryLayout({width: textureSize, height: textureSize});
+    const readback = device.createBuffer({
+      byteLength: layout.byteLength,
+      usage: Buffer.COPY_DST | Buffer.MAP_READ
+    });
+
+    for (const rotation of rotations) {
+      const prepared = makeGPUSplatData(device, {
+        positions: new Float32Array(position),
+        scales: new Float32Array(scale),
+        rotations: new Float32Array(rotation),
+        colors: new Uint8Array([255, 255, 255, 255]),
+        opacities: new Float32Array([1])
+      });
+      const renderer = new SplatRenderer(device, {
+        data: prepared,
+        modelViewProjectionMatrix,
+        viewportSize: [textureSize, textureSize],
+        gaussianSupportRadius,
+        kernel2DSize: 0,
+        alphaCutoff: 0
+      });
+      renderer.predraw(device.commandEncoder);
+      const renderPass = device.beginRenderPass({
+        framebuffer,
+        clearColor: [0, 0, 0, 0],
+        clearDepth: 1
+      });
+      renderer.draw(renderPass);
+      renderPass.end();
+      device.submit();
+      colorTexture.readBuffer({width: textureSize, height: textureSize}, readback);
+      const pixels = await readback.readAsync(0, layout.byteLength);
+      const measured = getAlphaWeightedPixelVariance(pixels, layout.bytesPerRow, textureSize);
+      const expected = projectSplatCovarianceToScreen({
+        position,
+        scale,
+        rotation,
+        modelViewProjectionMatrix,
+        viewportSize: [textureSize, textureSize]
+      });
+      const expectedVarianceX =
+        (expected.axis0[0] ** 2 + expected.axis1[0] ** 2) * truncatedVarianceScale;
+      const expectedVarianceY =
+        (expected.axis0[1] ** 2 + expected.axis1[1] ** 2) * truncatedVarianceScale;
+      const label = `${device.type}, rotation ${rotation.join(',')}`;
+      const errorX = Math.abs(Math.sqrt(measured.varianceX / expectedVarianceX) - 1);
+      const errorY = Math.abs(Math.sqrt(measured.varianceY / expectedVarianceY) - 1);
+      expect(
+        errorX < 0.04,
+        `${label}: horizontal sigma differs from the EWA footprint by ${(errorX * 100).toFixed(1)}%`
+      ).toBe(true);
+      expect(
+        errorY < 0.04,
+        `${label}: vertical sigma differs from the EWA footprint by ${(errorY * 100).toFixed(1)}%`
+      ).toBe(true);
+      renderer.destroy();
+      prepared.destroy();
+    }
+
+    readback.destroy();
     framebuffer.destroy();
     colorTexture.destroy();
   }
@@ -773,5 +885,36 @@ function makeOverlappingBrowserSplatSource(batchIndex: number): SplatSource {
     opacities,
     sourceBatchIndex: batchIndex,
     rowIndexBase: batchIndex * rowCount
+  };
+}
+
+/** Returns the alpha-weighted pixel variance of an RGBA8 image along X and Y. */
+function getAlphaWeightedPixelVariance(
+  pixels: Uint8Array,
+  bytesPerRow: number,
+  textureSize: number
+): {varianceX: number; varianceY: number} {
+  let weightSum = 0;
+  let sumX = 0;
+  let sumY = 0;
+  let sumXX = 0;
+  let sumYY = 0;
+  for (let row = 0; row < textureSize; row++) {
+    for (let column = 0; column < textureSize; column++) {
+      const weight = pixels[row * bytesPerRow + column * 4 + 3];
+      const pixelX = column + 0.5;
+      const pixelY = row + 0.5;
+      weightSum += weight;
+      sumX += weight * pixelX;
+      sumY += weight * pixelY;
+      sumXX += weight * pixelX * pixelX;
+      sumYY += weight * pixelY * pixelY;
+    }
+  }
+  const meanX = sumX / weightSum;
+  const meanY = sumY / weightSum;
+  return {
+    varianceX: sumXX / weightSum - meanX * meanX,
+    varianceY: sumYY / weightSum - meanY * meanY
   };
 }
