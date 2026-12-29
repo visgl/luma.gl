@@ -87,8 +87,36 @@ function getInstancedScenegraphBounds(
   const instancedBounds = makeEmptyScenegraphBounds();
 
   for (const instanceMatrix of instanceMatrices) {
-    expandScenegraphBounds(instancedBounds, bounds, instanceMatrix);
+    if (isTranslationMatrix(instanceMatrix)) {
+      // A translation preserves the minimum and maximum on each axis.
+      for (let axis = 0; axis < 3; axis++) {
+        const offset = instanceMatrix[12 + axis];
+        instancedBounds[0][axis] = Math.min(instancedBounds[0][axis], bounds[0][axis] + offset);
+        instancedBounds[1][axis] = Math.max(instancedBounds[1][axis], bounds[1][axis] + offset);
+      }
+    } else {
+      expandScenegraphBounds(instancedBounds, bounds, instanceMatrix);
+    }
   }
 
   return areScenegraphBoundsDefined(instancedBounds) ? instancedBounds : null;
+}
+
+/** Checks the linear and projective components exactly so small rotations still affect bounds. */
+function isTranslationMatrix(matrix: NumericArray): boolean {
+  return (
+    matrix[0] === 1 &&
+    matrix[5] === 1 &&
+    matrix[10] === 1 &&
+    matrix[15] === 1 &&
+    matrix[1] === 0 &&
+    matrix[2] === 0 &&
+    matrix[3] === 0 &&
+    matrix[4] === 0 &&
+    matrix[6] === 0 &&
+    matrix[7] === 0 &&
+    matrix[8] === 0 &&
+    matrix[9] === 0 &&
+    matrix[11] === 0
+  );
 }

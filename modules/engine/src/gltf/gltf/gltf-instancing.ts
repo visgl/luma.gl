@@ -63,9 +63,15 @@ export function getGLTFNodeInstancing(
     };
   }
 
+  /** Missing rotation and scale attributes leave the linear transform unchanged. */
+  const translationOnly = !attributes['ROTATION'] && !attributes['SCALE'];
   const matrices: Matrix4[] = [];
   for (let instanceIndex = 0; instanceIndex < (instanceCount || 0); instanceIndex++) {
     const translation = getInstanceValues(attributes['TRANSLATION'], instanceIndex, [0, 0, 0]);
+    if (translationOnly) {
+      matrices.push(new Matrix4().translate(translation));
+      continue;
+    }
     const rotation = getInstanceValues(attributes['ROTATION'], instanceIndex, [0, 0, 0, 1]);
     const scale = getInstanceValues(attributes['SCALE'], instanceIndex, [1, 1, 1]);
     const rotationLength = Math.hypot(...rotation);
