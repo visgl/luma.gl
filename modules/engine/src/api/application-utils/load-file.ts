@@ -27,7 +27,9 @@ export async function loadImageBitmap(
 ): Promise<ImageBitmap> {
   const image = new Image();
   const resolvedUrl = _resolveLoadFileUrl(url);
-  image.crossOrigin = opts?.crossOrigin || 'anonymous';
+  // Browsers treat an empty or unknown value as 'anonymous'.
+  image.crossOrigin =
+    opts?.crossOrigin?.toLowerCase() === 'use-credentials' ? 'use-credentials' : 'anonymous';
   image.src = resolvedUrl;
 
   try {
@@ -59,7 +61,9 @@ export async function loadImage(
       const resolvedUrl = _resolveLoadFileUrl(url);
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error(`Could not load image ${resolvedUrl}.`));
-      image.crossOrigin = opts?.crossOrigin || 'anonymous';
+      // Browsers treat an empty or unknown value as 'anonymous'.
+      image.crossOrigin =
+        opts?.crossOrigin?.toLowerCase() === 'use-credentials' ? 'use-credentials' : 'anonymous';
       image.src = resolvedUrl;
     } catch (error) {
       reject(error);

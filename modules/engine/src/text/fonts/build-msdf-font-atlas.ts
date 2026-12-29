@@ -181,7 +181,9 @@ async function loadFontAtlasImage(
   options?: {crossOrigin?: string}
 ): Promise<ImageBitmap> {
   const image = new Image();
-  image.crossOrigin = options?.crossOrigin || 'anonymous';
+  // Browsers treat an empty or unknown value as 'anonymous'.
+  image.crossOrigin =
+    options?.crossOrigin?.toLowerCase() === 'use-credentials' ? 'use-credentials' : 'anonymous';
   image.src = url;
 
   try {
