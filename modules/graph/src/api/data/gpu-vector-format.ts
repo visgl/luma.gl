@@ -123,8 +123,23 @@ export function getGPUVectorElementFormat(format: GPUVectorFormat): VertexFormat
   return elementFormat;
 }
 
-/** Decodes one GPUVector memory-layout string. */
+// List sizes make the set of valid format strings unbounded.
+const MAX_CACHED_FORMATS = 64;
+const decodedFormats = new Map<GPUVectorFormat, GPUVectorFormatInfo>();
+
+/** Return a caller-owned copy of the decoded scalar fields. */
 export function getGPUVectorFormatInfo(format: GPUVectorFormat): GPUVectorFormatInfo {
+  let info = decodedFormats.get(format);
+  if (!info) {
+    info = decodeGPUVectorFormat(format);
+    if (decodedFormats.size < MAX_CACHED_FORMATS) {
+      decodedFormats.set(format, info);
+    }
+  }
+  return {...info};
+}
+
+function decodeGPUVectorFormat(format: GPUVectorFormat): GPUVectorFormatInfo {
   const elementFormat = getGPUVectorElementFormat(format);
   const vertexList = isVertexListGPUVectorFormat(format);
   const valueList = isValueListGPUVectorFormat(format);
