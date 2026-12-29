@@ -3,10 +3,9 @@
 // SPDX-FileCopyrightText: Copyright (c) vis.gl contributors
 
 import type {TypedArray, NumericArray} from '@math.gl/core/types';
-import type {AttributeInfo, Device, Buffer, VertexArrayProps} from '../../../api/index';
+import type {AttributeInfo, Buffer, VertexArrayProps} from '../../../api/index';
 import {VertexArray, getAttributeInfosFromLayouts, getScratchArray} from '../../../api/index';
 import {GL} from '../../../webgl-constants/index';
-import {getBrowser} from 'probe.gl/env';
 
 import {WebGLDevice} from '../webgl-device';
 import {WEBGLBuffer} from './webgl-buffer';
@@ -28,15 +27,6 @@ export class WEBGLVertexArray extends VertexArray {
   /** Attribute 0 buffer constant */
   private buffer: WEBGLBuffer | null = null;
   private bufferValue: TypedArray | null = null;
-
-  /**
-   * Reports whether attribute location 0 may be disabled without fallback handling.
-   * @param device The device that owns the vertex array.
-   * @returns `true` when constant attribute 0 is supported on the current browser.
-   */
-  static isConstantAttributeZeroSupported(device: Device): boolean {
-    return getBrowser() === 'Chrome';
-  }
 
   /**
    * Creates a WebGL vertex array and caches per-location accessor metadata.
@@ -235,20 +225,15 @@ export class WEBGLVertexArray extends VertexArray {
    */
   protected _enable(location: number, enable = true): void {
     const webglContext = this.device.gl;
-    // Attribute 0 cannot be disabled in most desktop OpenGL based browsers...
-    const canDisableAttributeZero = WEBGLVertexArray.isConstantAttributeZeroSupported(this.device);
-    const canDisableAttribute = canDisableAttributeZero || location !== 0;
-
-    if (enable || canDisableAttribute) {
-      location = Number(location);
-      webglContext.bindVertexArray(this.handle);
-      if (enable) {
-        webglContext.enableVertexAttribArray(location);
-      } else {
-        webglContext.disableVertexAttribArray(location);
-      }
-      webglContext.bindVertexArray(null);
+    webglContext.bindVertexArray(this.handle);
+    if (enable) {
+      webglContext.enableVertexAttribArray(location);
+    } else {
+      // Includes location 0. WebGL requires browsers to support a constant there, even on desktop
+      // OpenGL drivers that do not. An enabled array would keep reading the previous buffer.
+      webglContext.disableVertexAttribArray(location);
     }
+    webglContext.bindVertexArray(null);
   }
 
   /**
