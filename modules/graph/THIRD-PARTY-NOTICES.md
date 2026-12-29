@@ -4,6 +4,14 @@ Application-facing GPU graph composition and independently implemented analysis,
 
 See the [repository license](./LICENSE) and [Attribution](https://luma.gl/docs/references-and-credits). Separately installed dependencies retain their own licenses. No additional embedded third-party source is identified in this inventory.
 
+## NVIDIA gl_dynamic_lod
+
+Copyright (c) 2014-2021, NVIDIA CORPORATION. `src/api/scene/gpu-bucket-partition.ts` follows the
+pattern of [nvpro-samples/gl_dynamic_lod](https://github.com/nvpro-samples/gl_dynamic_lod) at
+commit `62a837a9858eabe719d82f9a32c2b0d5d6c87a9b`: append instance IDs to per-LOD lists with
+atomic counters, then use the counters in indirect draw records. The WGSL is new code; no sample
+source is copied. Full terms: [Apache-2.0](./src/api/scene/GL-DYNAMIC-LOD-LICENSE.txt).
+
 ## Projection formula references
 
 The PROJ contributors document the published projection formulas and coefficient

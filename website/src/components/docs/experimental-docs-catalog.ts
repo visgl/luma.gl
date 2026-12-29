@@ -77,6 +77,7 @@ export type GPUCoreDocsTabId =
   | 'segmented-layout'
   | 'mask'
   | 'visibility-workflow'
+  | 'bucket-partition'
   | 'virtual-geometry'
   | 'hierarchy-layout'
   | 'graph-traversal'
@@ -254,6 +255,7 @@ const GPU_CORE_DOCS_TABS: Record<GPUCoreDocsTabId, DocsTab<GPUCoreDocsTabId>> = 
   'segmented-layout': {id: 'segmented-layout', label: 'Segmented Layout', href: '/docs/packages/graph/gpu-primitives/gpu-segmented-layout'},
   mask: {id: 'mask', label: 'Masks', href: '/docs/packages/graph/gpu-primitives/gpu-mask'},
   'visibility-workflow': {id: 'visibility-workflow', label: 'Visibility', href: '/docs/packages/graph/gpu-primitives/gpu-visibility-workflow'},
+  'bucket-partition': {id: 'bucket-partition', label: 'Bucket Partition', href: '/docs/packages/graph/gpu-primitives/gpu-bucket-partition'},
   'virtual-geometry': {id: 'virtual-geometry', label: 'Virtual Geometry', href: '/docs/packages/graph/gpu-primitives/gpu-virtual-geometry-selection'},
   'hierarchy-layout': {id: 'hierarchy-layout', label: 'Hierarchy', href: '/docs/packages/graph/gpu-primitives/gpu-hierarchy-layout'},
   'graph-traversal': {id: 'graph-traversal', label: 'Traversal', href: '/docs/packages/graph/gpu-primitives/gpu-graph-traversal'},
@@ -304,7 +306,7 @@ export const GPU_CORE_DOCS_TAB_GROUPS: readonly DocsTabGroup<GPUCoreDocsTabId>[]
   {id: 'learning', label: 'Learn GPU Core', tabs: getGPUCoreTabs(['overview', 'tutorial', 'recipes', 'concepts'])},
   {id: 'graph-execution', label: 'Graph execution', tabs: getGPUCoreTabs(['command-graph', 'resources', 'incremental-execution', 'texture-history', 'readback-ring', 'draw-command-buffer'])},
   {id: 'data-movement', label: 'Data movement', tabs: getGPUCoreTabs(['scan', 'segmented-scan', 'scatter', 'gather'])},
-  {id: 'selection-and-compaction', label: 'Selection and compaction', tabs: getGPUCoreTabs(['galloping-search', 'compaction', 'segmented-layout', 'mask', 'visibility-workflow', 'virtual-geometry'])},
+  {id: 'selection-and-compaction', label: 'Selection and compaction', tabs: getGPUCoreTabs(['galloping-search', 'compaction', 'segmented-layout', 'mask', 'visibility-workflow', 'bucket-partition', 'virtual-geometry'])},
   {id: 'hierarchies-and-traversal', label: 'Hierarchies and traversal', tabs: getGPUCoreTabs(['hierarchy-layout', 'graph-traversal', 'ancestor-projection'])},
   {id: 'sorting-and-transforms', label: 'Sorting and transforms', tabs: getGPUCoreTabs(['sort', 'segmented-sort', 'transpose', 'fft1d', 'fft2d', 'convolution'])},
   {id: 'aggregation', label: 'Aggregation', tabs: getGPUCoreTabs(['reduction', 'segmented-reduction', 'run-length-encode', 'histogram', 'group-aggregation'])},

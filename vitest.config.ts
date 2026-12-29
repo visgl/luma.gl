@@ -170,6 +170,7 @@ const browserBenchmarkTestPatterns = [
   'modules/graph/test/geospatial/gpu-spatial-query-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-workgroup-reduction-benchmark.spec.ts',
   'modules/graph/test/api/graph/gpu-workgroup-scan-benchmark.spec.ts',
+  'modules/graph/test/api/scene/gpu-bucket-partition-benchmark.spec.ts',
   'modules/graph/test/gpu-dataframe/gpu-data-frame-batch-scaling-benchmark.spec.ts',
   'modules/graph/test/gpu-graph-algorithms/gpu-graph-benchmark.spec.ts',
   'modules/graph/test/gpu-project/projection-benchmark.spec.ts',
