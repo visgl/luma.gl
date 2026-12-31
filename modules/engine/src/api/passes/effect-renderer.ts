@@ -11,6 +11,7 @@ import type {
   Texture,
   TextureFormatColor
 } from '@luma.gl/core/api';
+import {getRenderRegionParameters, type RenderRegion} from './render-region';
 import type {FullscreenEffectPlan} from './fullscreen-effect-plan';
 import type {ShaderModule} from '@luma.gl/shaders';
 import type {DynamicTexture} from '@luma.gl/graph/api';
@@ -381,6 +382,33 @@ export class EffectRenderer<Options extends readonly unknown[] = readonly unknow
 
   encodeToScreen(commandEncoder: CommandEncoder, options: EffectFrameInputs): boolean {
     return this.render({...options, commandEncoder, target: null});
+  }
+
+  /**
+   * Process a view-local source and present into an initialized destination.
+   * A successful call leaves the renderer sized to the region until the next resize.
+   */
+  renderToRegion({
+    region,
+    target,
+    commandEncoder = this.device.commandEncoder,
+    ...frame
+  }: EffectRenderOptions & {target: Framebuffer | null; region: RenderRegion}): boolean {
+    const framebuffer =
+      target ??
+      this.device.getDefaultCanvasContext().getCurrentFramebuffer({depthStencilFormat: false});
+    if (!framebuffer) return false;
+    if (framebuffer.device !== this.device || commandEncoder.device !== this.device) {
+      throw new Error('EffectRenderer requires resources from the same device');
+    }
+    const parameters = getRenderRegionParameters(this.device, framebuffer, region);
+    const output = this.#executor.encodeRegionToTexture(commandEncoder, frame, [
+      region.bounds[2],
+      region.bounds[3]
+    ]);
+    if (!output) return false;
+    this.#executor.drawOutput(commandEncoder, output, framebuffer, parameters);
+    return true;
   }
 
   /** Records a frame and returns a borrowed texture, or whether presentation was recorded. */
