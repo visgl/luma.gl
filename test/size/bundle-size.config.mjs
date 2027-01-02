@@ -156,7 +156,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     // Per-face stencil operations and scoped stencil clears.
     // Spelling the external import as @luma.gl/core/api adds 100 B minified and 8 B gzip.
     // Required device feature validation adds 204 B minified and 73 B gzip.
-    maximum: {minified: 114_850, gzip: 34_225, brotli: 29_900},
+    // GLSL extension discovery adds 794 B minified, 201 B gzip and 206 B Brotli.
+    maximum: {minified: 115_644, gzip: 34_426, brotli: 30_106},
     targetGzip: 30_000
   },
   {
@@ -173,7 +174,8 @@ export const BUNDLE_SIZE_FIXTURES = [
     sum: ['core', 'webgl'],
     // Includes both allocation-saving changes; shared ceiling avoids merge-order regressions.
     // Combined depth-extension stack: 247,308 B minified / 69,711 B gzip / 60,325 B Brotli.
-    maximum: {minified: 221_875, gzip: 64_900, brotli: 56_775},
+    // GLSL language features add 205 B gzip and 172 B Brotli across core and WebGL.
+    maximum: {minified: 221_875, gzip: 65_105, brotli: 56_947},
     targetGzip: 54_000
   },
   {
