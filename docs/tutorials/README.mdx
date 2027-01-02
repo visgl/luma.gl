@@ -9,9 +9,7 @@ import {TutorialDocsTabs} from '@site/src/components/docs/tutorial-docs-tabs';
 
 <TutorialDocsTabs group="fundamentals" active="setup" />
 
-A living scene begins with a single draw call. Start with a triangle, add depth and
-light, then discover how the same rendering ideas scale into richer GPU-powered worlds.
-Every lesson includes a working example you can explore directly in your browser.
+A luma.gl tutorial pairs a running example with the code that produces it. Start with a triangle, then add depth, lighting and animation.
 
 **Start with [Hello Triangle](/docs/tutorials/hello-triangle). No installation required.**
 
@@ -19,10 +17,11 @@ When a feature supports both backends, its live example can switch between WebGP
 WebGL2. The source shown on each page comes directly from the runnable example, so you
 can move from what you see to how it works without leaving the lesson.
 
-Curious where these fundamentals can take you? [Getting Started](/docs/getting-started)
-shows complete scenes, simulations, visual effects, and GPU data workflows.
+To run the triangle locally, [create a TypeScript project](/docs/getting-started). To see larger scenes and simulations, browse the [examples](/examples).
 
 ## Rendering foundations
+
+Rendering turns geometry and shader inputs into pixels. Draw one triangle first, then see how the same steps apply to a textured cube.
 
 <div className="docs-api-card-grid">
   <a className="docs-api-card" href="/docs/tutorials/hello-triangle">
@@ -53,17 +52,23 @@ shows complete scenes, simulations, visual effects, and GPU data workflows.
 
 ## Reusable shaders
 
+Reusable shader code lets several models share the same calculation. For example, you can give two shapes the same lighting effect and different colors.
+
 - [Shader Modules](/docs/tutorials/shader-modules) package reusable shader code and typed inputs.
 - [Shader Injection](/docs/tutorials/shader-injection) shows deliberate extension points.
 - [Shader Plugins](/docs/tutorials/shader-plugins) combine modules, injections, and application configuration.
 
 ## GPU-driven updates
 
-- [Transform](/docs/tutorials/transform) runs data transformations on portable GPU resources.
-- [Transform Feedback](/docs/tutorials/transform-feedback) demonstrates the WebGL2-specific feedback path.
+GPU-driven updates write new values into buffers that a later draw can read. Use them to animate a crowd or a particle system without uploading every position each frame.
+
+- [Transform feedback](/docs/tutorials/transform-feedback) uses WebGL 2 to move particles through a current.
+- [Transform](/docs/tutorials/transform) updates the positions and angles of many triangles.
 - [External WebGL Context](/docs/tutorials/external-webgl-context) integrates luma.gl with an existing renderer.
 
 ## What the examples guarantee
+
+Each example includes the application code used in the lesson. Open the source to check the shaders and imports before adapting it to your project.
 
 - Tutorial application sources are typechecked by the repository test setup.
 - The backend selector reflects the backends supported by each example.
